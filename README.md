@@ -1,2 +1,43 @@
-# xalolab.github.io
-Run and Fun!
+# XALO LAB
+
+Tarayıcıda çalışan oyunlar ve programlar: https://xalo-lab.github.io
+
+## Oyun ekleme
+
+1. HTML dosyasına oyunun adını ver: `uzay-kacisi.html`. Boşluk ve Türkçe karakter kullanma.
+2. Yükleme sayfasını aç: [oyun yükle](https://github.com/XALO-LAB/xalo-lab.github.io/upload/main/oyunlar) veya [program yükle](https://github.com/XALO-LAB/xalo-lab.github.io/upload/main/programlar).
+3. Dosyayı sürükle, **Commit changes** düğmesine bas.
+
+Site birkaç dakika içinde kendini günceller. Liste elle düzenlenmez.
+
+## Birden fazla dosyalı oyun
+
+Klasörü olduğu gibi yükleme sayfasına sürükle. Giriş dosyasının adı `index.html` olmalı:
+
+```
+oyunlar/uzay-kacisi/index.html
+oyunlar/uzay-kacisi/oyun.js
+oyunlar/uzay-kacisi/kapak.png
+```
+
+Dosya yolları göreli olmalı: `oyun.js` çalışır, `/oyun.js` çalışmaz.
+
+## Ad, açıklama, kapak
+
+| Sitede görünen | Nereden gelir | Yoksa |
+| --- | --- | --- |
+| Ad | HTML içindeki `<title>` | Dosya adı |
+| Açıklama | `<meta name="description" content="...">` | Boş kalır |
+| Kapak | Tek dosyada aynı adlı resim (`uzay-kacisi.png`), klasörde `kapak.png` | Otomatik desen |
+
+Kapak 16:10 oranında PNG, JPG, WebP veya GIF olabilir.
+
+## Güncelleme ve silme
+
+Aynı adla tekrar yüklenen dosya eskisinin yerine geçer. Silmek için dosyayı GitHub'da aç, sağ üstteki menüden **Delete file** seç.
+
+## Sınırlar
+
+- Depo herkese açık: yüklenen kodu herkes görebilir. API anahtarı veya şifre koyma.
+- Tarayıcıdan yüklemede dosya başına sınır 25 MB.
+- Sunucu yok: ortak skor tablosu veya çok oyunculu mod için dış servis gerekir. `localStorage` ile kayıt çalışır.

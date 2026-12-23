@@ -1,0 +1,56 @@
+---
+---
+{%- capture oyunlar %}{% include liste.html klasor="oyunlar" %}{% endcapture -%}
+{%- capture programlar %}{% include liste.html klasor="programlar" %}{% endcapture -%}
+{%- assign oyunVar = oyunlar | strip -%}
+{%- assign programVar = programlar | strip -%}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XALO LAB</title>
+<meta name="description" content="Tarayıcıda çalışan oyunlar ve programlar.">
+<meta property="og:title" content="XALO LAB">
+<meta property="og:description" content="Tarayıcıda çalışan oyunlar ve programlar.">
+<meta name="theme-color" content="#ffcf33">
+<link rel="icon" href="/assets/ikon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/assets/stil.css">
+</head>
+<body>
+<header class="tezgah">
+  <h1 aria-label="XALO LAB"><canvas id="kum" aria-hidden="true"></canvas><noscript>XALO LAB</noscript></h1>
+  <div class="alt">
+    <p>Tarayıcıda çalışan oyunlar ve programlar.</p>
+    <div class="dugmeler">
+      <button type="button" id="dok">Kum dök</button>
+      <button type="button" id="temizle">Temizle</button>
+    </div>
+  </div>
+</header>
+<main>
+{%- if oyunVar != "" %}
+  <section aria-labelledby="b-oyunlar">
+    <h2 id="b-oyunlar">Oyunlar</h2>
+    <ul class="raf">{{ oyunlar }}
+    </ul>
+  </section>
+{%- endif %}
+{%- if programVar != "" %}
+  <section aria-labelledby="b-programlar">
+    <h2 id="b-programlar">Programlar</h2>
+    <ul class="raf">{{ programlar }}
+    </ul>
+  </section>
+{%- endif %}
+{%- if oyunVar == "" and programVar == "" %}
+  <section class="bos">
+    <h2>Raf henüz boş</h2>
+    <p>İlk oyun eklendiğinde burada açılacak. O zamana kadar yukarıdaki kumla oynayabilirsin.</p>
+  </section>
+{%- endif %}
+</main>
+<script src="/assets/kum.js" defer></script>
+<script src="/assets/raf.js" defer></script>
+</body>
+</html>

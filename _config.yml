@@ -1,0 +1,9 @@
+title: XALO LAB
+exclude:
+  - README.md
+  - "**/README.md"
+# Bazı araçların ürettiği, alt çizgiyle başlayan klasörler de yayınlansın.
+include:
+  - _next
+  - _app
+  - _expo

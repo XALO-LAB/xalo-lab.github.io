@@ -1,0 +1,40 @@
+{%- comment -%}
+include.klasor altındaki oyunları bulur:
+  /klasor/ad.html, /klasor/ad/index.html, ya da index.html yoksa /klasor/ad/*.html
+{%- endcomment -%}
+{%- assign onek = "/" | append: include.klasor | append: "/" -%}
+{%- assign indeksli = "|" -%}
+{%- for f in site.static_files -%}
+  {%- assign p = f.path | split: "/" -%}
+  {%- if p[1] == include.klasor and p.size == 4 and f.name == "index.html" -%}
+    {%- assign indeksli = indeksli | append: p[2] | append: "|" -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign dosyalar = site.static_files | sort: "path" -%}
+{%- for f in dosyalar -%}
+  {%- assign p = f.path | split: "/" -%}
+  {%- if p[1] != include.klasor or f.extname != ".html" or p.size > 4 -%}{%- continue -%}{%- endif -%}
+  {%- assign ad = f.basename -%}
+  {%- assign kapakAdi = onek | append: f.basename -%}
+  {%- if p.size == 4 -%}
+    {%- assign anahtar = "|" | append: p[2] | append: "|" -%}
+    {%- if f.name == "index.html" -%}
+      {%- assign ad = p[2] -%}
+    {%- elsif indeksli contains anahtar -%}
+      {%- continue -%}
+    {%- endif -%}
+    {%- assign kapakAdi = onek | append: p[2] | append: "/kapak" -%}
+  {%- endif -%}
+  {%- assign kapak = "" -%}
+  {%- for k in site.static_files -%}
+    {%- assign uzantisiz = k.path | remove: k.extname -%}
+    {%- if uzantisiz == kapakAdi -%}
+      {%- case k.extname -%}{%- when ".png", ".jpg", ".jpeg", ".webp", ".gif" -%}{%- assign kapak = k.path -%}{%- endcase -%}
+    {%- endif -%}
+  {%- endfor %}
+      <li><a class="oge" href="/oyna.html?ac={{ f.path | url_encode }}" data-yol="{{ f.path | uri_escape | escape }}">
+        <span class="kapak">{% if kapak != "" %}<img src="{{ kapak | uri_escape | escape }}" alt="" loading="lazy">{% endif %}</span>
+        <span class="ad">{{ ad | replace: "-", " " | replace: "_", " " | escape }}</span>
+        <span class="aciklama"></span>
+      </a></li>
+{%- endfor -%}
