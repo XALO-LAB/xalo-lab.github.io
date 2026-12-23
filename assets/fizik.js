@@ -781,7 +781,7 @@ export class Dunya {
         const x = p.x + p.vx / alt, y = p.y + p.vy / alt;
         if (!this.kati(x, y)) { p.x = x; p.y = y; continue; }
         if (p.vy > 0) s.yerde = 6;
-        if (sert >= 1 && !s.catla && Math.hypot(p.vx, p.vy) > 4) s.catla = true;
+        if (sert >= 1 && !s.catla && Math.hypot(s.vx, s.vy) > 3) s.catla = true;
         if (p.vy > 2.2) this.krater(x, y, 3, p.vy, 0, -1);
         if (!this.kati(x, p.y)) { p.x = x; p.vy *= -0.25; p.vx *= 0.72; }
         else if (!this.kati(p.x, y)) { p.y = y; p.vx *= -0.25; p.vy *= 0.8; }
