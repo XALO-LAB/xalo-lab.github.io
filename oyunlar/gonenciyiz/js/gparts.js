@@ -5,6 +5,7 @@ import {wild} from './gwild.js'
 import {air} from './gair.js'
 import {places} from './gpoi.js'
 import {map} from './gmap.js'
+import {village} from './gkoy.js'
 // Gönen içerikleri; sıra yükleme sırasıdır
 export function gonenParts(c){
  const KEY='gonenciyiz.gonen',store=c.store={d:{},save(){try{localStorage.setItem(KEY,JSON.stringify(store.d))}catch{}}};try{store.d=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
@@ -12,6 +13,7 @@ export function gonenParts(c){
  return [
  async w=>w.W.foot=football(c,w),
  async w=>w.W.range=await range(c,w),
+ w=>village(c,w),
  w=>wild(c,w),
  async w=>w.W.poi=await places(c,w),
  async w=>air(c,w),

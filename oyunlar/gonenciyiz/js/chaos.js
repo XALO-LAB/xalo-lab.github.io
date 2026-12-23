@@ -34,11 +34,10 @@ export const BADGES=[
  ['drunkBull','Sarhoş Dartçı','Sarhoşken merkeze vur.','wine',200],
  ['flop','Kendini Bırak','10 kez kendini yere at.','person-standing',40],
  ['wet','Su Savaşı','15 su balonu patlat.','droplets',60],
- ['rollPro','Usta Sarıcı','Sarmayı tek ıska olmadan sar.','leaf',40],
+ ['rollPro','Usta Sarıcı','Ciguranziyi tek ıska olmadan sar.','leaf',40],
  ['plumber','Tesisatçı','Tıkanan klozeti pompala.','wrench',50],
  ['boom','Bomba Gibi','Tuvalet yüzünden patla.','bomb',90],
  ['shower','Ilık Ilık','Duş suyunu tam ayarla.','shower-head',30],
- ['chef','Şef','Kusursuz menemen yap.','chef-hat',40],
  ['confetti','Parti Başlasın','Konfeti patlat.','party-popper',30],
  ['goal','Gol!','Topu terasta 12 m/s üstünde tekmele.','goal',50],
  ['dog','Can Dostu','Alice’i sev.','heart',30],
@@ -175,7 +174,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function stepG(dt,P,pv){
   for(const b of bodies){if(b.dead)continue
    if(b.sleep){if(!P||abs(b.pos.y-P.y)>2)continue;const c=closest(b.pos.x,b.pos.z),dx=b.pos.x-c.x,dz=b.pos.z-c.z;if(dx*dx+dz*dz<(b.r+.4)**2&&hypot(pv.x,pv.z)>.3){wake(b);b.age=max(b.age,.3)}else continue}
-   b.age+=dt;const p=b.pos,v=b.vel;v.y-=G*dt;if(!b.thrown||b.age>4){const f=Math.exp(-.08*dt);v.x*=f;v.z*=f}if(b.curl){const k=b.curl*dt;const x=v.x;v.x+=v.z*k;v.z-=x*k;b.curl*=Math.exp(-dt*1.2)}
+   b.x0=b.pos.x;b.y0=b.pos.y;b.z0=b.pos.z;b.age+=dt;const p=b.pos,v=b.vel;v.y-=G*dt;if(!b.thrown||b.age>4){const f=Math.exp(-.08*dt);v.x*=f;v.z*=f}if(b.curl){const k=b.curl*dt;const x=v.x;v.x+=v.z*k;v.z-=x*k;b.curl*=Math.exp(-dt*1.2)}
    const px=p.x,pz=p.z;p.x+=v.x*dt;p.z+=v.z*dt;p.y+=v.y*dt
    for(let k=0;k<2;k++){const n=env.collide(p.x,p.y,p.z,b.r);if(!n)break;p.x+=n.x*n.d;p.z+=n.z*n.d;const vn=v.x*n.x+v.z*n.z;if(vn<0){if(-vn>2.5)b.onHit?.(b,'wall',-vn);v.x-=(1+b.bounce)*vn*n.x;v.z-=(1+b.bounce)*vn*n.z;b.ang.multiplyScalar(.7);env.onHit?.(b,n,-vn)}}
    env.extra?.(b,dt)
@@ -202,7 +201,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
     const c=closest(b.pos.x,b.pos.z),dx=b.pos.x-c.x,dz=b.pos.z-c.z
     if(dx*dx+dz*dz<(b.r+.4)**2&&hypot(pv.x,pv.z)>.3){wake(b);b.age=Math.max(b.age,.3)}else continue
    }
-   b.age+=dt
+   b.x0=b.pos.x;b.y0=b.pos.y;b.z0=b.pos.z;b.age+=dt
    const p=b.pos,v=b.vel
    v.y-=G*dt
    const nx=p.x+v.x*dt,nz=p.z+v.z*dt,ny=p.y+v.y*dt
@@ -260,8 +259,32 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   }
   pairs()
  }
+ // ── hızlı cisim (sapan taşı, köpük mermi, sert atılan her şey) ince ve hızlıdır: bir adımda topun içinden geçer.
+ // Önceki ve şimdiki konum arasındaki doğru parçası öteki cisimlere ve sahnedeki hedeflere karşı süpürülür.
+ const PUNCH={tas:.42,dart:.10,terlik:.5,lobut:.6} // etkin kütle: hafif mermi de hissedilir itme verir
+ const targets=[] // {x,y,z,r,on(b,v,p),env:'k'|'g',live()}
+ function segHit(x0,y0,z0,dx,dy,dz,x,y,z,R){const ax_=x0-x,ay=y0-y,az=z0-z,A_=dx*dx+dy*dy+dz*dz,B_=ax_*dx+ay*dy+az*dz,C_=ax_*ax_+ay*ay+az*az-R*R;if(C_<0)return 0;const D=B_*B_-A_*C_;if(D<0||A_<1e-9)return -1;const t=(-B_-sqrt(D))/A_;return t>=0&&t<=1?t:-1}
+ function nudge(o,dir,j,p){ // o cismine p noktasından dir yönünde itme
+  wake(o);const m=max(.12,o.mass),k=min(16,j/m);o.vel.x+=dir.x*k;o.vel.y+=dir.y*k+min(2.4,k*.22);o.vel.z+=dir.z*k;o.age=max(o.age,.3);if(o.kind!=='pin')o.fetch=9
+  if(o.shape==='sphere')o.ang.set(o.vel.z/o.r,0,-o.vel.x/o.r);else o.ang.set((rnd()-.5)*k*3,(rnd()-.5)*k*3,(rnd()-.5)*k*3);o.lastHitBy='shot';o.shotAt=performance.now()}
+ function sweep(b){
+  if(b.dead||b.sleep||b.x0===undefined)return;if(b.trail&&b.airborne>0&&b.vel.lengthSq()>60)bits.emit(b.pos.x,b.pos.y,b.pos.z,0,0,0,{color:b.trail,s:.017,life:.16,g:0,d:0,fade:1});const dx=b.pos.x-b.x0,dy=b.pos.y-b.y0,dz=b.pos.z-b.z0,L=hypot(dx,dy,dz);if(L<b.r*1.2&&L<.12)return
+  let best=null,bt=2;for(const o of bodies){if(o===b||o.dead||o.kind===b.kind&&PUNCH[b.kind]||b.lastBody===o&&b.age-b.lastBodyT<.25)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,o.pos.x,o.pos.y+(o.shape==='can'?0:0),o.pos.z,b.r+max(o.r,o.h*.8));if(t>=0&&t<bt){bt=t;best=o}}
+  let T_=null;for(const q of targets){if((q.env==='g')!==!!env||q.live&&!q.live()||q.last&&performance.now()-q.last<350)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,q.x,q.y,q.z,b.r+q.r);if(t>=0&&t<bt){bt=t;T_=q;best=null}}
+  if(!best&&!T_)return
+  const sp=b.vel.length(),dir=new T.Vector3(dx/L,dy/L,dz/L),p=new T.Vector3(b.x0+dx*bt,b.y0+dy*bt,b.z0+dz*bt)
+  if(T_){T_.last=performance.now();T_.on(b,sp,p,dir);if(!T_.through&&!b.dead){b.pos.copy(p);b.vel.multiplyScalar(-.25);b.vel.y+=1}return}
+  b.lastBody=best;b.lastBodyT=b.age
+  const m=PUNCH[b.kind];if(m){nudge(best,dir,sp*m*(b.kind==='tas'?.5:.55),p);b.pos.copy(p);b.vel.multiplyScalar(-.22);b.vel.y+=1.2;b.onHit?.(b,'body',sp,best);best.onHit?.(best,'body',sp,b);clack(min(9,sp*.4),best.kind);spark(p,6);event(best.kind==='can'||best.kind==='pin'?'canShot':'propShot',best.kind==='can'||best.kind==='pin'?20:12,p);hooks.shotBody?.(best,b,sp)}
+  else{b.pos.copy(p)} // ağır cisim: aşağıdaki küre çarpışması çözsün
+ }
+ const spark=(p,n)=>{for(let i=0;i<n;i++)sparks.emit(p.x,p.y,p.z,(rnd()-.5)*4,rnd()*3,(rnd()-.5)*4,{color:'#fff2c0',s:.03,life:.18,g:5,d:3})}
+ // mermi ışını: en yakın cisim ya da hedef. {D,b|t}
+ function rayBodies(o,d,maxD){let r=null;const X=d.x*maxD,Y=d.y*maxD,Z=d.z*maxD;for(const b of bodies){if(b.dead||b.age<.1&&!b.sleep)continue;const t=segHit(o.x,o.y,o.z,X,Y,Z,b.pos.x,b.pos.y,b.pos.z,max(b.r,b.h*.85)+.015);if(t>0&&(!r||t*maxD<r.D))r={D:t*maxD,b}}for(const q of targets){if((q.env==='g')!==!!env||q.live&&!q.live())continue;const t=segHit(o.x,o.y,o.z,X,Y,Z,q.x,q.y,q.z,q.r);if(t>0&&(!r||t*maxD<r.D))r={D:t*maxD,t:q}}return r}
+ function shoot(r,d,power,p){if(r.t){r.t.on(null,power*8,p,d);return}nudge(r.b,d,power*min(1.6,.5+r.b.mass),p);r.b.onHit?.(r.b,'body',power*4,null);clack(min(9,power*2.2),r.b.kind);spark(p,8);event('propShot',12,p);hooks.shotBody?.(r.b,null,power*8)}
  // cisim-cisim
  function pairs(){
+  for(let i=bodies.length-1;i>=0;i--)if(bodies[i])sweep(bodies[i])
   for(let i=0;i<bodies.length;i++){const a=bodies[i];for(let j=i+1;j<bodies.length;j++){const c=bodies[j];if(a.sleep&&c.sleep)continue
    const dx=c.pos.x-a.pos.x,dy=c.pos.y-a.pos.y,dz=c.pos.z-a.pos.z,R=a.r+c.r,d2=dx*dx+dy*dy+dz*dz
    if(d2>=R*R||d2<1e-8)continue
@@ -300,7 +323,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   else noiseBurst({f:320+rnd()*160,q:.8,dur:.09,vol:vol*1.2,type:'lowpass'})
  }
  const slap=()=>{if(S('impact_plate_light',{vol:.6,rate:1.4}))return;noiseBurst({f:2600,q:.7,dur:.07,vol:.35});noiseBurst({f:500,q:.6,dur:.12,vol:.2,type:'lowpass'})}
- const splash=()=>{if(S('bucket',{vol:.75}))return;noiseBurst({f:1800,q:.5,dur:.35,vol:.3,sweep:.3});noiseBurst({f:400,dur:.25,vol:.25,type:'lowpass'});for(let i=0;i<6;i++)tone({f:900+rnd()*1400,to:400,dur:.05,vol:.03,delay:.05+i*.035})}
+ const splash=()=>{if(S('watersplash',{vol:.7})||S('bucket',{vol:.75}))return;noiseBurst({f:1800,q:.5,dur:.35,vol:.3,sweep:.3});noiseBurst({f:400,dur:.25,vol:.25,type:'lowpass'});for(let i=0;i<6;i++)tone({f:900+rnd()*1400,to:400,dur:.05,vol:.03,delay:.05+i*.035})}
  const squish=()=>{if(S('squelch',{vol:.9}))return;noiseBurst({f:900,q:2,dur:.18,vol:.3,sweep:.4});tone({f:220,to:90,dur:.16,vol:.12})}
  // ─────────────────────── Kaos puanı ve rozetler
  const store=(()=>{try{return JSON.parse(localStorage.getItem('gonenciyiz.v6')||'{}')}catch{return {}}})()
@@ -344,7 +367,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    stat('chaos',gain)
   }
   const s=stat(key)
-  const rule={kick:'first',slipperThrow:s>=10&&'slipper',slip:'banana',firework:'firework',indoorBoom:'indoor',fall34:'fall34',swish:'swish',dunk:'dunk',grind:'grind',parry:'parry',mop:s>=30&&'mop',bull:'bull',drunkBull:'drunkBull',flop:s>=10&&'flop',balloon:s>=15&&'wet',rollPerfect:'rollPro',unclog:'plumber',explode:'boom',showerOk:'shower',chefPerfect:'chef',confetti:'confetti',slipperAir:'slipperHit',fivefive:'fivefive',goal:'goal',nightFirework:'night',pet:'dog',fetch:'fetch',radio:'radio',kickflip:'kickflip',ko:'ko',npcSlip:'npcSlip',hitNpc:s>=25&&'brawler',heavyHit:s>=10&&'heavy10',dodge:'dodge'}[key]
+  const rule={kick:'first',slipperThrow:s>=10&&'slipper',slip:'banana',firework:'firework',indoorBoom:'indoor',fall34:'fall34',swish:'swish',dunk:'dunk',grind:'grind',parry:'parry',mop:s>=30&&'mop',bull:'bull',drunkBull:'drunkBull',flop:s>=10&&'flop',balloon:s>=15&&'wet',rollPerfect:'rollPro',unclog:'plumber',explode:'boom',showerOk:'shower',confetti:'confetti',slipperAir:'slipperHit',fivefive:'fivefive',goal:'goal',nightFirework:'night',pet:'dog',fetch:'fetch',radio:'radio',kickflip:'kickflip',ko:'ko',npcSlip:'npcSlip',hitNpc:s>=25&&'brawler',heavyHit:s>=10&&'heavy10',dodge:'dodge'}[key]
   onEvent?.(key,pts)
   if(rule)unlock(rule)
   save()
@@ -402,7 +425,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  // bowling: atıştan 3,6 sn sonra devrilen lobut sayılır, sonra lobutlar yeniden dizilir
  let bowl=null
  const pinsDown=()=>props.cans.filter(b=>b.dead||b.pos.distanceTo(b.home)>.12).length
- function bowlUpdate(dt){if(!bowl)return;bowl.t+=dt;if(bowl.t>3.6&&!bowl.done){bowl.done=1;const n=max(0,pinsDown()-bowl.down);hooks.bowl?.(n,n===10);floatText(n===10?'STRIKE!':n+' lobut',props.cans[0].home.x,1.8,props.cans[0].home.z,n>=7)}
+ function bowlUpdate(dt){if(!bowl||env)return;bowl.t+=dt;if(bowl.t>3.6&&!bowl.done){bowl.done=1;const n=max(0,pinsDown()-bowl.down);hooks.bowl?.(n,n===10);floatText(n===10?'STRIKE!':n+' lobut',props.cans[0].home.x,1.8,props.cans[0].home.z,n>=7)}
   if(bowl.t>6){bowl=null;rack()}}
  function rack(){for(const b of [...bodies])if(b.kind==='pin'||b.kind==='bowling')kill(b);props.cans=[];strikeDone=false;built=false;buildArena()}
  const hooks={}
@@ -445,7 +468,8 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   if(vel)b.vel.copy(vel);else b.vel.copy(dir).multiplyScalar(speed)
   if(kind==='dart'||kind==='tas'){const look=new T.Vector3();b.onStep=b=>{if(b.airborne>0&&b.vel.lengthSq()>4){look.copy(b.pos).add(b.vel);m.lookAt(look);b.ang.set(0,0,0)}}
    b.onHit=(b,w,v)=>{S(kind==='tas'?'impact_generic_light':'impact_soft_medium',{vol:min(.5,v*.05),rate:kind==='tas'?1.6:1.8})}
-   b.onRest=b=>setTimeout(()=>kill(b),9000);noiseBurst({f:kind==='tas'?1800:700,q:1,dur:.08,vol:.25});b.thrown=true;return b}
+   b.onRest=b=>setTimeout(()=>kill(b),9000);b.thrown=true;b.trail=kind==='tas'?'#ffffff':'#ffb066';return b}
+  if(kind==='terlik')b.fetch=10
   if(kind==='terlik'||kind==='muz')b.pickup=kind
   b.ang.set(kind==='terlik'?(rnd()-.5)*6:rnd()*4,kind==='terlik'?22:rnd()*6,rnd()*3);b.thrown=true
   if(kind==='terlik'){stat('slipperThrow');event('slipperThrow',5);swish()
@@ -453,13 +477,13 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    b.onRest=b=>{b.thrown=false;b.pickup='terlik'}}
   if(kind==='balon'||kind==='domates'){
    b.onHit=b2=>{if(b2.dead)return;const p=b2.pos.clone()
-    if(kind==='balon'){splash();burst(p.x,p.y,p.z,160,{color:pick(['#bfe6ff','#8fd0ff','#e6f6ff']),s:.035,life:.9,g:G*.9,d:.6,bounce:.2},5,2.4);decal(p.x,p.z,'water',1.2+rnd()*.6);event('balloon',25,p);floatText(pick(SAY.splash),p.x,p.y+.5,p.z);push(p.x,p.y,p.z,1.4,2.2)}
+    if(kind==='balon'){S('balloon',{vol:.8})||splash();burst(p.x,p.y,p.z,160,{color:pick(['#bfe6ff','#8fd0ff','#e6f6ff']),s:.035,life:.9,g:G*.9,d:.6,bounce:.2},5,2.4);decal(p.x,p.z,'water',1.2+rnd()*.6);event('balloon',25,p);hooks.wet?.(p,1.8);floatText(pick(SAY.splash),p.x,p.y+.5,p.z);push(p.x,p.y,p.z,1.4,2.2)}
     else{squish();burst(p.x,p.y,p.z,70,{color:pick(['#b3121a','#d1261c','#e8473b']),s:.03,life:.8,g:G*.9,d:.8,bounce:.1},3.4,1.6);decal(p.x,p.z,'red',.7+rnd()*.4);event('tomato',20,p)}
     kill(b2)}
   }
-  if(kind==='muz'){b.onRest=b=>{b.trap=true;b.thrown=false;b.pickup='muz'};b.onHit=(b,w)=>{if(w==='floor')noiseBurst({f:400,dur:.06,vol:.1,type:'lowpass'})}}
+  if(kind==='muz'){b.onRest=b=>{b.trap=true;b.thrown=false;b.pickup='muz'};b.onHit=(b,w)=>{if(w==='floor')S('foamhit',{vol:.3})}}
   if(kind==='fisek'){b.fuse=1.3;b.onRest=b=>{b.armed=true};b.onStep=(b,dt)=>{b.fuse-=dt;if(b.fuse<1.1&&rnd()<.6)sparks.emit(b.pos.x,b.pos.y+.05,b.pos.z,(rnd()-.5),.6+rnd(),(rnd()-.5),{color:'#ffb347',s:.025,life:.35,g:4,d:1});if(b.fuse<=0)launch(b)}
-   noiseBurst({f:3000,q:4,dur:1.2,vol:.05,type:'bandpass'})}
+   S('sizzle',{vol:.3,rate:1.7})||noiseBurst({f:3000,q:4,dur:1.2,vol:.05,type:'bandpass'})}
   b.onLost=()=>{}
   b.onFall=b=>{event('fall34',30,b.pos);floatText(pick(SAY.fall),b.pos.x,b.pos.y+1.2,b.pos.z)}
   return b
@@ -470,7 +494,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   const p=b.pos.clone();kill(b)
   const indoor=inBuilding(p.x,p.z)
   rockets.push({p,v:new T.Vector3((rnd()-.5)*2,indoor?9:30+rnd()*6,(rnd()-.5)*2-(indoor?0:2.5)),t:0,life:indoor?.32:1.25+rnd()*.35,indoor,col:pick([['#ff3d5a','#ffd23f'],['#3fd4ff','#ffffff'],['#a46bff','#ff7ae0'],['#5dff8a','#f6ff7a'],['#ffb000','#ff4d00']]),type:pick(['peony','ring','willow','crackle','heart'])})
-  tone({f:700,to:2600,dur:1.1,vol:.05,type:'sine'});noiseBurst({f:2000,q:.6,dur:.4,vol:.15})
+  if(!S('rocketup',{vol:.55})){tone({f:700,to:2600,dur:1.1,vol:.05,type:'sine'});noiseBurst({f:2000,q:.6,dur:.4,vol:.15})}
   event('fireworkLaunch',30,p)
  }
  function explode(r){
@@ -495,14 +519,13 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function confettiBlast(from,dir){
   const cs=['#ff3d5a','#ffd23f','#3fd4ff','#5dff8a','#a46bff','#ff9f1c','#ffffff']
   for(let i=0;i<420*MOD('confetti');i++){const s=5+rnd()*7,sp=.45;bits.emit(from.x,from.y,from.z,(dir.x+(rnd()-.5)*sp)*s,(dir.y+.5+(rnd()-.2)*sp)*s,(dir.z+(rnd()-.5)*sp)*s,{color:pick(cs),s:.03,life:4+rnd()*2,g:1.6,d:2.6,flutter:6,fade:.6,bounce:.05})}
-  noiseBurst({f:1500,dur:.15,vol:.5});tone({f:300,to:80,dur:.2,vol:.25});for(let i=0;i<5;i++)tone({f:1200+rnd()*800,dur:.08,vol:.03,delay:.1+i*.08})
+  if(S('uncork',{vol:.9,rate:.8}))S('paper',{vol:.5,delay:.08});else{noiseBurst({f:1500,dur:.15,vol:.5});tone({f:300,to:80,dur:.2,vol:.25})}for(let i=0;i<5;i++)tone({f:1200+rnd()*800,dur:.08,vol:.03,delay:.1+i*.08})
   event('confetti',40,from)
  }
  // Su tabancası: hızlı jet; damlalar cisimleri iter
  function squirt(from,dir){
   for(let i=0;i<46;i++){const s=13+rnd()*4,j=.05;bits.emit(from.x,from.y,from.z,(dir.x+(rnd()-.5)*j)*s,(dir.y+.06+(rnd()-.5)*j)*s,(dir.z+(rnd()-.5)*j)*s,{color:pick(['#cfefff','#9fdcff','#ffffff']),s:.028,life:.9,g:G*.85,d:.15,bounce:.15})}
-  noiseBurst({f:3500,q:.8,dur:.22,vol:.12,type:'highpass'})
-  const tip=from.clone().addScaledVector(dir,4)
+  const tip=from.clone().addScaledVector(dir,4);hooks.wet?.(tip,2.2)
   for(const b of bodies){const d=b.pos.distanceTo(tip);if(d<2.6&&b.pos.clone().sub(from).dot(dir)>0){wake(b);const k=1.6/max(.15,b.mass)*(1-d/2.6);b.vel.addScaledVector(dir,k);b.vel.y+=k*.2;if(rnd()<.3)event('squirt',3,b.pos)}}
   setTimeout(()=>{const p=from.clone().addScaledVector(dir,6);p.y=0;if(floorAt(p.x,p.z)===0)decal(p.x,p.z,'water',.6)},500)
  }
@@ -514,16 +537,18 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   clack(sp,b.kind)
  }
  // ─────────────────────── Yumruk / patlama
- function punch(P,yaw,reach,power){
+ const BALLS=new Set(['ball','beach','basket','bball'])
+ // bat: sopa, tava… topa bakış yönünde sert vurur
+ function punch(P,yaw,reach,power,bat=0,pitch=0){
   let hit=false
   const fx=-sin(yaw),fz=-cos(yaw)
-  for(const b of bodies){const dx=b.pos.x-P.x,dz=b.pos.z-P.z,d=hypot(dx,dz);if(d<reach+.2&&(dx*fx+dz*fz)>d*.35&&b.pos.y<P.y+2){wake(b);const k=(5+power*4)/max(.15,b.mass)**.6;b.vel.set(fx*k,2.5+power*1.6,fz*k);b.fetch=9;b.ang.set(rnd()-.5,rnd()-.5,rnd()-.5).multiplyScalar(k*2);event('punchProp',15*power,b.pos);hit=true}}
+  for(const b of bodies){const dx=b.pos.x-P.x,dz=b.pos.z-P.z,d=hypot(dx,dz);if(d<reach+.2&&(dx*fx+dz*fz)>d*.35&&b.pos.y<P.y+2){wake(b);const k=(5+power*4)/max(.15,b.mass)**.6;if(bat&&BALLS.has(b.kind)){const q=bat*(b.airborne>.05?1.35:1)*(.92+rnd()*.16),u=max(.12,min(1.1,.34-pitch));b.vel.set(fx*cos(u)*q,sin(u)*q,fz*cos(u)*q);b.batted={x:b.pos.x,z:b.pos.z,t:0};b.thrown=true;b.age=.1;hooks.batBall?.(b)}else b.vel.set(fx*k,2.5+power*1.6,fz*k);b.fetch=9;b.ang.set(rnd()-.5,rnd()-.5,rnd()-.5).multiplyScalar(k*2);event('punchProp',15*power,b.pos);hit=true}}
   return hit
  }
  function blast(x,y,z,power=6){push(x,y,z,6,power*2);burst(x,y+.8,z,200,{color:'#6b4a1f',s:.06,life:1.6,g:G*.8,d:.5,bounce:.2},7,4)}
  // ─────────────────────── Oyuncu etkileşimi: muz, alma
  function player(P,pace){
-  for(const b of bodies){if(b.trap&&!b.dead&&hypot(b.pos.x-P.x,b.pos.z-P.z)<.42&&pace>1.1&&abs(P.y)<.2){b.trap=false;wake(b);b.vel.set((rnd()-.5)*5,2,(rnd()-.5)*5);b.ang.set(0,20,0);noiseBurst({f:1200,q:2,dur:.25,vol:.25,sweep:3});event('slip',60,P);floatText(pick(SAY.slip),P.x,1.9,P.z,true);setTimeout(()=>b.onRest=b=>{b.trap=true;b.pickup='muz'},1500);return 'slip'}}
+  for(const b of bodies){if(b.trap&&!b.dead&&hypot(b.pos.x-P.x,b.pos.z-P.z)<.42&&pace>1.1&&abs(P.y)<.2){b.trap=false;wake(b);b.vel.set((rnd()-.5)*5,2,(rnd()-.5)*5);b.ang.set(0,20,0);S('slip',{vol:.8})||noiseBurst({f:1200,q:2,dur:.25,vol:.25,sweep:3});event('slip',60,P);floatText(pick(SAY.slip),P.x,1.9,P.z,true);setTimeout(()=>b.onRest=b=>{b.trap=true;b.pickup='muz'},1500);return 'slip'}}
   return null
  }
  // hareketli eşya da alınır; elden yeni çıkan şey yarım saniye beklemede
@@ -555,7 +580,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   if(page==='play'&&!garden)buildArena()
   if(P){seg.ax=seg.bx;seg.az=seg.bz;seg.bx=P.x;seg.bz=P.z;if(hypot(seg.bx-seg.ax,seg.bz-seg.az)>3){seg.ax=seg.bx;seg.az=seg.bz}}
   if(!garden||env){acc+=min(dt,.1);const h=1/120;let n=0;while(acc>=h&&n<10){(env?stepG:step)(h,page==="play"?P:null,pv);acc-=h;n++}if(n===10)acc=0}
-  bowlUpdate(dt)
+  bowlUpdate(dt);hooks.batTick?.(dt)
   // havai fişekler
   for(let i=rockets.length-1;i>=0;i--){const r=rockets[i];r.t+=dt;r.v.y-=G*.25*dt;r.p.addScaledVector(r.v,dt)
    for(let k=0;k<4;k++)sparks.emit(r.p.x,r.p.y,r.p.z,(rnd()-.5)*1.5,-2-rnd()*2,(rnd()-.5)*1.5,{color:'#ffcf7a',s:.06,life:.5+rnd()*.4,g:G*.15,d:1.2})
@@ -574,6 +599,6 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    if(f.t>1.4||proj.z>1){f.el.remove();floats.splice(i,1);continue}
    f.el.style.transform=`translate(${(proj.x*.5+.5)*innerWidth+f.dx*f.t}px,${(-proj.y*.5+.5)*innerHeight}px) translate(-50%,-50%) scale(${f.t<.15?f.t/.15*1.2:1.2-min(.2,(f.t-.15))})`;f.el.style.opacity=f.t>1?1-(f.t-1)/.4:1}
  }
- return {setWorld,get env(){return env},kill,set onReset(f){onReset=f},hooks,guard,solve,BIAS,rings,ROOF,rack,get bowling(){return props.cans[0]?.home},G,throwSpeed,get panelOpen(){return !panel.hidden},update,event,unlock,throwItem,squirt,punch,blast,player,nearestPickup,take,reset,toggle,burst,decal,sparks,bits,body,wake,bodies,statics,planes,spot,terrace,tb,M,tone,noiseBurst,clack,floatText,swish,get score(){return score},store,splashFx:splash,slapFx:slap}
+ return {targets,nudge,rayBodies,shoot,spark,setWorld,get env(){return env},kill,set onReset(f){onReset=f},hooks,guard,solve,BIAS,rings,ROOF,rack,get bowling(){return props.cans[0]?.home},G,throwSpeed,get panelOpen(){return !panel.hidden},update,event,unlock,throwItem,squirt,punch,blast,player,nearestPickup,take,reset,toggle,burst,decal,sparks,bits,body,wake,bodies,statics,planes,spot,terrace,tb,M,tone,noiseBurst,clack,floatText,swish,get score(){return score},store,splashFx:splash,slapFx:slap}
 }
 

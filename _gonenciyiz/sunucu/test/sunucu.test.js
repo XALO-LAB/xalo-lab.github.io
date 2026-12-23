@@ -6,7 +6,7 @@ const ORIGIN = 'https://xalo-lab.github.io';
 const { sunucuKur } = await import('../sunucu.js');
 const { fark } = await import('../fark.js');
 const { Oda } = await import('../oda.js');
-const { Skorlar } = await import('../skor.js');
+const { temizMac } = await import('../metin.js');
 
 let http, wss, adres;
 before(async () => { ({ http, wss } = sunucuKur()); await new Promise((r) => http.listen(0, r)); adres = 'localhost:' + http.address().port; });
@@ -23,15 +23,16 @@ const poz = (o = {}) => Object.assign(Array(26).fill(0), { 13: 1, 18: 1, 24: 1 }
 async function istemci() {
   const ws = new WebSocket(`ws://${adres}/ws`, { origin: ORIGIN });
   await new Promise((r, h) => { ws.on('open', r); ws.on('error', h); });
-  let i = 0, durum;
+  let i = 0;
+  const durum = {};
   const c = { ws, token: undefined, iste: (b, r = 'room') => new Promise((tamam) => {
     const no = ++i;
     ws.on('message', function dinle(ham) {
       const m = JSON.parse(ham);
       if (m.i !== no) return;
       ws.off('message', dinle);
-      if (m.f) durum = uygula(durum, m.f);
-      tamam({ s: m.s, d: m.f ? durum : m.d });
+      if (m.f) durum[r] = uygula(durum[r], m.f);
+      tamam({ s: m.s, d: m.f ? durum[r] : m.d });
     });
     ws.send(JSON.stringify({ i: no, r, t: c.token, b }));
   }) };
@@ -151,28 +152,49 @@ test('kural: ölen doğar, patlama bulaşır, dolu koltuk verilmez, sessiz oyunc
   assert.equal(o.liste.length, 1);
 });
 
-test('skor: birleştirme tekrarlanabilir, düşük olan iyi sayılır, zararlı ad girmez', () => {
-  const s = new Skorlar(['dus']);
-  s.ekle({ name: 'Ali', game: 'dus', score: 9, total: 9 }, 1);
-  s.ekle({ name: 'Ali', game: 'dus', score: 12, total: 12, stats: { walk: 5 } }, 2);
-  s.ekle({ name: '<b>x</b>', game: 'dart', score: 3, total: 3 }, 3);
-  s.ekle({ name: 'Ali', game: '__proto__', score: 3 }, 3);
-  const t = s.tablo();
-  assert.deepEqual(t.games.dus.Ali, { best: 9, total: 21, plays: 2, at: 2 });
-  assert.deepEqual(t.users, ['Ali', 'bxb']);
-  const yeni = new Skorlar(['dus']);
-  yeni.birlestir(t); yeni.birlestir(t);
-  assert.deepEqual(yeni.tablo(), t);
+test('takım maçı: paketler odadakilere dağılır, çıkan düşer', async () => {
+  const [a, b] = await ikili();
+  await a.iste({ d: { n: 'Ali', team: 0, p: [1, 2, 0, 0], kicks: [] } }, 'match');
+  await b.iste({ d: { n: 'Bora', team: 1, p: [3, 4, 0, 0], kicks: [[7, 1, 0, 0, 0, 'sut']] } }, 'match');
+  const { s, d } = await a.iste({ d: { team: 0, p: [1.5, 2, 0, 0], host: { st: 'play', score: [1, 0], pl: [[a.pid, 0, 'Oyuncu-1'], ['b00', 0, 'Kaan']] } } }, 'match');
+  assert.equal(s, 200);
+  assert.equal(d.me, a.pid);
+  assert.deepEqual(d.all.map((q) => [q.pid, q.name, q.d.team]), [[a.pid, 'Ali', 0], [b.pid, 'Bora', 1]]);
+  assert.deepEqual(d.all[1].d.kicks, [[7, 1, 0, 0, 0, 'sut']]);
+  const host = (await b.iste({ d: { team: 1 } }, 'match')).d.all[0].d.host;
+  assert.equal(host.st, 'play');
+  assert.deepEqual(host.pl.map((o) => o[2]), ['Ali', 'Kaan']);
+  assert.equal((await b.esitle()).d.players.length, 2);          // maç farkı oda farkını bozmaz
+  await b.iste({ action: 'leave' });
+  assert.equal((await a.iste({ d: { team: 0 } }, 'match')).d.all.length, 1);
+  assert.equal((await a.iste({}, 'match')).s, 400);
 });
 
-test('HTTP: skor yazılır, yabancı site yazamaz ve bağlanamaz', async () => {
-  const kok = 'http://' + adres;
-  const yolla = (origin, b) => fetch(kok + '/api/scores', { method: 'POST', headers: { origin, 'content-type': 'application/json' }, body: JSON.stringify(b) });
-  assert.equal((await yolla('https://kotu.example', { name: 'X', game: 'dart', score: 1 })).status, 403);
-  assert.equal((await yolla(ORIGIN, { name: 'Ali', game: 'dart', score: 90, total: 90 })).status, 200);
-  const t = await (await fetch(kok + '/api/scores')).json();
-  assert.equal(t.games.dart.Ali.best, 90);
-  assert.equal((await (await fetch(kok + '/api/scores?v=' + t.v)).json()).ayni, true);
+test('takım maçı: tek pakette gelen bitiş düdüğü kaçmaz, sonra kalkar', () => {
+  const o = new Oda('K', [], null, 0);
+  const a = o.katil({ name: 'A', pose: poz() }, 0), b = o.katil({ name: 'B', pose: poz() }, 0);
+  const a0 = () => o.macEsle(b, { d: { team: 1 } }, zaman).all[0].d;
+  let zaman = 100;
+  o.macEsle(a, { d: { team: 0, host: { mid: '7', st: 'play' } } }, zaman);
+  o.macEsle(a, { d: { team: null, host: { mid: '7', st: 'end' } } }, zaman = 200);
+  o.macEsle(a, { d: { team: null } }, zaman = 330);
+  assert.deepEqual(a0(), { team: 0, host: { mid: '7', st: 'end' } });
+  o.macEsle(a, { d: { team: null } }, zaman = 3300);
+  assert.deepEqual(a0(), { team: null });
+});
+
+test('takım maçı: arkadaşın ekranına kod sokulamaz', () => {
+  const gol = '<b style="color:#ff7a1a">GOL · Turuncu</b> Ali <small>asist Bora</small>';
+  const d = temizMac({ n: '<img src=x onerror=alert(1)>', host: { pl: [['p1', 0, '"><script>']], feed: [[1, gol], [2, '<img src=x onerror=alert(1)><b style="color:red" onclick="x">a</b><i class="yc"></i>']] } });
+  assert.equal(d.host.feed[0][1], gol);
+  assert.doesNotMatch(d.host.feed[1][1], /<img|<b s|onclick="/);
+  assert.match(d.host.feed[1][1], /<i class="yc"><\/i>$/);
+  assert.doesNotMatch(JSON.stringify([d.n, d.host.pl]), /[<>]/);
+});
+
+test('HTTP: durum sayfası açılır, yabancı site odaya bağlanamaz', async () => {
+  assert.equal((await (await fetch('http://' + adres + '/')).json()).oyun, 'gonenciyiz');
+  assert.equal((await fetch('http://' + adres + '/api/scores')).status, 404);
   await assert.rejects(new Promise((r, h) => { const w = new WebSocket(`ws://${adres}/ws`, { origin: 'https://kotu.example' }); w.on('open', r); w.on('error', h); }));
 });
 

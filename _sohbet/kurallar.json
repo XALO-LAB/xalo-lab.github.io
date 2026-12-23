@@ -35,6 +35,40 @@
         ".read": "auth != null",
         ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && newData.parent().parent().child('uyeler/' + auth.uid + '/anahtar').val() === $ad) || (data.val() === auth.uid && !newData.exists() && newData.parent().parent().child('uyeler/' + auth.uid + '/anahtar').val() !== $ad))"
       }
+    },
+    "gonenciyiz": {
+      "oyuncular": {
+        ".read": true,
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && newData.exists() && !root.child('engelli/' + auth.uid).exists()",
+          ".validate": "newData.hasChild('ad')",
+          "ad": { ".validate": "newData.val() === root.child('uyeler/' + auth.uid + '/ad').val()" },
+          "oyunlar": {
+            "$oyun": {
+              ".validate": "$oyun.matches(/^[a-z0-9_]{1,24}$/) && newData.hasChildren(['best', 'total', 'plays', 'at'])",
+              "best": { ".validate": "newData.isNumber() && newData.val() >= -1000000000 && newData.val() <= 1000000000" },
+              "total": { ".validate": "newData.isNumber() && newData.val() <= 1000000000 && newData.val() >= (data.exists() ? data.val() : 0)" },
+              "plays": { ".validate": "newData.isNumber() && newData.val() <= 1000000000 && newData.val() >= (data.exists() ? data.val() : 0)" },
+              "at": { ".validate": "newData.val() === now" },
+              "$diger": { ".validate": false }
+            }
+          },
+          "sayac": {
+            "$sayac": { ".validate": "$sayac.matches(/^[a-z0-9_]{1,24}$/i) && newData.isNumber() && newData.val() <= 1000000000 && newData.val() >= (data.exists() ? data.val() : 0)" }
+          },
+          "$diger": { ".validate": false }
+        }
+      },
+      "kayitlar": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && newData.exists()",
+          ".validate": "newData.hasChildren(['zaman', 'veri'])",
+          "zaman": { ".validate": "newData.isNumber()" },
+          "veri": { ".validate": "newData.isString() && newData.val().length <= 200000" },
+          "$diger": { ".validate": false }
+        }
+      }
     }
   }
 }

@@ -1,15 +1,16 @@
 
 import * as T from './three.js'
 import {loadModel} from './assets.js'
+import {GUNS,gunIDs,gunModel,gunsReady} from './guns.js'
 // ── indirilen modeller (Poly Haven CC0, Kenney CC0, Sketchfab CC-BY; ayrıntı: assets/models/CREDITS.md)
 // [dosya, ölçek ekseni, boyut (m), dönüş, y kayması]
 const MODELS={apple:['Apple','y',.082],wine:['Wine','y',.30],muz:['Banana','z',.17],basketbol:['Basketball','y',.24],kaykay:['Skateboard','x',.80,[0,Math.PI/2,0]],sopa:['Bat','y',.84],tava:['Pan','z',.44,[Math.PI/2,0,0]],yastik:['Pillow','y',.42],kopuk:['BlasterA','z',.44],tabanca:['BlasterB','z',.42],croissant:['Croissant','x',.15],cake:['Cake','x',.13],burger:['Bun','x',.115],beylik:['Pistol','z',.21,[0,Math.PI/2,0],['pistol_pistol_b','pistol_slide_b','pistol_hammer_b','pistol_trigger_b']]}
 const ready={},waiting=[]
-export const itemsReady=Promise.all(Object.entries(MODELS).map(([k,[f,ax,size,rot,only]])=>loadModel(f).then(m=>{if(!m)return
+export const itemsReady=Promise.all([gunsReady,...Object.entries(MODELS).map(([k,[f,ax,size,rot,only]])=>loadModel(f).then(m=>{if(!m)return
  if(only){const kill=[];m.scene.traverse(q=>{if(q.isMesh&&!only.some(n=>q.name.includes(n)||q.parent?.name.includes(n)))kill.push(q)});kill.forEach(q=>q.removeFromParent());m.scene.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m.scene),c=b.getCenter(new T.Vector3());const w=new T.Group();w.add(m.scene);m.scene.position.sub(c);m.scene=w}
  const o=m.scene;if(rot)o.rotation.set(...rot);const w=new T.Group();w.add(o);w.updateMatrixWorld(true);let b=new T.Box3().setFromObject(o);const ext=b.getSize(new T.Vector3()),inv={x:'x',y:'y',z:'z'}[rot?(k==='kaykay'||k==='beylik'?'z':'y'):ax]
  w.scale.setScalar(size/ext[inv]);w.updateMatrixWorld(true);b=new T.Box3().setFromObject(w);const c=b.getCenter(new T.Vector3());w.position.set(-c.x,-b.min.y,-c.z);if(k==='beylik')w.position.add(new T.Vector3(0,-.012,-.045));const g=new T.Group();g.add(w)
- g.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;const mt=n.material;if(mt){mt.roughness=Math.max(.3,mt.roughness??.7);if(k==='wine'){mt.transparent=false}}}});ready[k]=g}))).then(()=>{for(const f of waiting.splice(0))f()})
+ g.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;n.geometry.userData.ortak=true;const mt=n.material;if(mt){mt.roughness=Math.max(.3,mt.roughness??.7);if(k==='wine'){mt.transparent=false}}}});ready[k]=g}))]).then(()=>{for(const f of waiting.splice(0))f()})
 const place=(kind,parent,s)=>{const g=ready[kind].clone(true);g.scale.multiplyScalar(s);parent.add(g);return g}
 // Tüketilebilir eşyalar. uses: kaç yudum/ısırık/nefes. Etkiler her kullanımda uygulanır.
 // hunger/thirst/pee/poop 0-100 ölçeğinde, drunk/high efekt ölçeğinde.
@@ -37,8 +38,8 @@ export const kinds={
  chocolate:K('Çikolata','candy','food',3,{hunger:-100,poop:1},'Yiyecek'),
  watermelon:K('Karpuz','cherry','food',4,{hunger:-100,thirst:-60,pee:3},'Yiyecek'),
  pizza:K('Pizza dilimi','pizza','food',4,{hunger:-100,poop:3,thirst:1},'Yiyecek'),
- menemen:K('Menemen','cooking-pot','food',5,{hunger:-100,poop:4},'Ocak'),
- joint:K('Sarma','joint','smoke',7,{high:.115,thirst:2,hunger:3}),
+ menemen:K('Menemen','cooking-pot','food',5,{hunger:-100,poop:4},'Yiyecek'),
+ joint:K('Ciguranzi','joint','smoke',7,{high:.115,thirst:2,hunger:3}),
  // v6 oyuncaklar: type throw → H/sol tık fırlatır; squirt → su püskürtür. Yeni türler hep sona eklenir (ağ kimlikleri sabit).
  terlik:K('Terlik','footprints','throw',1,null,'Oyuncak'),
  balon:K('Su balonu','droplets','throw',6,null,'Oyuncak'),
@@ -65,13 +66,14 @@ export const kinds={
  burger:K('Hamburger','hamburger','food',5,{hunger:-100,poop:4,thirst:2},'Yiyecek'),
  vileda:K('Vileda','spray-can','mop',1,null,'Temizlik'),
  beylik:K('Tabanca','crosshair','gun',1,null,'Silah'),
- tufek:K('Av tüfeği','crosshair','gun',1,null,'Silah')
+ tufek:K('Av tüfeği','crosshair','gun',1,null,'Silah'),
+ ...Object.fromEntries(gunIDs.map(k=>[k,K(GUNS[k].name,'crosshair','gun',1,null,'Silah')]))
 }
 export const weaponStock=['sopa','tava','yastik','uskumru','kilic','semsiye','kopuk','sapan']
 // tür, menzil, savuruş süresi (s), güç
 export const weaponStats={sopa:{kind:'bat',reach:2.1,dur:.6,power:1.1},tava:{kind:'pan',reach:1.8,dur:.66,power:1.2},yastik:{kind:'pillow',reach:1.9,dur:.48,power:1},uskumru:{kind:'fish',reach:1.7,dur:.42,power:1},kilic:{kind:'sword',reach:2.2,dur:.45,power:.9},semsiye:{kind:'umbrella',reach:2.3,dur:.5,power:.9}}
 export const toyStock=['basketbol','terlik','balon','domates','muz','fisek','konfeti','tabanca','kaykay']
-export const fridgeStock=['beer','can','wine','raki','vodka','whisky','water','ayran','cola','juice','milk','sandwich','apple','cheese','durum','baklava','yogurt','chocolate','watermelon','pizza','croissant','cake','burger']
+export const fridgeStock=['beer','can','wine','raki','vodka','whisky','water','ayran','cola','juice','milk','sandwich','apple','cheese','durum','baklava','yogurt','chocolate','watermelon','pizza','croissant','cake','burger','menemen']
 const glass=(color,opacity=.55)=>new T.MeshStandardMaterial({color,roughness:.08,metalness:.05,transparent:true,opacity,depthWrite:false})
 const shiny=color=>new T.MeshStandardMaterial({color,metalness:.85,roughness:.28})
 // 3B model: taban y=0, boy +y. Buzdolabında ve elde aynı model kullanılır.
@@ -113,6 +115,7 @@ export function model({group,tube,bulb,box,mesh},kind,parent,s=1){
  const btl=(c,op,liq,liqTop,P,capC,capR,capH,id,lr,l0,l1)=>{lathe(P,new T.MeshPhysicalMaterial({color:c,roughness:.06,transparent:true,opacity:op,depthWrite:op>.7,clearcoat:1}),s,g);if(liq){const q=[];for(const [r,y] of P)if(y<liqTop)q.push([Math.max(0,r-.0025),Math.max(.003,y)]);q.push([q[q.length-1][0],liqTop],[0,liqTop]);lathe(q,new T.MeshStandardMaterial({color:liq,roughness:.15,transparent:true,opacity:.82}),s,g).renderOrder=-1}const top=P[P.length-1][1];lathe([[0,top+capH],[capR*.9,top+capH],[capR,top+capH-.002],[capR,top-.006],[capR*.85,top-.007]],new T.MeshStandardMaterial({color:capC,roughness:.35,metalness:.55}),s,g);if(id)wrapL(id,lr,l0,l1)}
  const tin=id=>{lathe([[0,.003],[.022,.001],[.026,.004],[.0325,.012]],shiny('#c9ced4'),s,g);wrapL(id,.0331,.012,.112);lathe([[.0331,.112],[.0265,.122],[.0268,.125],[.0245,.1242],[.024,.1215],[0,.1215]],shiny('#c9ced4'),s,g);const tab=new T.Mesh(new T.TorusGeometry(S(.0062),S(.0012),6,18),shiny('#aeb4ba'));tab.rotation.x=Math.PI/2;tab.scale.x=.7;tab.position.set(0,S(.1235),S(.006));g.add(tab)}
  const pack=(id,w,h,d,gable)=>{const m=lab(id),pl=new T.MeshStandardMaterial({color:id==='milk'?'#f7f9fb':'#ff9a1f',roughness:.55}),b=new T.Mesh(new T.BoxGeometry(S(w),S(h),S(d)),[m,m,pl,pl,m,m]);b.position.y=S(h/2);g.add(b);if(gable){const p=new T.Mesh(new T.CylinderGeometry(0.0001,S(w*.707),S(.03),4,1,true),pl);p.scale.z=1;p.rotation.y=Math.PI/4;p.position.y=S(h+.0148);g.add(p);const f=new T.Mesh(new T.BoxGeometry(S(w),S(.016),S(.004)),pl);f.position.y=S(h+.034);g.add(f)}}
+ if(kind.startsWith('g_')){if(gunModel(kind,g,s))return g;return g}
  switch(kind){
   case 'beer':btl('#5a2f0c',.86,'#8a4a12',.150,[[0,.002],[.028,.001],[.0305,.006],[.0305,.125],[.027,.150],[.0145,.185],[.0125,.200],[.0125,.222],[.0142,.224],[.0142,.232]],'#d9b24c',.0148,.006,'beer',.0309,.040,.110);break
   case 'can':tin('can');break

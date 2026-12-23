@@ -56,7 +56,7 @@ function normals(P,F){const N=P.map(()=>new V()),a=new V(),b=new V();for(const [
 // ── kalıp: f(q)>0 kıyafetin içi (metre cinsinden uzaklık)
 // opts: off(q) kumaş payı, smooth yumuşatma, drape {torso:[azalma,ek],leg:[azalma,ek],sleeve:[azalma,ek]}, uv(q,front)
 // drop:[y0,y1,etek] → y0 altındaki gövde atılır, kumaş etek boyuna kadar uzatılır (bacak arası ve ayak bileği temiz kalır)
-export function shell(B,{f,off,smooth=10,drape={},uv,rim=.004,drop=null,gather=null}){
+export function shell(B,{f,off,smooth=10,drape={},uv,rim=.004,drop=null,gather=null,over=null,gap=.009}){
  const base=drop?q=>q.y-drop[0]:()=>1
  const n=B.P.length,inn=new Uint8Array(n),S=new Array(n)
  for(let i=0;i<n;i++)if(f(B.Q[i])>-.07&&base(B.Q[i])>-.09){inn[i]=1;S[i]=B.P[i].clone().addScaledVector(B.N[i],off(B.Q[i]))}
@@ -80,6 +80,12 @@ export function shell(B,{f,off,smooth=10,drape={},uv,rim=.004,drop=null,gather=n
  relax(2,true)
  if(gather)for(const i of list)gather(S[i],B.Q[i],B)
  const by=new Float32Array(n).fill(1);if(drop){const [y0,y1,h]=drop;for(const i of list){const y=B.norm(S[i]).y;by[i]=y-y0;if(y<y1)S[i].y=B.denorm(0,h+(y-y0)*(y1-h)/(y1-y0),0).y}}
+ // üst katman: alttaki kumaşın aynı köşesinden en az `gap` dışarıda durur
+ if(over)for(let s=0;s<2;s++){
+  // etek: aynı yükseklikte alttaki kumaşın yarıçapından dışarıda
+  {const A=48,dy=.02,Y0=.76,N=26,M=new Float32Array(A*N);for(const p of over){if(!p||abs(p.x)>.27||p.y>1.24)continue;const a=((atan2(p.x,p.z+.01)/(2*pi)*A)%A+A)%A,h=(p.y-Y0)/dy,r=hypot(p.x,p.z+.01);for(let i=-1;i<3;i++)for(let j=-1;j<3;j++){const y=floor(h)+j;if(y>=0&&y<N){const k=y*A+(floor(a)+i+A)%A;M[k]=max(M[k],r)}}}
+   for(const i of list){const p=S[i];if(abs(B.Q[i].x)>.22||p.y>1.16||p.y<Y0)continue;const a=((atan2(p.x,p.z+.01)/(2*pi)*A)%A+A)%A,h=max(0,min(N-1.001,(p.y-Y0)/dy)),i0=floor(a),f=a-i0,j=floor(h),g=h-j,q=(x,y)=>M[y*A+x%A],R=mix(mix(q(i0,j),q(i0+1,j),f),mix(q(i0,j+1),q(i0+1,j+1),f),g)+gap*.6*ss(1.16,1.10,p.y),r=hypot(p.x,p.z+.01);if(R>r&&r>.03){p.x*=R/r;p.z=-.01+(p.z+.01)*R/r}}}
+  for(const i of list){const u=over[i];if(!u)continue;const d=(u.x-S[i].x)*B.N[i].x+(u.z-S[i].z)*B.N[i].z+(u.y-S[i].y)*B.N[i].y*(abs(B.Q[i].x)>.2?1:0)+gap;if(d>0)S[i].addScaledVector(B.N[i],d)}if(!s)relax(1,false)}
  const Q2=[];for(const i of list)Q2[i]=B.norm(S[i])
  // kesim: f=0 eğrisinde üçgenler kırpılır
  const out={p:[],j:[],w:[],q:[]},vm=new Map(),em=new Map(),tri=[]
@@ -98,7 +104,7 @@ export function shell(B,{f,off,smooth=10,drape={},uv,rim=.004,drop=null,gather=n
  for(let s=0;s<5;s++){const u=new Map();for(const [i,m] of ne)if(m.length===2)u.set(i,out.p[m[0]].clone().add(out.p[m[1]]).multiplyScalar(.25).addScaledVector(out.p[i],.5));for(const [i,p] of u)out.p[i].copy(p)}
  const N=normals(out.p,tri),lip=new Map(),rimV=i=>{let k=lip.get(i);if(k===undefined)lip.set(i,k=add(out.p[i].clone().addScaledVector(N[i],-rim),out.q[i],[out.j[i],out.w[i]]));return k}
  const cuts=new Set(em.values()),rims=[];for(const t of [...tri])for(let e=0;e<3;e++){const a=t[e],b=t[(e+1)%3];if(cuts.has(a)&&cuts.has(b)&&!cnt.get(b+'_'+a)){const c=rimV(a),d=rimV(b);rims.push([b,a,c],[b,c,d])}}
- return assemble(B,out,[...tri,...rims],uv,tri.length)
+ const G=assemble(B,out,[...tri,...rims],uv,tri.length);G.userData.S=S;return G
 }
 export function blend(ja,wa,jb,wb,t){const m={};for(let k=0;k<4;k++){m[ja[k]]=(m[ja[k]]||0)+wa[k]*(1-t);m[jb[k]]=(m[jb[k]]||0)+wb[k]*t}const e=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,4),s=e.reduce((a,x)=>a+x[1],0)||1;while(e.length<4)e.push([0,0]);return [e.map(x=>+x[0]),e.map(x=>x[1]/s)]}
 // ön/arka yarı ayrı UV: köşeler dikişte çoğaltılır, normaller ortak kalır

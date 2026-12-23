@@ -1,10 +1,13 @@
 {
-  "konum dizisi (wirePose)": "630612abd1",
+  "konum dizisi (wirePose)": "43b49caa95",
   "oda durumu (roomState)": "a9265a3913",
   "dövüş (matchState)": "3cece6d323",
-  "oda istemcisi (party.js)": "bc0a4db0e6",
-  "ekran istemcisi (cast.js)": "d36b802686",
+  "oda istemcisi (party.js)": "a6961f551a",
+  "ekran istemcisi (cast.js)": "21f243b1e7",
   "görünüm alanları (people.js)": "58a2f4d23b",
   "oda sınırları": "f444beb8b6",
-  "çevrimdışı taklit": "466ae15030"
+  "çevrimdışı taklit": "466ae15030",
+  "maç ağı (gmatch.js)": "5e998c8453",
+  "skor kaydı (scores.js)": "aa93b2330b",
+  "tarayıcı kayıtları (hesap.js → KAYITLAR)": "f154fead14"
 }

@@ -6,6 +6,7 @@ const W=960,H=540
 export function level(d,p,door){
  const [x,y,z]=d.point
  const distance=hypot(x-p.x,z-p.z,y-(p.y+1.54))
+ if(d.local){let k=1;if(d.audio)k=p.inside==='salon'?.42:p.inside?.85:1;else k=p.inside===d.zone?1:.3;return k/(1+(max(0,distance-1.5)/d.range)**(d.audio?1.45:1.74))}
  const outdoor=p.z<0||p.x>9
  const same=d.room==='study'?p.x>4&&p.x<9&&p.z>8&&p.z<17:p.z>0&&p.z<8&&p.x<9
  let wall=same?1:outdoor?.49+.22*door:p.z>=17?.085:.29
@@ -17,6 +18,7 @@ const vp=new T.Matrix4()
 // Perspective homography: convert the local panel axes and top left corner to
 // homogeneous CSS coordinates. The same iframe moves, its video never gets copied.
 export function project(d,cam,w,h,playing=false){
+ if(d.audio)return null
  const [x,y,z]=d.point,[nx,nz]=d.front,size=d.width
  const dx=cam.position.x-x,dz=cam.position.z-z
  if(dx*nx+dz*nz<.17)return null
@@ -79,6 +81,9 @@ function loadPlayer(){
 }
 export function media(cam,$,hooks){
  const plane=$('videoPlane'),status=$('videoStatus'),url=$('videoURL')
+ // yerel cihazlar: sunucuya bağlı olmayan Gönen ekranları ve hoparlör
+ let locals=[],outside=false
+ const pool=()=>outside?locals:screens
  let screens=[],selected='tv',listen='',mode='intro',hidden=false,online=false,sending=false,polling=false
  let source='',player=null,ready=false,token=0,applied=-1,blocked=false,ended=false,nowDelta=0,serverStamp=0
  let lastFix=0,volume=83,target=0,lastLevel=-1,nextPoll=0,priorTag='',prevTime=0,localPause=false
@@ -86,7 +91,7 @@ export function media(cam,$,hooks){
  let loadedId='',stateTime=0,playerState=-1,stalled=false
  let scope=0,away=false,want='',since=0,requestSeq=0,posted=0,lastError='',toastTime=0
  const time=()=>performance.now()+nowDelta
- const find=key=>screens.find(d=>d.slot===key)
+ const find=key=>screens.find(d=>d.slot===key)||locals.find(d=>d.slot===key)
  const channel=()=>find(listen)
  const current=()=>find(selected)
  const live=d=>!!d?.state.video
@@ -133,6 +138,7 @@ export function media(cam,$,hooks){
  }
  async function query(action,payload={}){
   let write=!!action,epoch=scope
+  if(write&&current()?.local)return control(action,payload)
   if(write&&(!current()||sending)||!write&&(polling||sending))return
   if(write){sending=true;info()}else polling=true
   let t0=performance.now(),seq=++requestSeq,slot=selected,rev=current()?.state.revision
@@ -160,6 +166,18 @@ export function media(cam,$,hooks){
    if(write)sending=false;else polling=false
    info()
   }
+ }
+ function control(action,payload){
+  const d=current(),s=d.state,t=time(),pos=positionAt(s,t)*1000
+  if(action==='load')Object.assign(s,{video:payload.video,offset:(payload.start||0)*1000,playing:1,changed:t})
+  else if(action==='stop')Object.assign(s,{video:'',offset:0,playing:0,changed:t})
+  else if(action==='pause')Object.assign(s,{offset:pos,playing:0,changed:t})
+  else if(action==='resume')Object.assign(s,{offset:pos,playing:1,changed:t})
+  else if(action==='restart')Object.assign(s,{offset:0,playing:1,changed:t})
+  s.revision++;hidden=false;localPause=ended=false;listen=d.slot;status.textContent=''
+  if(action==='load'){url.value='';if(mode==='tv')hooks.done()}
+  if(action==='stop'&&source===d.slot)resetPlayer()
+  info();hooks.refresh()
  }
  function resetPlayer(){
   token++;playerState=-1;stalled=false;loadedId='';ready=false;source='';applied=-1;blocked=ended=localPause=false;lastError=''
@@ -245,15 +263,18 @@ export function media(cam,$,hooks){
   away=!pos
  }
  function closest(p){
-  return screens.filter(d=>{
+  return pool().filter(d=>{
    const [x,,z]=d.point,[nx,nz]=d.front,dx=p.x-x,dz=p.z-z
+   if(d.audio)return (d.spots||[d.point]).some(q=>hypot(p.x-q[0],p.z-q[2])<1.35)
+   if(d.local)return dx*nx+dz*nz>.06&&hypot(dx,dz)<d.reach&&abs(dx*nz-dz*nx)<d.width*.5+.9
    if(d.room==='study'?(p.x<4||p.x>9||p.z<8||p.z>17):(p.z<0||p.z>8))return false
    return dx*nx+dz*nz>.06&&Math.hypot(dx,dz)<(d.slot==='tv'?3.75:3.18)&&Math.abs(dx*nz-dz*nx)<d.width*.5+1.08
   }).sort((a,b)=>Math.hypot(a.point[0]-p.x,a.point[2]-p.z)-Math.hypot(b.point[0]-p.x,b.point[2]-p.z))[0]
  }
  function draw(context){
   const {p,garden,door,loud}=context
-  if(!activeMode()||garden||hidden||document.hidden){
+  if(outside!==!!garden){outside=!!garden;listen='';want='';if(source)resetPlayer();if(!pool().includes(current()))selected=pool()[0]?.slot||selected}
+  if(!activeMode()||hidden||document.hidden){
    if(source)resetPlayer()
    return
   }
@@ -261,7 +282,7 @@ export function media(cam,$,hooks){
   let d=current(),pos=null
   {
    let best=0,choice='',positions={}
-   for(let display of screens){
+   for(let display of pool()){
     if(!available(display))continue
     let b=project(display,cam,innerWidth,innerHeight,source===display.slot&&playerState===1&&!away)
     if(!b)continue
@@ -271,7 +292,7 @@ export function media(cam,$,hooks){
    if(choice!==want){want=choice;since=performance.now()}
    if(choice&&(!positions[listen]||performance.now()-since>240))listen=choice
    if(!choice&&!available(channel())){
-    const nearest=screens.filter(q=>available(q)&&q.state.playing).sort((a,b)=>level(b,p,door)-level(a,p,door))[0]
+    const nearest=pool().filter(q=>available(q)&&q.state.playing).sort((a,b)=>level(b,p,door)-level(a,p,door))[0]
     listen=nearest?.slot||''
    }
    d=channel();pos=positions[listen]
@@ -328,6 +349,8 @@ export function media(cam,$,hooks){
  $('gain').oninput=()=>hooks.refresh()
  info();query()
  return {draw,hide,closest,
+  addLocal(d){if(!locals.some(q=>q.slot===d.slot))locals.push({local:true,...d,state:{slot:d.slot,video:'',offset:0,playing:0,changed:0,revision:0}})},
+  level(){const d=channel();return d?.audio&&playerState===1&&!localPause?min(1,target/60):0},get locals(){return locals},control,
   resetScope(){
    scope++;resetPlayer();finished.clear();screens=[];online=sending=polling=hidden=false
    serverStamp=posted=0;selected='tv';listen='';status.textContent='';url.value='';query()

@@ -8,12 +8,15 @@ import {studioEnv} from './thumbs.js'
 import {weaponStats} from './items.js'
 import {assetURL} from './assets.js'
 import {GAMES,FREE} from './scores.js'
+import {GUNS} from './guns.js'
+import {SKINS,canSkin} from './skins.js'
 // ═══════════════ v15 oyuncu ekranı: Envanter · Gardırop · Skorlar · Ödüller ═══════════════
 // Ortada oyuncunun kendisi, arkada bulunduğu yerin bulanık görüntüsü, sağda seçili eşyanın 3B modeli.
 // Ana çizici kullanılır; ikinci WebGL bağlamı açılmaz.
 const V=T.Vector3,{min,max,abs,round,PI:pi}=Math
 export const thumb=(slot,id)=>assetURL('thumbs/'+slot+'-'+(id||'yok')+'.webp')
 const TYPE={drink:'İçecek',food:'Yiyecek',smoke:'Keyif',throw:'Fırlatılır',squirt:'Su silahı',ride:'Araç',melee:'Yakın dövüş',gun:'Atıcı',bball:'Spor',tool:'Temel',mop:'Temizlik'}
+const gunText=k=>{const g=GUNS[k];return g?g.mag+' mermi. '+(g.auto?'Otomatik, basılı tut.':g.geo.p?'Pompalı.':g.cat==='k'&&g.rpm<60?'Sürgülü, dürbünlü.':g.cat==='k'?'Yarı otomatik, dürbünlü.':'Her tıkta bir atış.')+' Yalnız Gönen’de ateş eder. R doldurur.':''}
 const TEXT={fist:'Bedava, her zaman yanında.',gear:'Yönetici verirse dolar.',beer:'Kartal’ın yerlisi. Soğuk servis edilir.',can:'Teras klasiği.',wine:'Öküzgözü. Kadeh getirmeyi unutmuşlar.',raki:'Yanında balık yoksa uskumruyla vur.',vodka:'Poyraz gibi çarpar.',whisky:'34. katın 12 yıllığı.',water:'Bir yudum yeter.',ayran:'Üstünde köpük, altında tuz.',cola:'Fıs Kola. Sonrası geğirme.',juice:'Portakaldan sıkılmış, öyle diyorlar.',milk:'Yüzde üç yağlı.',sandwich:'Kaşarlı, domatesli.',apple:'Isır, sonra koçanını düşün.',cheese:'Delikleri de sayılıyor.',durum:'Acılı olsun mu? Oldu bile.',baklava:'Dört dilim, sıfır pişmanlık.',yogurt:'Kaşıksız.',chocolate:'Boğaz sütlü.',watermelon:'Yarısı su. Çişin gelecek.',pizza:'Son dilim, sahibi belli değil.',menemen:'Soğansız.',joint:'El emeği. Yakmadan önce otur.',terlik:'Anne usulü, isabet garantili.',balon:'Dolu. Düşürme.',domates:'Atmalık.',muz:'Yere bırak, bekle.',fisek:'Yere koy, uzaklaş.',konfeti:'Çek ve bağır.',tabanca:'Tam basınç.',kaykay:'Akçaağaç tabla. Numpad hazır.',sopa:'Kül ağacı, 84 santim.',tava:'Dökme demir. TANG.',yastik:'Kimse incinmez, herkes uçar.',uskumru:'Taze sayılır.',kilic:'Plastik ama gururlu.',semsiye:'En uzun menzil, yağmurda da çalışır.',kopuk:'Otuz ok.',sapan:'Cam kırma.',beylik:'Poligondan. Yalnız Gönen’de ateşlenir.',tufek:'İki fişek. Ses dağdan döner.',basketbol:'Sektir, basılı tut, bırak.',bowling:'Parmak yerine avuç.',lobut:'On kardeşin biri.',croissant:'Katları say.',cake:'Mumsuz.',burger:'Çift katlı hayal, tek katlı gerçek.',vileda:'Kim yaptıysa o siler.'}
 const RAIL=[['look','Kombinler','sparkles','full'],['vucut','Vücut','person-standing','full'],['hair','Saç','user','head'],['beard','Sakal','user','head'],['yuz','Ten ve göz','eye','head'],['top','Üst','shirt','top'],['outer','Dış giyim','shirt','top'],['bottom','Alt','person-standing','low'],['shoes','Ayakkabı','footprints','feet'],['hat','Şapka','crown','head'],['eyes','Gözlük','eye','head'],['extras','Aksesuar','link','top']]
 const PAL=['#f2f0ea','#c9c6bd','#8d9096','#4a4c52','#17171a','#5a3a26','#a06a42','#d9b26a','#e8c23a','#d4ff1e','#6fae4e','#1f4a3a','#2f8f8a','#5aa7d6','#24406b','#2b2f6b','#6b4a8f','#a23a6a','#ff7aa8','#d4451f','#a3322b','#7a1430']
@@ -96,7 +99,7 @@ export function makeLoot(o){
   if(v)A.push(['use','F',v]);if(e.lit)A.push(['snuff','S','Söndür'])
   if(e.type!=='tool'&&o.inRoom()){A.push(['gift','G',near?.canGift?'Ver · '+esc(near.name):'Ver · yakında kimse yok',!near?.canGift],['trade','T','Takas',!near?.serial])}
   if(e.kind!=='fist'&&e.kind!=='gear')A.push(['drop','X',armed===e.serial&&armed?'Emin misin? Tekrar X':'Çöpe at'])
-  right.innerHTML=`<div class="l3d">${e.kind==='fist'||e.kind==='gear'?icon(e.icon):''}</div><div class="lName t-${e.type}"><small>${e.cat&&e.cat!=='Silah'?e.cat:TYPE[e.type]||''}${sel===bag.held?' · elinde':''}</small><h2>${e.name}</h2></div><p>${TEXT[e.kind]||''}</p>${e.left!=null&&kinds[e.kind].uses>1?`<div class="lBar"><span>Kalan</span><i style="--v:${round(e.left*100)}%"></i><b>${round(e.left*100)}%</b></div>`:''}${bars(e).map(([n,v])=>`<div class="lBar seg"><span>${n}</span><i style="--v:${round(max(.04,min(1,v))*100)}%"></i></div>`).join('')}<div class="lActs">${A.map(([k,key,n,off])=>`<button data-act="${k}" ${off?'disabled':''}><kbd>${key}</kbd>${n}</button>`).join('')}</div>`
+  right.innerHTML=`<div class="l3d">${e.kind==='fist'||e.kind==='gear'?icon(e.icon):''}</div><div class="lName t-${e.type}"><small>${e.cat&&e.cat!=='Silah'?e.cat:TYPE[e.type]||''}${sel===bag.held?' · elinde':''}</small><h2>${e.name}</h2></div><p>${TEXT[e.kind]||gunText(e.kind)}</p>${e.left!=null&&kinds[e.kind].uses>1?`<div class="lBar"><span>Kalan</span><i style="--v:${round(e.left*100)}%"></i><b>${round(e.left*100)}%</b></div>`:''}${bars(e).map(([n,v])=>`<div class="lBar seg"><span>${n}</span><i style="--v:${round(max(.04,min(1,v))*100)}%"></i></div>`).join('')}${canSkin(e.kind)?`<h3>Kaplama<em>${SKINS.find(s=>s[0]===(o.skin?.(e.kind)||''))?.[1]||''}</em></h3><div class="lSk">${SKINS.map(([id,n,c])=>`<button data-coat="${id}" class="${(o.skin?.(e.kind)||'')===id?'on':''}" style="--c:${c}" title="${n}" aria-label="${n}"></button>`).join('')}</div>`:''}<div class="lActs">${A.map(([k,key,n,off])=>`<button data-act="${k}" ${off?'disabled':''}><kbd>${key}</kbd>${n}</button>`).join('')}</div>`
  }
  function act(k){
   const e=bag.info(sel);if(!e)return;if(bag.locked()){o.notify('Önce elindeki işi bitir.');return}
@@ -141,7 +144,7 @@ export function makeLoot(o){
   setItem('');const G=GAMES.find(g=>g[0]===game)
   left.innerHTML=`<div class="lRail">${GAMES.map(g=>`<button data-game="${g[0]}" class="${g[0]===game?'on':''}">${g[1]}</button>`).join('')}<button data-game="free" class="${game==='free'?'on':''}">Serbest</button></div><div class="lTable"></div>`
   const box=left.querySelector('.lTable')
-  if(G){const R=scores.rank(game);box.innerHTML=`<h2>${G[1]}</h2><p>${G[5]}</p><table><thead><tr><th></th><th>Oyuncu</th><th>${game==='basket'?'En iyi seri':'En iyi'}</th><th>${G[4]?'Toplam süre':'Toplam'}</th><th>Oynama</th></tr></thead><tbody>${R.map((x,i)=>`<tr class="${x.me?'me':''} ${i<3&&x.best!=null?'p'+(i+1):''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.best)}${x.best!=null&&game!=='basket'?' <small>'+G[3]+'</small>':''}</td><td>${fmt(x.total)}</td><td>${x.plays||0}</td></tr>`).join('')}</tbody></table>`}
+  if(G){const R=scores.rank(game);box.innerHTML=`<h2>${G[1]}</h2><p>${G[5]}</p><table><thead><tr><th></th><th>Oyuncu</th><th>${G[6]?'Toplam '+G[3]:'En iyi'}</th><th>${game==='basket'?'En uzun seri':game==='strike'?'En çok lobut':game==='mac'?'Bir maçta en çok':G[4]?'Toplam süre':'Toplam'}</th><th>Oynama</th></tr></thead><tbody>${R.map((x,i)=>`<tr class="${x.me?'me':''} ${i<3&&x.best!=null?'p'+(i+1):''}"><td>${i+1}</td><td>${esc(x.name)}</td><td>${fmt(x.show)}${x.show!=null?' <small>'+G[3]+'</small>':''}</td><td>${fmt(G[6]?x.best:x.total)}</td><td>${x.plays||0}</td></tr>`).join('')}</tbody></table>`}
   else{const U=scores.users();box.innerHTML=`<h2>Serbest zaman</h2><p>Oyun dışında yaptıkların.</p><table class="free"><thead><tr><th>Oyuncu</th>${FREE.map(f=>`<th>${f[1]}</th>`).join('')}</tr></thead><tbody>${U.map(u=>{const s=scores.statsOf(u);return `<tr class="${u===scores.me()?'me':''}"><td>${esc(u)}</td>${FREE.map(f=>`<td>${fmt(round(s[f[0]]||0))}</td>`).join('')}</tr>`}).join('')}</tbody></table>`}
   right.innerHTML='';foot.innerHTML=kb('↑ ↓','Oyun')+kb('Tab','Kapat')+(scores.online&&!window.assetList?'':'<em>Skorlar bu cihazda tutuluyor</em>')
  }
@@ -175,6 +178,7 @@ export function makeLoot(o){
   const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset
   if(d.tab)return go(d.tab)
   if(d.act)return act(d.act)
+  if(d.coat!==undefined){const e=bag.info(sel);if(!e)return;o.setSkin(e.kind,d.coat);stage().ikind='';stage().av?.rehold?.();play('slide',.45)||play('ui_select_001');return draw()}
   if(d.rail){rail=d.rail;play('ui_click_002',.3);return draw()}
   if(d.game){game=d.game;play('ui_click_002',.3);return draw()}
   if(d.preset){const p=LOOKS.find(l=>l[0]===d.preset)[2];Object.assign(L,{top:'',bottom:'',shoes:'',outer:'',hat:'',eyes:''},structuredClone(p));L.colors={...(p.colors||{})};L.extras={...(p.extras||{})};play('rpg_cloth1',.5);return commit()}

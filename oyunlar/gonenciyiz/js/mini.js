@@ -4,7 +4,6 @@
 // ikinma : Boşluk ile ıkın, kıvam yeşildeyken çıkan tuşa bas → bok düşer
 // pompa  : W/S ile pompala, aşırı hızda su taşar
 // dus    : A/D batarya, sıcaklık gecikmeli tepki verir; fareyle kirleri ov
-// ocak   : W/S ocak altı, malzemeleri doğru ısıda at, karıştır, zamanında indir
 // Fare imleç kilidindeyken sanal imleç kullanılır (oyun duraklamaz).
 const W=760,H=460,LIME='#d4ff1e',CREAM='#f4ead2',INK='#141416',RED='#ff3d5a',BROWN='#6b4423'
 const rnd=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2
@@ -47,7 +46,7 @@ export function makeMini({sfx,tone}={}){
   const P={x:120,y:200,w:520,h:64}
   const next=v=>{q.push(v);st++;t=0;beep(660+st*90,.08);say(['Temiz çekiş','İyi dağıldı','Yerinde','Sıkı sardın','Mühürlendi'][st-1]+'!',W/2,90);if(st>=stages.length){const avg=q.reduce((a,b)=>a+b,0)/q.length;return {ok:true,hits:3,quality:avg}}}
   const fail=r=>({ok:false,reason:r,hits:0})
-  return {title:'Sarma',steps:stages,get step(){return st},
+  return {title:'Ciguranzi',steps:stages,get step(){return st},
    probe:()=>({st,t,pull,speed,torn,seg:[...seg],tip:{...tip},roll,tight,tongue,gum,tries}),
    hint(){return ['Kağıdın ucunu tut, yavaşça yukarı çek. Hızlı çekersen yırtılır.','Basılı tutup kağıt boyunca gezdir. Her bölüm dolsun, taşırma.','Filtreyi sürükle, kağıdın sol ucuna bırak.','A ve D sırayla: ritmi koru. Sıkılık yeşilde kalsın.','Dil şeridin ortasına gelince tıkla ya da Boşluk.'][st]},
    mouse(k){
@@ -223,45 +222,7 @@ export function makeMini({sfx,tone}={}){
     bar(W/2-150,30,300,10,Math.min(1,comfort/3.2),null,null,'Konfor')
    }}
  }
- // ═══════════ OCAK (menemen) ═══════════
- function gOcak(o){
-  const steps=['Biber','Domates','Yumurta','Karıştır','İndir']
-  let st=0,heat=.3,oil=.2,t=0,stir=0,lastA=null,done=0,score=0,flash=0
-  const zone=[[.55,.8],[.5,.8],[.45,.72]]
-  const ok=()=>oil>=zone[st][0]&&oil<=zone[st][1]
-  return {title:'Menemen',steps,get step(){return st},
-   probe:()=>({st,heat,oil,stir,done,score,t,zone}),
-   hint(){return st<3?'W/S ocak altı. Yağ yeşildeyken malzemeye tıkla.':st===3?'Fareyi tavada daire çizerek gezdir.':'Kıvam yeşile girince Boşluk ile indir. Geç kalırsan yanar.'},
-   mouse(k){if(k!=='down'||st>2)return
-    const bowl={x:120+st*0,y:120+st*110};if(Math.hypot(cur.x-bowl.x,cur.y-bowl.y)>50)return
-    if(ok()){score++;say('Cızzz!',W/2,90);play('impact_soft_medium',{vol:.35,rate:.8})}else say(oil<zone[st][0]?'Yağ soğuk':'Yağ çok kızgın',W/2,90,RED)
-    st++;flash=.4},
-   key(k,d){if(d&&st===4&&(k==='Space'||k==='Enter')){if(done>=.6&&done<=.85)score+=2;else if(done<.6)say('Çiğ kaldı',W/2,90,RED);return {ok:true,points:score,hits:score>=4?2:score>=2?1:0}}},
-   update(dt){
-    t+=dt;flash=Math.max(0,flash-dt);if(keys.KeyW)heat+=dt*.5;if(keys.KeyS)heat-=dt*.5;heat=clamp(heat,0,1)
-    oil+=(heat-oil)*(1-Math.exp(-dt*.9))
-    if(st===3){const a=Math.atan2(cur.y-260,cur.x-W/2),r=Math.hypot(cur.x-W/2,cur.y-260);if(r<150&&lastA!=null){let d=a-lastA;d=Math.atan2(Math.sin(d),Math.cos(d));stir+=Math.abs(d)}lastA=a;if(stir>TAU*3){st=4;say('Tamam, kıvam geliyor',W/2,90)}}
-    if(st===4){done+=dt*(.08+oil*.22);if(done>1.05)return {ok:true,hits:0,reason:'Yandı'}}
-    if(t>30)return {ok:true,hits:0}
-   },
-   draw(){
-    c.fillStyle='#2a2b30';c.fillRect(0,0,W,H)
-    // ocak ve tava
-    c.beginPath();c.arc(W/2,260,170,0,TAU);c.fillStyle='#16171a';c.fill()
-    for(let i=0;i<14;i++){const a=i/14*TAU;c.fillStyle=`rgba(80,140,255,${.2+heat*.7})`;c.beginPath();c.ellipse(W/2+Math.cos(a)*120,260+Math.sin(a)*120,6,10+heat*10,a,0,TAU);c.fill()}
-    c.beginPath();c.arc(W/2,260,140,0,TAU);c.fillStyle='#3b3d44';c.fill();c.beginPath();c.arc(W/2,260,124,0,TAU);c.fillStyle=`rgb(${60+oil*90},${55+oil*40},${30})`;c.fill()
-    c.fillStyle='#2a2a2a';c.fillRect(W/2+130,250,150,22)
-    if(st>=1){for(let i=0;i<18;i++){c.fillStyle='#3cae3c';c.fillRect(W/2-90+((i*47)%180),190+((i*31)%140),12,5)}}
-    if(st>=2){for(let i=0;i<14;i++){c.beginPath();c.arc(W/2-80+((i*53)%170),200+((i*37)%120),8,0,TAU);c.fillStyle='#d9381e';c.fill()}}
-    if(st>=3){c.globalAlpha=.85;for(let i=0;i<3;i++){c.beginPath();c.arc(W/2-40+i*40+Math.sin(stir+i)*8,250+Math.cos(stir*1.3+i)*10,30,0,TAU);c.fillStyle=`rgb(255,${220-done*120},${120-done*90})`;c.fill()}c.globalAlpha=1}
-    // malzeme kâseleri
-    ;['Biber','Domates','Yumurta'].forEach((n,i)=>{const x=120,y=120+i*110,on=i===st;c.beginPath();c.arc(x,y,44,0,TAU);c.fillStyle=on?'#33343a':'#222';c.fill();c.lineWidth=on?4:1;c.strokeStyle=on?LIME:'#444';c.stroke();txt(n,x,y,14,i<st?'#666':CREAM)})
-    vbar(W-80,90,30,280,oil,...(zone[Math.min(st,2)]),'Yağ')
-    if(st===4)bar(W/2-150,420,300,12,done,.6,.85,'Kıvam')
-    if(flash){c.fillStyle=`rgba(255,200,80,${flash*.4})`;c.fillRect(0,0,W,H)}
-   }}
- }
- const GAMES={sarma:gSarma,ikinma:gIkinma,pompa:gPompa,dus:gDus,ocak:gOcak}
+ const GAMES={sarma:gSarma,ikinma:gIkinma,pompa:gPompa,dus:gDus}
  function frame(now){
   if(!g)return;raf=requestAnimationFrame(frame)
   const dt=Math.min(.05,(now-(last||now))/1000);last=now

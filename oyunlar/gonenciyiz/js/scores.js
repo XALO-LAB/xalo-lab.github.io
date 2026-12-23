@@ -6,26 +6,27 @@ import * as T from './three.js'
 //   POST /api/scores            ← {game,score,total}         tek oyun sonucu; best/total/plays sunucuda birleşir
 //   POST /api/scores            ← {stats:{anahtar:artış}}    serbest zaman sayaçları (toplu, 6 sn'de bir)
 // Sunucu yanıt vermezse sonuçlar bu tarayıcıda tutulur ve bağlantı gelince gönderilir.
-// [kimlik, ad, simge, birim, küçük olan iyi mi, açıklama]
+// [kimlik, ad, simge, birim, küçük olan iyi mi, açıklama, toplamla sıralanır mı]
+// Toplamla sıralananlarda total sürekli artar; best en uzun seri (basket) ya da en çok lobuttur (bowling).
 export const GAMES=[
- ['basket','Basket','circle-dot','sayı',0,'Potaya giren her atış 2, uzaktan 3 sayı. Sıralama en uzun isabet serisine göre.','seri'],
+ ['basket','Basket','circle-dot','sayı',0,'Yay içinden 2, dışından 3 sayı. Sıralama toplam sayıya göre.',1],
  ['dart','Dart','target','puan',0,'Üç okun toplamı. En yüksek 180.'],
  ['kaykay','Kaykay','gamepad-2','puan',0,'Tek kombodaki en yüksek puan.'],
- ['bowling','Bowling','trophy','lobut',0,'Tek atışta devrilen lobut.'],
+ ['strike','Bowling','trophy','strike',0,'On lobutu tek atışta devir. Sıralama toplam strike sayısına göre.',1],
  ['futbol','Mini kale','circle-dot','gol',0,'60 saniyede robot kalecilere atılan gol. Gönen.'],
+ ['mac','Takım maçı','trophy','gol',0,'6–7 dakikalık takım maçlarında attığın goller. Sıralama toplam gole göre.',1],
  ['poligon','Poligon','target','puan',0,'40 saniye. Kafa 100, gövde 50; uzak hedef daha çok yazar. Gönen.'],
- ['sarma','Sarma','leaf','%',0,'Sarma kalitesi.'],
- ['ocak','Menemen','cooking-pot','puan',0,'Isı, zamanlama ve servis.'],
+ ['sarma','Ciguranzi','leaf','%',0,'Ciguranzi kalitesi.'],
  ['dus','Duş','shower-head','sn',1,'En kısa sürede temizlen.'],
  ['ikinma','Tuvalet','toilet','sn',1,'En hızlı rahatlama.'],
  ['pompa','Pompa','wrench','sn',1,'Tıkanıklığı en hızlı aç.']
 ]
-export const FREE=[['kill','Öldürme','skull'],['ko','Yere serme','hand-metal'],['death','Bayılma','heart'],['alice','Alice’e yem olma','paw-print'],['fall','Düşme','person-standing'],['blackout','Sızma','bed'],['fart','Osuruk','wind'],['wet','Altına kaçırma','droplets'],['burst','Patlama','bomb'],['drink','İçilen','beer'],['eat','Yenen','hamburger'],['throw','Fırlatma','rocket'],['goal','Serbest gol','circle-dot'],['kick','Şut','footprints'],['ride','Atla gidilen metre','paw-print'],['cone','Altın kozalak','sparkles'],['wolf','Püskürtülen kurt','paw-print'],['trick','Kaykay hareketi','gamepad-2'],['rail','Korkulukta metre','gamepad-2'],['walk','Yürünen metre','footprints'],['chaos','Kaos puanı','flame']]
+export const FREE=[['three','Üçlük','circle-dot'],['dunk','Smaç','trophy'],['strike','Strike','trophy'],['flip','Geri takla','person-standing'],['assist','Asist','footprints'],['match','Maç','trophy'],['win','Galibiyet','trophy'],['kill','Öldürme','skull'],['ko','Yere serme','hand-metal'],['death','Bayılma','heart'],['alice','Alice’e yem olma','paw-print'],['fall','Düşme','person-standing'],['blackout','Sızma','bed'],['fart','Osuruk','wind'],['wet','Altına kaçırma','droplets'],['burst','Patlama','bomb'],['drink','İçilen','beer'],['puke','Kusma','droplets'],['eat','Yenen','hamburger'],['throw','Fırlatma','rocket'],['goal','Serbest gol','circle-dot'],['kick','Şut','footprints'],['tackle','Kazanılan ikili mücadele','footprints'],['foul','Yaptığın faul','hand-metal'],['cone','Altın kozalak','sparkles'],['wolf','Püskürtülen kurt','paw-print'],['trick','Kaykay hareketi','gamepad-2'],['rail','Korkulukta metre','gamepad-2'],['walk','Yürünen metre','footprints'],['chaos','Kaos puanı','flame']]
 const KEY='gonenciyiz.scores'
 export function makeScores({name,notify,bank}){
  let D=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}})();D.users=D.users||[];D.games=D.games||{};D.stats=D.stats||{};D.queue=D.queue||[]
  let pend={},timer=0,listeners=new Set(),online=null
- const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}},me=()=>name()||'Misafir',low=g=>!!GAMES.find(x=>x[0]===g)?.[4]
+ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}},me=()=>name()||'Misafir',low=g=>!!GAMES.find(x=>x[0]===g)?.[4],cum=g=>!!GAMES.find(x=>x[0]===g)?.[6]
  const changed=()=>{for(const f of listeners)f()}
  async function post(b){const res=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json','X-Kartal':'scores'},body:JSON.stringify({...b,name:me()})});if(!res.ok)throw Error(res.status);return res.json()}
  async function pull(){try{const res=await fetch('/api/scores',{cache:'no-store'});if(!res.ok)throw Error(res.status);merge(await res.json());online=true;flushQueue()}catch{online=false}}
@@ -38,12 +39,12 @@ export function makeScores({name,notify,bank}){
   const u=me(),t=D.games[game]=D.games[game]||{},a=t[u],rec=!a||(low(game)?score<a.best:score>a.best)
   score=Math.round(score*10)/10;t[u]={best:rec?score:a.best,total:Math.round(((a?.total||0)+total)*10)/10,plays:(a?.plays||0)+1,at:Date.now()};if(!D.users.includes(u))D.users.push(u)
   D.queue.push({game,score,total});if(D.queue.length>200)D.queue.shift();save();changed();flushQueue()
-  if(rec&&a){const G=GAMES.find(x=>x[0]===game);notify?.(G[1]+' rekoru: '+score+' '+G[3],1800);bank?.play('jingles_NES04',{vol:.4,jitter:0})}
+  if(rec&&a&&!cum(game)){const G=GAMES.find(x=>x[0]===game);notify?.(G[1]+' rekoru: '+score+' '+G[3],1800);bank?.play('jingles_NES04',{vol:.4,jitter:0})}
   return {rec,rank:rank(game).findIndex(r=>r.name===u)+1}
  }
  function stat(k,n=1){if(!n)return;const s=D.stats[me()]=D.stats[me()]||{};s[k]=(s[k]||0)+n;pend[k]=(pend[k]||0)+n;if(!timer)timer=setTimeout(()=>{timer=0;const b={stats:pend};pend={};for(const q in b.stats)b.stats[q]=Math.round(b.stats[q]*10)/10;D.queue.push(b);save();changed();flushQueue()},6000)}
  const users=()=>{const u=[...D.users];if(!u.includes(me()))u.push(me());return u}
- function rank(game){const t=D.games[game]||{};return users().map(n=>({name:n,me:n===me(),...(t[n]||{best:null,total:0,plays:0})})).sort((a,b)=>(a.best==null)-(b.best==null)||(low(game)?a.best-b.best:b.best-a.best)||b.total-a.total||a.name.localeCompare(b.name,'tr'))}
+ function rank(game){const t=D.games[game]||{};const C=cum(game);return users().map(n=>{const v=t[n]||{best:null,total:0,plays:0};return {name:n,me:n===me(),...v,show:v.best==null?null:C?v.total:v.best}}).sort((a,b)=>C?(a.show==null)-(b.show==null)||b.total-a.total||b.best-a.best||a.name.localeCompare(b.name,'tr'):(a.best==null)-(b.best==null)||(low(game)?a.best-b.best:b.best-a.best)||b.total-a.total||a.name.localeCompare(b.name,'tr'))}
  const statsOf=n=>D.stats[n]||{}
  setTimeout(pull,1500);setInterval(()=>{if(!document.hidden)pull()},30000)
  return {submit,stat,rank,users,statsOf,me,pull,on:f=>{listeners.add(f);return()=>listeners.delete(f)},get online(){return online},data:D}
@@ -53,7 +54,7 @@ export function makeBoards({scene,scores}){
  const list=[],caster=new T.Raycaster();caster.camera=new T.PerspectiveCamera()
  const W=512,H=512
  // şeffaf neon: zemin yok, yalnız ışıklı çizgi ve yazı. Açık duvarda doygun renk, camda ve koyu duvarda beyaz çekirdek.
- const NEON={basket:'#ff7a1a',dart:'#ff2e63',bowling:'#19c8ff',sarma:'#009a47',ocak:'#ff4a10',dus:'#0a7dff',ikinma:'#d4ff1e',pompa:'#ff4fd8',futbol:'#d4ff1e',poligon:'#ff7a1a'}
+ const NEON={basket:'#ff7a1a',dart:'#ff2e63',strike:'#19c8ff',sarma:'#009a47',dus:'#0a7dff',ikinma:'#d4ff1e',pompa:'#ff4fd8',futbol:'#d4ff1e',poligon:'#ff7a1a'}
  function draw(b){
   const c=b.c.getContext('2d'),G=GAMES.find(g=>g[0]===b.game),rows=scores.rank(b.game).filter((r,i)=>i<4),n=NEON[b.game]||'#d4ff1e'
   c.clearRect(0,0,W,H);c.lineCap=c.lineJoin='round';c.textBaseline='middle'
@@ -66,7 +67,7 @@ glow(col=>{c.strokeStyle=col;c.lineWidth=b.light?11:col===n?14:9;c.strokeText(t,
   glow(col=>{c.strokeStyle=col;c.lineWidth=col===n?6:2.4;c.beginPath();c.moveTo(32,136);c.lineTo(W-32,136);c.stroke()},hot)
   rows.forEach((r,i)=>{const y=196+i*82,first=i===0&&r.best!=null,col=first||r.me?hot:soft;c.globalAlpha=r.best==null?.5:1
    text(String(i+1),34,y,'800 54px Outfit, Arial Black','left',col);c.font='700 54px Outfit, Arial';let m=r.name;while(c.measureText(m).width>225)m=m.slice(0,-1);text(m,92,y,'700 54px Outfit, Arial','left',col)
-   text(r.best==null?'–':String(r.best).replace('.',','),W-32,y,'800 60px Outfit, Arial Black','right',col);c.globalAlpha=1})
+   text(r.show==null?'–':String(r.show).replace('.',','),W-32,y,'800 60px Outfit, Arial Black','right',col);c.globalAlpha=1})
   b.t.needsUpdate=true
  }
  function add(game,p,n,w=.72,light=false){

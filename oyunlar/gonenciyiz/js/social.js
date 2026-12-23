@@ -183,8 +183,6 @@ export function jointModel(ctx,parent,light=false){
  const ash=tube([0,0,-.005],[0,0,-.015],.0132,'#8f8d86',tip,.0095)
  const glowMat=new T.MeshBasicMaterial({color:0xff7a2e,transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending})
  const glow=bulb(0,0,-.002,.03,.03,.03,glowMat,tip);glow.castShadow=glow.receiveShadow=false
- const fire=light?new T.PointLight(0xff7a30,0,.9,2):null
- if(fire){fire.position.set(0,0,-.01);tip.add(fire)}
  const wisp=Array.from({length:5},()=>{const w=bulb(0,0,0,1,1,1,new T.MeshBasicMaterial({color:0xd8e6ed,transparent:true,depthWrite:false}),g);w.castShadow=false;return w})
  return {g,set(left=1,lit=false,t=0,f=0){
   const k=.22+.78*Math.max(0,Math.min(1,left))
@@ -194,7 +192,6 @@ export function jointModel(ctx,parent,light=false){
   const flick=.85+.15*Math.sin(t*31)*Math.sin(t*7)
   ember.material.color.setRGB(1,.18+.42*f,.03+.1*f)
   glow.scale.setScalar(.011*(.9+1.4*f)*flick);glow.material.opacity=(.35+.5*f)*(lit?1:0)
-  if(fire)fire.intensity=lit?(.1+.6*f)*flick:0
   wisp.forEach((w,i)=>{
    const u=(t*.45+i/5)%1;w.visible=lit&&f<.3
    if(!w.visible)return

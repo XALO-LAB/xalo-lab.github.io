@@ -57,7 +57,7 @@ const azIyi = /LOW=(\[[^\]]*\])/.exec(taklit[1])?.[1] ?? dur('LOW listesi buluna
 const ekranlar = [...taklit[1].matchAll(/\{slot:'(\w+)',name:'([^']+)',point:(\[[^\]]+\]),front:(\[[^\]]+\]),width:([\d.]+),range:([\d.]+),room:'(\w+)'\}/g)]
   .map(([, slot, name, point, front, width, range, room]) => ({ slot, name, point: JSON.parse(point), front: JSON.parse(front), width: +width, range: +range, room }));
 if (!ekranlar.length) dur('Ekran listesi bulunamadı.');
-const bilgi = JSON.stringify({ azIyi: JSON.parse(azIyi.replaceAll("'", '"')), ekranlar }, null, 2) + '\n';
+const bilgi = JSON.stringify({ ekranlar }, null, 2) + '\n';
 
 // Sunucunun dayandığı oyun kodu. Değiştiyse oda.js gözden geçirilmeli.
 const kod = (ad) => dosyalar.get('js/' + ad)?.toString() ?? '';
@@ -71,6 +71,10 @@ const sozlesme = {
   'görünüm alanları (people.js)': parca('people.js', /export const starter=.*/),
   'oda sınırları': parca('game.js', /const rooms=\{.*/),
   'çevrimdışı taklit': temizTaklit,
+  'maç ağı (gmatch.js)': parca('gmatch.js', /async function sync\([\s\S]*?\n \}/) + parca('gmatch.js', / function pack\(.*/),
+  'skor kaydı (scores.js)': parca('scores.js', /export function makeScores[\s\S]*?\n\}/),
+  'tarayıcı kayıtları (hesap.js → KAYITLAR)': [...new Set([...dosyalar].filter(([y]) => y.startsWith('js/')).flatMap(([, v]) =>
+    [...v.toString().matchAll(/localStorage\.setItem\(([^,]+)|\bKEY=('[^']+')/g)].map((m) => m[1] || m[2])))].sort().join('\n'),
 };
 for (const [ad, k] of Object.entries(sozlesme)) if (!k) dur('Oyunda beklenen bölüm yok: ' + ad);
 const yeniSozlesme = Object.fromEntries(Object.entries(sozlesme).map(([ad, k]) => [ad, ozet(k)]));
@@ -79,7 +83,8 @@ const eskiSozlesme = existsSync(sozlesmeYolu) ? JSON.parse(readFileSync(sozlesme
 
 // ----- index.html -----
 // Adresteki ?v= özeti sayesinde değişmeyen dosya önbellekten, değişen dosya sunucudan gelir.
-const baglanti = readFileSync(join(burasi, 'baglanti.js'));
+const baglanti = readFileSync(join(burasi, 'baglanti.js')), hesap = readFileSync(join(burasi, 'hesap.js'));
+const adres = readFileSync(join(hedef, 'sunucu-adresi.js'));
 const js = (ad) => `./js/${ad}`, surumlu = (ad) => `${js(ad)}?v=${moduller.get(ad)}`;
 const harita = JSON.stringify({ imports: Object.fromEntries([...moduller.keys()].map((ad) => [js(ad), surumlu(ad)])) });
 const onYukle = [...moduller.keys()].map((ad) => `<link rel="modulepreload" href="${surumlu(ad)}">`).join('\n');
@@ -88,9 +93,11 @@ const basla = `<script>
  const v=${JSON.stringify(Object.fromEntries(varliklar))}
  window.assetURL=p=>v[p]?'./assets/'+p+'?v='+v[p]:null
  window.assetList=()=>Object.keys(v)
+ window.GONENCIYIZ_AZ_IYI=${azIyi}
 })();
 </script>
-<script src="sunucu-adresi.js"></script>
+<script src="sunucu-adresi.js?v=${ozet(adres)}"></script>
+<script src="hesap.js?v=${ozet(hesap)}"></script>
 <script src="baglanti.js?v=${ozet(baglanti)}"></script>
 <script type="module" src="${surumlu('game.js')}"></script>`;
 govde = govde.replace(taklit[0], () => `<script>${temizTaklit}</script>`)
@@ -98,6 +105,7 @@ govde = govde.replace(taklit[0], () => `<script>${temizTaklit}</script>`)
   .replace('</title>', () => `</title>\n<script type="importmap">${harita}</script>\n${onYukle}`);
 dosyalar.set('index.html', Buffer.from(govde));
 dosyalar.set('baglanti.js', baglanti);
+dosyalar.set('hesap.js', hesap);
 
 // ----- Yaz: yalnızca değişenler, artık olmayanları sil -----
 const KORUNAN = new Set(['sunucu-adresi.js', 'kapak.jpg']);

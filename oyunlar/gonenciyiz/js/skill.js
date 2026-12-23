@@ -56,7 +56,7 @@ export function skillGame(sfx){
    g={...def,onDone,hits:0,misses:0,stage:0,t:0,over:false,hold:false,v:def.start??.3,score:0,count:0,clock:0}
    el.hidden=false;el.className='sk-'+def.type
    ring.style.display=def.type==='ring'||def.type==='mash'?'':'none'
-   bar.style.display=def.type==='balance'||def.type==='power'||def.type==='aim'?'':'none';if(def.type==='aim'){zone.style.left='66%';zone.style.width='11%';mark.style.left='0'}
+   bar.style.display=def.type==='balance'||def.type==='power'||def.type==='aim'?'':'none';if(def.type==='aim'){zone.style.left='67.7%';zone.style.width='7.6%';mark.style.left='0'}
    aim.style.display=def.type==='aim'?'':'none'
    if(def.type==='ring')newStage()
    if(def.type==='balance'){g.lo=def.lo??.55;g.hi=def.hi??.74;zone.style.left=g.lo*100+'%';zone.style.width=(g.hi-g.lo)*100+'%';title.textContent=def.title;dots.innerHTML='';hint.textContent=def.hint||'Basılı tut: sıcak · bırak: soğuk'}
@@ -88,8 +88,8 @@ export function skillGame(sfx){
   release(){if(!g)return;if(g.type!=='aim'){g.hold=false;return}
    if(!g.charge||g.over)return;g.charge=false
    // atış: el titremesi + saçılma + kol gücü. Güç azsa ok düşer, fazlaysa yukarı kaçar
-   const n=()=>(Math.random()+Math.random()+Math.random()-1.5)*.62,e=g.pow-.715,off=Math.abs(e)<.055?0:e-Math.sign(e)*.055
-   g.ax+=n()*(.07+(g.wobble||.2)*.13);g.ay+=n()*(.07+(g.wobble||.2)*.13)-off*1.75
+   const n=()=>(Math.random()+Math.random()+Math.random()-1.5)*.62,e=g.pow-.715,off=Math.abs(e)<.038?0:e-Math.sign(e)*.038
+   g.ax+=n()*(.095+(g.wobble||.2)*.13);g.ay+=n()*(.095+(g.wobble||.2)*.13)-off*2.1
    const [pts,label]=dartScore(g.ax,g.ay);g.score=pts;g.x=g.ax;g.y=g.ay;g.label=label;g.pushed=e;flash(pts?'good':'bad');finish(true,label+(pts?' · '+pts:''))},
   update(dt){
    if(!g||g.over)return
@@ -123,9 +123,9 @@ export function skillGame(sfx){
     if(g.clock>=(g.dur||8))return finish(false,'Süre bitti')
    }
    if(g.type==='aim'){
-    const hold=g.hold&&g.breath>0;g.breath=Math.max(0,Math.min(1,g.breath+(hold?-dt*.62:dt*.16)))
+    const hold=g.hold&&g.breath>0;g.breath=Math.max(0,Math.min(1,g.breath+(hold?-dt*.7:dt*.13)))
     const w=(g.wobble||.18)*(hold?.38:1)*(g.breath<=0&&g.hold?1.8:1)*(g.charge?1.2:1),t=g.clock+g.seed
-    if(g.charge){g.pow+=g.dirP*dt*1.45;if(g.pow>1){g.pow=1;g.dirP=-1}if(g.pow<0){g.pow=0;g.dirP=1}}mark.style.left=g.pow*100+'%'
+    if(g.charge){g.pow+=g.dirP*dt*1.7;if(g.pow>1){g.pow=1;g.dirP=-1}if(g.pow<0){g.pow=0;g.dirP=1}}mark.style.left=g.pow*100+'%'
     const sx=Math.sin(t*1.7)*.55+Math.sin(t*3.9)*.25+Math.sin(t*.6)*.2,sy=Math.cos(t*1.3)*.5+Math.sin(t*4.4)*.22+Math.cos(t*.8)*.25
     g.ux=Math.max(-1.3,Math.min(1.3,g.ux));g.uy=Math.max(-1.3,Math.min(1.3,g.uy))
     g.ax=g.ux+sx*w*.55;g.ay=g.uy+sy*w*.55

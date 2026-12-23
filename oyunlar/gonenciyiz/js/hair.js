@@ -6,7 +6,7 @@ import {headOf} from './wardrobe.js'
 const V=T.Vector3,{abs,min,max,sin,cos,PI:pi,hypot,atan2,sqrt}=Math
 // [kimlik, ad, hazır model (varsa)]
 export const HAIRS=[['','Kel'],['ucnumara','Üç numara'],['fade','Fade'],['dagin','Dağınık'],['SimpleParted','Yandan ayrık','Hair_SimpleParted'],['geriye','Geriye taralı'],['perdeli','Perdeli'],['kivircik','Kıvırcık fade'],['afro','Afro'],['mullet','Mullet'],['mantopuz','Man bun'],['orgu','Örgü'],['rasta','Rasta'],['kut','Küt'],['dalgali','Dalgalı uzun'],['atkuyrugu','At kuyruğu'],['Long','Düz uzun','Hair_Long'],['Buns','Topuz','Hair_Buns']]
-export const BEARDS=[['','Yok'],['kirli','Kirli sakal'],['biyik','Bıyık'],['keci','Keçi sakal'],['kisa','Kısa sakal'],['Beard','Dolgun sakal','Hair_Beard']]
+export const BEARDS=[['','Yok'],['kirli','Kirli sakal'],['biyik','Bıyık'],['keci','Keçi sakal'],['kisa','Kısa sakal'],['Beard','Dolgun sakal']]
 const cache=new Map(),memo=(k,fn)=>{if(!cache.has(k))cache.set(k,fn());return cache.get(k)}
 // kafa derisi: yöne göre yarıçap
 function scalpOf(B){return memo('sc'+B.key,()=>{const H=headOf(B),C=new V(0,H.top-.088,H.cz),pts=[];for(let i=0;i<B.P.length;i++)if(B.Q[i].y>1.6){const d=B.P[i].clone().sub(C),r=d.length();pts.push([d.divideScalar(r),r])}
@@ -84,23 +84,51 @@ export function makeHair(B,id,color,hat){
  if(s.hair)out.push({geo:trim(s.hair),mat:mat(),kind:'hair'})
  return out
 }
+// ═══════════════ v17 sakal: ölçüler kafanın kendisinden (ağız göz hizasının 7,9 cm altında) ═══════════════
+// h: göz hizasından aşağı, a: yüz ortasından yana, z: öne. Dönüş 0..1 kıl yoğunluğu.
+const BZ=.002,UW=.56,UH=.17
+const lips=(a,h)=>(a/.0305)**2+((h-.0805)/.0092)**2
+function beardAt(id,a,h,z){
+ const ph=atan2(a,z-BZ)*180/pi
+ // bıyık: burun altından dudak üstüne, uçlara doğru incelir ve hafif iner
+ const mu=max(0,min(1,a/.036)),mTop=.0615+.0045*mu,mBot=.0722+.0075*mu*mu,must=ss(mTop-.002,mTop+.002,h)*(1-ss(mBot-.0005,mBot+.0025,h))*(1-ss(.031,.037,a))*(id==='kirli'?.85:.75+.25*ss(.0008,.003,a))
+ if(id==='biyik')return must*ss(.95,1.25,lips(a,h))
+ // çene altı sınırı: önde gırtlağa inmez, arkada çene köşesinde biter
+ const low=mix(.090,.1262,ss(-.012,.050,z)),under=1-ss(low-.004,low+.002,h),lip=ss(.95,1.3,lips(a,h))
+ if(id==='keci'){const chin=(1-ss(.0225+.006*ss(.115,.095,h),.030+.006*ss(.115,.095,h),a))*ss(.0905,.0945,h),link=(1-ss(.0045,.0065,abs(a-.0365)))*ss(.066,.071,h)*(1-ss(.098,.106,h));return max(must,chin,link)*lip*under}
+ // yanak çizgisi: favoriden ağız köşesine yumuşak kavis
+ const cheek=mix(.0675,.036,ss(26,66,ph))+.004*sin(ss(26,66,ph)*pi),side=ss(cheek-.002,cheek+.005,h)*ss(20,27,ph+max(0,h-.074)*1400)
+ const burn=ss(64,69,ph)*(1-ss(84,88,ph))*ss(-.004,.004,h),jaw=max(side*(1-ss(86,92,ph)),burn),chin=ss(.0915,.0955,h)*(1-.0*a)
+ const patch=(1-ss(.006,.010,a))*ss(.0890,.0915,h)
+ return max(must,jaw,chin,patch)*lip*under}
+function beardTex(id){return memo('bt'+id,()=>{
+ const W=1400,H=836,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),R=.081,k=id==='Beard'||id==='kisa'?'tam':id==='kirli'?'kirli':id
+ const zof=ph=>BZ+cos(ph)*R,at=(x,y)=>{const ph=(x/W-.5)*UW*2*pi,h=y/H*UH-.012,a=abs(sin(ph))*R*(1-.35*ss(.085,.125,h));return beardAt(k,a,h,zof(ph))}
+ const lo=170,lh=85,q=document.createElement('canvas');q.width=lo;q.height=lh;const qg=q.getContext('2d'),im=qg.createImageData(lo,lh);for(let j=0;j<lh;j++)for(let i=0;i<lo;i++){const v=at((i+.5)*W/lo,(j+.5)*H/lh);im.data.set([255,255,255,255*v*(id==='kirli'?.30:.62)],(j*lo+i)*4)}qg.putImageData(im,0,0);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(q,0,0,W,H)
+ const n=id==='kirli'?26000:30000,mm=H/(UH*1000);g.lineCap='round'
+ for(let i=0;i<n;i++){const x=rnd()*W,y=rnd()*H,v=at(x,y);if(v<.04||rnd()>v)continue;const s=x<W/2?-1:1,h=y/H*UH-.012,m=h<.076&&abs(x-W/2)<W*.128,L=mm*(id==='kirli'?.7+rnd()*1.1:2+rnd()*2.6),an=(m?1.15:.18)+(rnd()-.5)*.7;g.strokeStyle='rgba(255,255,255,'+(id==='kirli'?.55+rnd()*.4:.6+rnd()*.4)+')';g.lineWidth=mm*(.16+rnd()*.13);g.beginPath();g.moveTo(x,y);g.lineTo(x+s*sin(an)*L,y+cos(an)*L);g.stroke()}
+ const t=new T.CanvasTexture(c);t.anisotropy=8;t.flipY=true;return t})}
 export function makeBeard(B,id,color){
- if(!id||id==='Beard')return []
- const {H,C,rad}=scalpOf(B),ye=H.eye,mouth=ye-.060
- const face=memo('fc'+B.key,()=>{const p=[];for(let i=0;i<B.P.length;i++){const q=B.P[i];if(q.z>H.cz-.02&&q.y>ye-.13&&q.y<ye-.02&&abs(q.x)<.066)p.push([q,B.N[i]])}return p})
- const mat=(o)=>new T.MeshStandardMaterial({color,vertexColors:true,roughness:.8,side:T.DoubleSide,...o})
- // yüz bölgesi: çene çizgisi + bıyık; ağız açık bırakılır
- const reg=(x,y,z,k)=>{const a=abs(x),cheek=ye-.040-.018*g2(a-.0,.03)-.012*ss(.055,.03,a)+ (a>.055?.02*ss(.055,.07,a):0),jaw=ss(-.004,.010,cheek-y),mo=(a/.024)**2+((y-mouth)/.0085)**2,must=g2(y-(mouth+.0135+.0*a),.0075)*(1-ss(.026,.036,a));const under=ss(ye-.135,ye-.120,y)
-  if(k==='biyik')return must
-  if(k==='keci')return max(must*.9,(1-ss(.020,.030,a))*ss(-.002,.006,mouth-.004-y)*under)*ss(.7,1.2,mo)
-  return max(jaw*(y<mouth+.004||a>.030?1:0),must)*ss(.8,1.4,mo)*under}
- const f=q=>{const p=B.denorm(q.x,q.y,q.z);return p.y<ye-.135||p.y>ye-.018||p.z<H.cz-.010?-1:.01}
- const st=(k,op)=>memo('bs'+B.key+k+op,()=>paint(shell(B,{f,off:()=>.0012,smooth:0,rim:0}),(x,y,z)=>[.7,.7,.7,op*reg(x,y,z,k)]))
- const out=[{geo:st(id==='kirli'||id==='kisa'?'tam':id,id==='kirli'?.36:.95),mat:mat({alphaHash:true}),kind:'beard'}]
- if(id!=='kirli')out.push({geo:memo('bc'+B.key+id,()=>{const pos=[],nor=[],col=[],ix=[],k=id==='kisa'?'tam':id;for(const [q,n] of face)for(let r=0;r<(id==='kisa'?3:7);r++){const j=.0045,b=new V(q.x+(rnd()-.5)*j*2,q.y+(rnd()-.5)*j*2,q.z+(rnd()-.5)*j*.4);const w=reg(b.x,b.y,b.z,k);if(w<.45)continue
-   const m=id==='biyik'||b.y>mouth+.004&&abs(b.x)<.034,L=(id==='kisa'?.008:m?.013:.020)*(.7+rnd()*.6),dir=m?new V(Math.sign(b.x||1)*.95,-.55,.12):new V(b.x*3,-1,.25);dir.addScaledVector(n,.35).normalize();const wd=.0019,sd=new V().crossVectors(dir,n).normalize(),b0=pos.length/3,b1=b.clone().addScaledVector(n,-.0005),v=.7+rnd()*.35
-   for(const [t,ww] of [[0,1],[.55,.8],[1,.12]]){const p=b1.clone().addScaledVector(dir,L*t).addScaledVector(n,.0016*(1-t)*t*4);for(const [s,o] of [[-1,0],[0,.8],[1,0]]){pos.push(p.x+sd.x*s*wd*ww+n.x*o*wd*ww,p.y+sd.y*s*wd*ww+n.y*o*wd*ww,p.z+sd.z*s*wd*ww+n.z*o*wd*ww);nor.push(n.x+sd.x*s*.5,n.y+sd.y*s*.5,n.z+sd.z*s*.5);col.push(v*(1+.2*t),v*(1+.2*t),v*(1+.2*t))}}
-   for(let e=0;e<2;e++)for(let s=0;s<2;s++){const a=b0+e*3+s;ix.push(a,a+3,a+1,a+1,a+3,a+4)}}return pack(B,pos,nor,ix,col)}),mat:mat(),kind:'beard'})
+ if(!id)return []
+ const H=headOf(B),ye=H.eye,k=id==='Beard'||id==='kisa'?'tam':id
+ const geo=memo('bs'+B.key,()=>shell(B,{f:q=>{const p=B.denorm(q.x,q.y,q.z),h=ye-p.y;return h>.150||h<-.010||p.z<-.028?-1:.01},off:()=>.0009,smooth:0,rim:0,uv:q=>{const p=B.denorm(q.x,q.y,q.z);return [atan2(p.x,p.z-BZ)/(2*pi)/UW+.5,1-(ye-p.y+.012)/UH]}}))
+ const out=[{geo,mat:new T.MeshStandardMaterial({color,map:beardTex(id),transparent:true,depthWrite:false,roughness:.85,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),kind:'beard',flat:true}]
+ if(id==='kirli')return out
+ // hacim: yüz üçgenlerinden eşit alanlı örnek, deriye yatık ince teller
+ const N={biyik:900,keci:1500,kisa:2600,Beard:4200}[id]
+ out.push({geo:memo('bc'+B.key+id,()=>{
+  const F=[],cum=[];let S=0;const e1=new V(),e2=new V();for(const f of B.F){const [a,b,c]=f.map(i=>B.P[i]),h=ye-(a.y+b.y+c.y)/3;if(h<-.01||h>.135||(a.z+b.z+c.z)/3<-.03)continue;const ar=e1.subVectors(b,a).cross(e2.subVectors(c,a)).length();if(ar<1e-9)continue;S+=ar;cum.push(S);F.push(f)}
+  const pos=[],nor=[],col=[],ix=[],p=new V(),n=new V(),dir=new V(),sd=new V(),t=new V();let made=0
+  for(let tr=0;tr<N*30&&made<N;tr++){const r=rnd()*S;let lo=0,hi=cum.length-1;while(lo<hi){const m=lo+hi>>1;cum[m]<r?lo=m+1:hi=m}let u=rnd(),v=rnd();if(u+v>1){u=1-u;v=1-v}const [i,j,l]=F[lo];p.copy(B.P[i]).multiplyScalar(1-u-v).addScaledVector(B.P[j],u).addScaledVector(B.P[l],v);n.copy(B.N[i]).multiplyScalar(1-u-v).addScaledVector(B.N[j],u).addScaledVector(B.N[l],v).normalize()
+   const a=abs(p.x),h=ye-p.y,w=beardAt(k,a,h,p.z);if(w<.35||rnd()>w)continue;made++
+   const m=h<.0765&&a<.037,chin=ss(.050,.012,a)*ss(.088,.108,h),s=p.x<0?-1:1
+   let L=(id==='biyik'?.0125:id==='kisa'?(m?.0065:.0055+.0045*chin):id==='keci'?(m?.0095:(.007+.017*chin)*(1-.45*ss(.012,.032,a))):(m?.0095:.0085+.0125*chin*(1-.35*ss(.012,.034,a))))*(.7+rnd()*.55)
+   dir.set(m?s*(.45+.9*min(1,a/.02)):p.x*2.2+(rnd()-.5)*.25,m?-.62:-1,m?.12:.22);dir.addScaledVector(n,-dir.dot(n)).normalize().addScaledVector(n,(m?.22:.20+.12*chin)*(id==='kisa'?.8:1)).normalize()
+   {let c=0;while(m&&c++<4){t.copy(p).addScaledVector(dir,L);if(lips(abs(t.x),ye-t.y)>1.12)break;L*=.62}}
+   sd.crossVectors(dir,n).normalize().multiplyScalar((id==='kisa'?.00072:.00085)*(.8+rnd()*.5));const b0=pos.length/3,vv=.42+rnd()*.42
+   for(const [q,wd] of [[0,1],[.5,.85],[1,.10]]){t.copy(p).addScaledVector(n,-.0006+.0014*sin(q*pi)*.8).addScaledVector(dir,L*q);t.y-=L*q*q*.22;for(const o of [-1,1]){pos.push(t.x+sd.x*o*wd,t.y+sd.y*o*wd,t.z+sd.z*o*wd);nor.push(n.x+sd.x*o*260,n.y+sd.y*o*260,n.z+sd.z*o*260);const c=vv*(.8+.35*q);col.push(c,c,c)}}
+   ix.push(b0,b0+2,b0+1,b0+1,b0+2,b0+3,b0+2,b0+4,b0+3,b0+3,b0+4,b0+5)}
+  return pack(B,pos,nor,ix,col)}),mat:new T.MeshStandardMaterial({color,vertexColors:true,roughness:.72,side:T.DoubleSide}),kind:'beard'})
  return out
 }
 
