@@ -59,7 +59,7 @@
     <nav class="rihtim" aria-label="Kısayollar">
       <a href="#ust"><span class="ikon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffcf33" d="M0 0h16v16H0z"/><path fill="#1b1f5e" d="M5 3h6v1h1v1h1v6h-1v1h-1v1H5v-1H4v-1H3V5h1V4h1z"/><path fill="#e8352e" d="M5 4h6v1h1v2H4V5h1z"/><path fill="#fff" d="M4 9h8v2h-1v1H5v-1H4zM7 7h2v2H7z"/></svg></span>Sahne</a>
       <a href="#notlar"><span class="ikon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff" d="M0 0h16v16H0z"/><path fill="#ff7a1a" d="M0 0h16v4H0z"/><path fill="#1b1f5e" d="M3 6h10v1H3zM3 9h10v1H3zM3 12h6v1H3z"/></svg></span>Notlar</a>
-      {%- if site.sohbet_adresi != "" %}
+      {%- if site.sohbet_anahtari != "" %}
       <a href="#sohbet"><span class="ikon"><svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1f8f4a" d="M0 0h16v16H0z"/><path fill="#fff" d="M4 3h8v1h1v6h-1v1H8v1H7v1H5v-2H4v-1H3V4h1z"/></svg></span>Sohbet</a>
       {%- endif %}
     </nav>
@@ -82,25 +82,37 @@
   {%- endfor %}
 </section>
 </main>
-{%- if site.sohbet_adresi != "" %}
-<section class="sohbet" id="sohbet" aria-labelledby="b-sohbet" data-adres="{{ site.sohbet_adresi | escape }}">
+{%- if site.sohbet_anahtari != "" %}
+<section class="sohbet" id="sohbet" aria-labelledby="b-sohbet" data-adres="{{ site.sohbet_adresi | escape }}" data-anahtar="{{ site.sohbet_anahtari | escape }}">
   <h2 id="b-sohbet">Sohbet</h2>
   <ol id="mesajlar" role="log" aria-live="polite" tabindex="0" aria-labelledby="b-sohbet"></ol>
-  <form id="yaz">
-    <label>Adın <input name="ad" maxlength="24" required autocomplete="nickname"></label>
-    <label class="genis">Mesajın <input name="metin" maxlength="300" required autocomplete="off"></label>
-    <button>Gönder</button>
+  <div id="masa">
+    <div id="hesap" hidden><span id="hesapYuz"></span><strong id="hesapAd"></strong><button type="button" id="degistir">Değiştir</button><button type="button" id="cikis">Çıkış yap</button></div>
+    <div id="kapi">
+      <button type="button" id="google" disabled><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>Google ile giriş yap</button>
+      <p>Okumak herkese açık, yazmak için giriş yap. Google adın ve <span class="bitisik">e-postan</span> sohbette görünmez.</p>
+    </div>
+    <form id="kayit" hidden>
+      <h3 id="kayitBaslik">Adını ve yüzünü seç</h3>
+      <div id="yuzler" role="radiogroup" aria-label="Yüz"></div>
+      <label>Sohbetteki adın <input name="ad" minlength="2" maxlength="16" required autocomplete="off" spellcheck="false"></label>
+      <div class="dugmeler"><button name="kaydet">Kaydol</button><button type="button" name="vazgec" hidden>Vazgeç</button></div>
+    </form>
+    <form id="yaz" hidden>
+      <label>Mesajın <input name="metin" maxlength="300" required autocomplete="off"></label>
+      <button>Gönder</button>
+    </form>
     <p id="sohbetDurum" role="status"></p>
-  </form>
+  </div>
 </section>
 {%- endif %}
 <dialog id="defter" aria-labelledby="b-defter">
   <form method="dialog"><h2 id="b-defter">Keşif defteri</h2><button>Kapat</button></form>
   <ul></ul>
 </dialog>
-<script type="importmap">{"imports":{ {%- for m in (0..10) -%}{%- assign adlar = "fizik,harfler,canavarlar,kesif,tezgah,sapan,kedi,adam,iklim,yutma,koltuk" | split: "," -%}"/assets/{{ adlar[m] }}.js":"/assets/{{ adlar[m] }}.js?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
+<script type="importmap">{"imports":{ {%- for m in (0..12) -%}{%- assign adlar = "fizik,harfler,canavarlar,kesif,tezgah,sapan,kedi,adam,iklim,yutma,koltuk,yuzler,uyelik" | split: "," -%}"/assets/{{ adlar[m] }}.js":"/assets/{{ adlar[m] }}.js?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
 <script src="/assets/tezgah.js?v={{ v }}" type="module"></script>
 <script src="/assets/raf.js?v={{ v }}" defer></script>
-{% if site.sohbet_adresi != "" %}<script src="/assets/sohbet.js?v={{ v }}" defer></script>
+{% if site.sohbet_anahtari != "" %}<script src="/assets/sohbet.js?v={{ v }}" type="module"></script>
 {% endif %}</body>
 </html>

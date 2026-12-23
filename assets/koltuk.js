@@ -8,7 +8,7 @@ export function kutuAdim(d, c, tutma, sekme = 1.25) {
   if (c === d.tutulan) d.cek(c); else c.vy += d.g;
   const su = d.suOrani(c.x, c.y, c.r);
   if (su) { c.vy -= su * d.g * 2; c.vy *= 0.94; }
-  if (c.yerde) c.vx *= tutma;
+  if (c.yerde) c.vx *= c.tur === "koltuk" && Math.abs(c.vx) < 0.35 ? 0 : tutma; // Ağır koltuk ufak itişle kaymaz.
   c.aci = c.w = 0;
   const L = d.enHizli(c);
   c.vx = sinirla(c.vx, -L, L); c.vy = sinirla(c.vy, -L, L);
@@ -18,16 +18,18 @@ export function kutuAdim(d, c, tutma, sekme = 1.25) {
     c.x += c.vx / alt; c.y += c.vy / alt;
     for (let j = 0; j < 4; j++) {
       let degdi = false;
-      for (const q of d.daireler(c)) {
+      const parca = d.daireler(c);
+      for (const q of parca) {
         const t = d.temas(q.x, q.y, q.r);
         if (!t) continue;
         degdi = true;
         c.x += t.nx * t.derin; c.y += t.ny * t.derin;
-        q.x += t.nx * t.derin; q.y += t.ny * t.derin;
+        for (const p of parca) if (p !== c) { p.x += t.nx * t.derin; p.y += t.ny * t.derin; } // Cisim bütün parçalarıyla birlikte kayar.
         if (t.ny < -0.5) c.yerde = 6;
         const vn = c.vx * t.nx + c.vy * t.ny;
         if (vn >= 0) continue;
-        c.vx -= t.nx * vn * sekme; c.vy -= t.ny * vn * sekme;
+        const e = vn < -0.6 ? sekme : 1; // Yavaş temasta sekmez, durduğu yerde titremez.
+        c.vx -= t.nx * vn * e; c.vy -= t.ny * vn * e;
         sert = Math.max(sert, -vn);
       }
       if (!degdi) break;

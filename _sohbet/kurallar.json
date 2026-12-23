@@ -2,13 +2,38 @@
   "rules": {
     "sohbet": {
       ".read": true,
+      ".indexOn": "zaman",
       "$mesaj": {
-        ".write": "!data.exists() && newData.exists()",
-        ".validate": "newData.hasChildren(['ad', 'metin', 'zaman'])",
-        "ad": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+        ".write": "auth != null && !data.exists() && newData.exists() && !root.child('engelli/' + auth.uid).exists()",
+        ".validate": "newData.hasChildren(['uid', 'ad', 'yuz', 'metin', 'zaman']) && newData.parent().parent().child('son/' + auth.uid).val() === now",
+        "uid": { ".validate": "newData.val() === auth.uid" },
+        "ad": { ".validate": "newData.val() === root.child('uyeler/' + auth.uid + '/ad').val()" },
+        "yuz": { ".validate": "newData.val() === root.child('uyeler/' + auth.uid + '/yuz').val()" },
         "metin": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
         "zaman": { ".validate": "newData.val() === now" },
         "$diger": { ".validate": false }
+      }
+    },
+    "son": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid && newData.val() === now && (!data.exists() || data.val() < now - 1500)"
+      }
+    },
+    "uyeler": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['ad', 'anahtar', 'yuz']) && newData.parent().parent().child('adlar/' + newData.child('anahtar').val()).val() === auth.uid && (!data.exists() || data.child('anahtar').val() === newData.child('anahtar').val() || !newData.parent().parent().child('adlar/' + data.child('anahtar').val()).exists())",
+        "ad": { ".validate": "newData.isString() && newData.val().matches(/^[A-Za-z0-9ÇĞİÖŞÜçğıöşü_-]{2,16}$/)" },
+        "anahtar": { ".validate": "newData.val() === newData.parent().child('ad').val().replace('İ', 'i').toLowerCase()" },
+        "yuz": { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,10}$/)" },
+        "$diger": { ".validate": false }
+      }
+    },
+    "adlar": {
+      "$ad": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid && newData.parent().parent().child('uyeler/' + auth.uid + '/anahtar').val() === $ad) || (data.val() === auth.uid && !newData.exists() && newData.parent().parent().child('uyeler/' + auth.uid + '/anahtar').val() !== $ad))"
       }
     }
   }
