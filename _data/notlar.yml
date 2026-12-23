@@ -2,6 +2,14 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "18.1"
+  tarih: 23 Aralık 2026
+  notlar:
+    - GM paneli artık yalnızca GM hesabında açılıyor.
+    - Odada herkesin kıyafeti, saçı ve renkleri kendi ekranındaki gibi görünüyor. Odadayken değiştirince arkadaşların da görüyor.
+    - Kaykay, savunma, nişan, şut, smaç ve yüzme hareketleri odadaki arkadaşlara da görünüyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "18"
   tarih: 23 Aralık 2026
   notlar:

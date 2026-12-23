@@ -1,15 +1,17 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { WebSocket } from 'ws';
 
 const ORIGIN = 'https://xalo-lab.github.io';
 const { sunucuKur } = await import('../sunucu.js');
 const { fark } = await import('../fark.js');
 const { Oda } = await import('../oda.js');
+const { gmMi, ozet } = await import('../gm.js');
 const { temizMac } = await import('../metin.js');
 
 let http, wss, adres;
-before(async () => { ({ http, wss } = sunucuKur()); await new Promise((r) => http.listen(0, r)); adres = 'localhost:' + http.address().port; });
+before(async () => { ({ http, wss } = sunucuKur({ gmKontrol: async (j) => j === 'gm-jetonu' })); await new Promise((r) => http.listen(0, r)); adres = 'localhost:' + http.address().port; });
 after(() => { for (const c of wss.clients) c.terminate(); http.closeAllConnections(); http.close(); });
 
 const uygula = (e, f) => {
@@ -68,6 +70,20 @@ test('iki oyuncu aynı odada birbirini görür, ayrılan düşer', async () => {
   assert.equal((await b.esitle()).s, 410);
 });
 
+test('görünüm ve hareket odaya olduğu gibi yayılır', async () => {
+  const [a, b] = await ikili();
+  const bak = { body: 'Female', top: 'futbol', colors: { top: '#ff7a1a', top2: '#111111' }, extras: {}, skins: { m4a1: 'altin' } };
+  await a.esitle({}, { bak, canli: { hava: 1, vur: 5, sk: { crouch: 0.4 }, tahta: [0, 0.1, 0, 0.2] } });
+  let p = (await b.esitle()).d.players[0];
+  assert.deepEqual(p.bak, bak);
+  assert.deepEqual(p.canli, { hava: 1, vur: 5, sk: { crouch: 0.4 }, tahta: [0, 0.1, 0, 0.2] });
+  await a.esitle({}, { canli: { hava: 0, vur: 5 } });
+  p = (await b.esitle()).d.players[0];
+  assert.deepEqual([p.bak, p.canli], [bak, { hava: 0, vur: 5 }]);
+  await a.esitle({}, { bak: { top: 'x'.repeat(100), ...Object.fromEntries(Array.from({ length: 39 }, (_, i) => ['k' + i, 'y'.repeat(200)])) } });
+  assert.deepEqual((await b.esitle()).d.players[0].bak, bak);
+});
+
 test('olmayan oda ve dokuzuncu oyuncu reddedilir', async () => {
   const [a, , code] = await ikili();
   const c = await istemci();
@@ -115,17 +131,36 @@ test('takas iki eşyayı değiştirir', async () => {
   assert.deepEqual([pb.kind, pb.left, pb.remove], [5, 1, 22]);
 });
 
-test('GM işlemleri yalnızca odayı kurana açık', async () => {
-  const [a, b] = await ikili();
+test('GM işlemleri yalnızca GM hesabına açık, odayı kurana değil', async () => {
+  let [a, b] = await ikili();
   const hava = { action: 'world', sky: 2, weather: 3 };
   assert.equal((await b.iste(hava, 'profile')).s, 403);
+  assert.equal((await b.iste({ jeton: 'sahte' }, 'gm')).s, 403);
+  assert.equal((await b.iste(hava, 'profile')).s, 403);
+  [a, b] = [b, a];                                     // GM odaya sonradan giren de olabilir
+  assert.equal((await b.iste(hava, 'profile')).s, 403);
+  assert.equal((await a.iste({ jeton: 'gm-jetonu' }, 'gm')).s, 200);
   assert.equal((await a.iste(hava, 'profile')).s, 200);
   assert.deepEqual((await b.esitle()).d.world, { sky: 2, weather: 3, auto: false });
   await a.iste({ action: 'give', pid: b.pid, gear: 2 }, 'profile');
   await a.iste({ action: 'effect', key: 'disco', value: true }, 'profile');
   const { d } = await b.esitle();
-  assert.equal(d.players[1].gear, 2);
+  assert.equal(d.players.find((p) => p.pid === b.pid).gear, 2);
   assert.equal(d.effects.disco, 1);
+});
+
+test('GM jetonu: yalnızca Google imzalı, doğru projeye ait ve doğru e-postalı olan geçer', async () => {
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), baska = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const jeton = (ek = {}, alg = 'RS256', key = privateKey) => {
+    const g = b64({ alg, kid: 'k' }) + '.' + b64({ aud: 'xalo-lab', iss: 'https://securetoken.google.com/xalo-lab', exp: 200, email: 'Gm@ornek.com', email_verified: true, ...ek });
+    return g + '.' + sign('RSA-SHA256', Buffer.from(g), key).toString('base64url');
+  };
+  const bak = (j) => gmMi(j, { anahtarlar: async () => [{ ...publicKey.export({ format: 'jwk' }), kid: 'k' }], gmOzeti: ozet('gm@ornek.com'), now: 100_000 });
+  assert.equal(await bak(jeton()), true);
+  for (const j of [jeton({ email: 'x@ornek.com' }), jeton({ email_verified: false }), jeton({ aud: 'baska' }), jeton({ iss: 'x' }), jeton({ exp: 99 }), jeton({}, 'none'), jeton({}, 'RS256', baska.privateKey), 'a.b.c', undefined]) {
+    assert.equal(await bak(j), false);
+  }
 });
 
 test('ortak TV: eski sürümle gelen kumanda 409 alır', async () => {

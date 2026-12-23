@@ -1,7 +1,7 @@
 // Bir odanın bütün kuralları. Ağdan ve saatten habersizdir: zaman dışarıdan `now` olarak gelir.
 // Beklenen alanlar oyunun party.js, game.js ve cast.js dosyalarındaki kullanımdan çıkarıldı.
 import { randomBytes, randomInt } from 'node:crypto';
-import { temizAd, temizMac } from './metin.js';
+import { temizAd, temizMac, temizVeri } from './metin.js';
 
 export const KISI_SINIRI = 8;
 const SESSIZLIK = 90_000;      // Arka plandaki sekmenin zamanlayıcısı dakikada bire düşer.
@@ -99,7 +99,8 @@ export class Oda {
     const p = {
       token: randomBytes(18).toString('base64url'), pid: 'p' + ++this.sonNo, ad, gorunum,
       poz: pozOku(body.pose), can: 100, ekipman: 0, vurus: 0, yara: 0, kirli: 0, olum: 0,
-      gorulme: now, koptu: 0, paket: null, sonPatlama: '', sonVurus: 0, aclik: 0, mac: null, macZamani: 0, macBitis: null,
+      gorulme: now, koptu: 0, paket: null, sonPatlama: '', sonVurus: 0, aclik: 0, mac: null, macZamani: 0, macBitis: null, gm: false,
+      bak: temizVeri(body.bak, 4000), canli: temizVeri(body.canli, 1500),
     };
     this.oyuncular.set(p.token, p);
     return p;
@@ -156,6 +157,8 @@ export class Oda {
     if (koltuk && this.liste.some((q) => q !== p && q.can && q.poz[KOLTUK] === koltuk)) p.poz[KOLTUK] = 0;
     p.aclik = tam(body.empty, 0, 3);
     if (body.appearance) p.gorunum = gorunumOku(body.appearance);
+    if (body.bak) p.bak = temizVeri(body.bak, 4000) ?? p.bak;
+    p.canli = temizVeri(body.canli, 1500);
     if (p.paket && body.ack === p.paket.id) p.paket = null;
     if (Number.isInteger(body.toggle) && body.toggle >= 0 && body.toggle < 16) this.isiklar ^= 1 << body.toggle;
     if (body.flush) {
@@ -276,27 +279,27 @@ export class Oda {
     return { me: p.pid, all: canli.map((q) => ({ pid: q.pid, name: q.ad, d: q.mac })) };
   }
 
-  // ----- Yönetici (odayı kuran) işlemleri -----
-  yalnizYonetici(p) {
-    if (p !== this.yonetici) throw new Hata(403, 'Bunu yalnızca odayı kuran yapabilir.');
+  // ----- GM işlemleri (p.gm, sunucu.js'te doğrulanır) -----
+  yalnizGm(p) {
+    if (!p.gm) throw new Hata(403, 'GM izni bu hesapta yok.');
   }
 
   dunyaAyarla(p, body, now) {
-    this.yalnizYonetici(p);
+    this.yalnizGm(p);
     this.dunya = dunyaOku(body);
     this.gunDegisti = now;
     return { world: this.dunya };
   }
 
   ekipmanVer(p, body) {
-    this.yalnizYonetici(p);
+    this.yalnizGm(p);
     const alan = this.oyuncu(body.pid) || p;
     alan.ekipman = tam(body.gear, 0, 3);
     return { gear: alan.ekipman };
   }
 
   etki(p, { key, value }, now) {
-    this.yalnizYonetici(p);
+    this.yalnizGm(p);
     const olay = { at: now, garden: p.poz[GONEN] ? 1 : 0, p: p.poz.slice(X, Z + 1), pid: p.pid };
     if (key === 'disco' || key === 'slow') this.etkiler[key] = value ? 1 : 0;
     else if (key === 'gravity') this.etkiler.gravity = tam(value, 0, 3);
@@ -348,7 +351,7 @@ export class Oda {
       owner: this.yonetici.pid,
       players: this.liste.map((q) => ({
         pid: q.pid, name: q.ad, coat: q.gorunum[8], style: q.gorunum, pose: q.poz, seen: q.gorulme,
-        hp: Math.ceil(q.can), gear: q.ekipman, strike: q.vurus, hurt: q.yara, dirty: q.kirli,
+        hp: Math.ceil(q.can), gear: q.ekipman, strike: q.vurus, hurt: q.yara, dirty: q.kirli, bak: q.bak, canli: q.canli,
       })),
     };
   }

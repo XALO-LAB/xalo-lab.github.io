@@ -6,6 +6,7 @@
 | Oda ve takım maçı sunucusu | `_gonenciyiz/sunucu/` | Render, ücretsiz plan |
 | Google girişi, skorlar, ilerleme | `_gonenciyiz/hesap.js` ve `assets/uyelik.js` | Firebase, sitenin sohbetiyle aynı proje |
 | Oyunu sunucuya bağlayan kod | `_gonenciyiz/baglanti.js` | Oyunla birlikte |
+| Odada görünüm ve hareketleri paylaşan kod | `_gonenciyiz/canli.js` | Oyunla birlikte |
 | Güncelleme aracı | `_gonenciyiz/guncelle.mjs` | Güncellemeyi yapan bilgisayar |
 
 ## Yeni sürüm kurma
@@ -33,7 +34,9 @@ iki tarayıcıyla oda kurup dene. "tarayıcı kayıtları" değiştiyse yeni kay
 - Hesapta kayıt varsa girişte o geçerlidir; tarayıcıdaki misafir ilerlemesinden yalnızca skor ve istatistikler eklenir.
 - Takım maçını oyuncuların tarayıcıları yürütür, sunucu paketleri dağıtır.
 - Skorları oyuncunun tarayıcısı bildirir; hile yapmak isteyen yapabilir.
-- GM paneli tek başına oynayana açıktır. Odada yalnızca odayı kurana açıktır.
+- GM paneli yalnızca Salih'in Google hesabına açıktır, hangi odada olursa olsun. Odada sunucu hesabı Google'ın imzalı jetonundan doğrular (`sunucu/gm.js`). E-posta depoda yazmaz; değiştirmek için yeni özeti `gm.js` ve `hesap.js` içindeki `GM_OZETI` satırlarına yaz.
 - Odada can sunucuda tutulur. Yumruk ve GM'in verdiği ekipman arkadaşa vurur; çantadaki silahlar ve hayvanlar vurmaz, çünkü oyun bunları sunucuya bildirmez.
+- Oyunun kendisi v18 kıyafetini ve bazı hareketleri odaya yollamaz. `guncelle.mjs` içindeki `YAMALAR` birkaç satırı `canli.js`'e bağlar; oyun o satırları değiştirirse araç `DURDU` der, yama yeni satıra göre düzeltilir.
+- Hayvanlar, komşular, fırlatılan eşyalar ve havadaki toplar her oyuncuda ayrıdır; oyun bunları odaya yollamaz.
 
 Testler: `cd _gonenciyiz/sunucu && npm ci && npm test`

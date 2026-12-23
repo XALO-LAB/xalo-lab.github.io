@@ -16,7 +16,13 @@ function suz(v, derin) {
   if (typeof v === 'boolean' || v === null) return v;
   if (typeof v !== 'object' || derin > 5) return null;
   if (Array.isArray(v)) return v.slice(0, 40).map((x) => suz(x, derin + 1));
-  return Object.fromEntries(Object.entries(v).slice(0, 40).filter(([k]) => /^[a-z]{1,12}$/i.test(k)).map(([k, x]) => [k, suz(x, derin + 1)]));
+  return Object.fromEntries(Object.entries(v).slice(0, 40).filter(([k]) => /^[a-z][a-z0-9_]{0,23}$/i.test(k)).map(([k, x]) => [k, suz(x, derin + 1)]));
+}
+// Oyuncunun görünümü (bak) ve hareketi (canli): düz veri, sınırlı boy.
+export function temizVeri(d, boy) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return undefined;
+  const c = suz(d, 0);
+  return JSON.stringify(c).length <= boy ? c : undefined;
 }
 export function temizMac(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
