@@ -10,4 +10,4 @@ include:
 # Sohbetin tutulduğu Firebase Realtime Database adresi ve aynı projenin Web API anahtarı (herkese açıktır, gizli değildir).
 # Anahtar boşken sohbet sayfada görünmez. Kurulum: README.md
 sohbet_adresi: "https://xalo-lab-default-rtdb.firebaseio.com"
-sohbet_anahtari: ""
+sohbet_anahtari: "AIzaSyDTKwEj2JoarHIwspwxIJA11PliidN465E"
