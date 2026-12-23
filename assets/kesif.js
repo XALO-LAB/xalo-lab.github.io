@@ -115,6 +115,7 @@ const SESLER = {
   lazer: () => ton(1400, 500, 0.6, "sawtooth", 0.03),
   ucus: () => ton(200, 900, 1.6, "sine", 0.08),
   fisek: () => { hisirti(0.35, 2200, 0.18); },
+  kop: () => ton(500, 180, 0.09, "sine", 0.06),
   goz: () => ton(500, 160, 0.25, "sine", 0.1),
   final: () => [262, 330, 392, 523, 659, 784].forEach((f, i) => ton(f, f, 0.3, "square", 0.04, i * 0.1)),
   kesif: () => [523, 659, 784].forEach((f, i) => ton(f, f, 0.12, "square", 0.035, i * 0.08)),

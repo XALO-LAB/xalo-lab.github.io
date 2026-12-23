@@ -10,6 +10,13 @@ const SEKIL = {
   L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
   O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
   B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  N: ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  G: ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
+  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
   " ": ["000", "000", "000", "000", "000", "000", "000"],
 };
 const rgb = (r) => [1, 3, 5].map((i) => parseInt(r.slice(i, i + 2), 16));
@@ -39,46 +46,77 @@ const araclar = [...document.querySelectorAll("[data-arac]")];
 const DOKULEN = ["kum", "su", "tohum", "ates"];
 let W, H, dunya, harfler, sonGirdi = 0, goz = 0, resim, arac = "top", renk = 0, akan = null, basis = null, gece = false, gecis = null, gorunur = true, dongu = 0;
 
-function harfleriDiz(satirlar, birim, boy, bosluk, enGenis) {
-  const g = new Uint8Array(W * H), liste = [];
-  let y0 = Math.round((H - boy * 7 * satirlar.length - bosluk * (satirlar.length - 1)) * 0.5);
-  for (const satir of satirlar) {
-    let x0 = Math.round((W - enGenis) / 2);
-    for (const c of satir) {
-      const l = { h: c, x: x0, y: y0, w: SEKIL[c][0].length * birim, b: boy * 7, hucre: [] };
-      if (c !== " ") liste.push(l);
-      SEKIL[c].forEach((sira, r) => [...sira].forEach((v, k) => {
-        if (v === "1") for (let y = 0; y < boy; y++) for (let x = 0; x < birim; x++) {
-          l.hucre.push([k * birim + x, r * boy + y]);
-          g[(y0 + r * boy + y) * W + x0 + k * birim + x] = HARF;
-        }
-      }));
-      x0 += (SEKIL[c][0].length + 1) * birim;
-    }
-    y0 += boy * 7 + bosluk;
+const alan = tuval.parentElement;
+const genislik = (s, birim) => ([...s].reduce((t, c) => t + SEKIL[c][0].length + 1, -1)) * birim;
+// Bir satırı katı hücrelere yazar, harflerini listeye ekler.
+function harfleriDiz(g, liste, satir, x0, y0, birim, boy) {
+  for (const c of satir) {
+    const l = { h: c, x: x0, y: y0, w: SEKIL[c][0].length * birim, b: boy * 7, hucre: [] };
+    if (c !== " ") liste.push(l);
+    SEKIL[c].forEach((sira, r) => [...sira].forEach((v, k) => {
+      if (v === "1") for (let y = 0; y < boy; y++) for (let x = 0; x < birim; x++) {
+        l.hucre.push([k * birim + x, r * boy + y]);
+        g[(y0 + r * boy + y) * W + x0 + k * birim + x] = HARF;
+      }
+    }));
+    x0 += (SEKIL[c][0].length + 1) * birim;
   }
-  return [g, liste];
 }
+// Sayfadaki bir öğenin tezgah hücrelerindeki yeri.
+function yeri(oge) {
+  const t = alan.getBoundingClientRect(), k = oge.getBoundingClientRect(), o = W / t.width;
+  const x = Math.round((k.left - t.left) * o), y = Math.round((k.top - t.top) * o);
+  return { x, y, w: Math.round((k.right - t.left) * o) - x, b: Math.round((k.bottom - t.top) * o) - y };
+}
+const boyHesapla = () => { const t = alan.getBoundingClientRect(); return Math.max(60, Math.round((W * t.height) / t.width)); };
+const kartlar = [...document.querySelectorAll(".oge, .bos")], basliklar = [...document.querySelectorAll("[data-yazi]")];
+let duzenIzi = "";
+const izAl = () => alan.clientWidth + basliklar.map((b) => "," + yeri(b).y).join("");
 
 function kur() {
-  const kutu = tuval.getBoundingClientRect();
-  const dar = kutu.width < 700;
-  const satirlar = dar ? ["XALO", "LAB"] : ["XALO LAB"];
-  const birim = 6;
-  const genislik = (s) => ([...s].reduce((t, c) => t + SEKIL[c][0].length + 1, -1)) * birim;
-  const enGenis = Math.max(...satirlar.map(genislik));
+  const dar = alan.clientWidth < 700, birim = 6, bosluk = birim * 2;
+  const satirlar = dar ? ["XALO", "LAB"] : ["XALO LAB"], enGenis = Math.max(...satirlar.map((s) => genislik(s, birim)));
   W = tuval.width = Math.round(enGenis / 0.86);
-  H = tuval.height = Math.max(60, Math.round((W * kutu.height) / kutu.width));
-  const bosluk = birim * 2;
-  const boy = Math.max(3, Math.min(Math.round(birim * 1.4), Math.floor((H * 0.66 - bosluk * (satirlar.length - 1)) / (7 * satirlar.length))));
+  H = tuval.height = boyHesapla();
   resim = cizim.createImageData(W, H);
-  const [katilar, liste] = harfleriDiz(satirlar, birim, boy, bosluk, enGenis);
-  dunya = new Dunya(W, H, katilar);
+  gecis = null;
+  const g = new Uint8Array(W * H), liste = [], ust = yeri(document.querySelector(".acilis"));
+  const boy = Math.max(3, Math.min(Math.round(birim * 1.4), Math.floor((ust.b * 0.66 - bosluk * (satirlar.length - 1)) / (7 * satirlar.length))));
+  let y0 = Math.round((ust.b - boy * 7 * satirlar.length - bosluk * (satirlar.length - 1)) * 0.6);
+  for (const s of satirlar) { harfleriDiz(g, liste, s, Math.round((W - enGenis) / 2), y0, birim, boy); y0 += boy * 7 + bosluk; }
+  for (const b of basliklar) {
+    const k = yeri(b), yazi = b.dataset.yazi, u = genislik(yazi, 3) <= k.w ? 3 : 2;
+    harfleriDiz(g, liste, yazi, k.x, k.y, u, Math.max(2, Math.floor(k.b / 7)));
+  }
+  dunya = new Dunya(W, H, g);
   harfler = new Harfler(dunya, liste);
+  dunya.levhalar(kartlar.map(yeri));
   dunya.hareketAz = azHareket.matches;
   dunya.gece = gece;
+  duzenIzi = izAl();
   akan = basis = null;
+  gorunumAl();
   sahne();
+}
+// Kart yazıları gelince ya da pencere değişince: genişlik aynıysa sahne bozulmadan uyarlanır.
+function duzen() {
+  if (izAl() !== duzenIzi) { kur(); return uyandir(); }
+  const h = boyHesapla();
+  if (h !== H) {
+    H = tuval.height = h;
+    resim = cizim.createImageData(W, H);
+    gecis = null;
+    dunya.boyutla(H);
+    harfler.boyutla();
+  }
+  dunya.levhalar(kartlar.map(yeri));
+  gorunumAl();
+  ciz();
+  uyandir();
+}
+function gorunumAl() {
+  const t = tuval.getBoundingClientRect(), o = H / t.height;
+  dunya.gorunum = { ust: Math.max(0, -t.top * o), alt: Math.min(H, (innerHeight - t.top) * o) };
 }
 
 // Açılış: biraz kum, iki slime ve bir top düşer; site sahibi aşağıda bekler.
@@ -87,7 +125,7 @@ function sahne() {
   dunya.ekle("slime", W * 0.24, -14, 0, 0, { renk: 0 });
   dunya.ekle("slime", W * 0.86, -40, 0, 0, { renk: 1 });
   dunya.ekle("top", W * 0.58, -24, 0.7);
-  dunya.ekle("adam", W * 0.42, H - 8);
+  dunya.ekle("adam", W * 0.42, yeri(document.querySelector(".acilis")).b - 9);
   for (const c of dunya.cisimler) if (c.n) c.emme = 500; // Açılış kumu slime'ları katılaştırmasın.
   dunya.soyle(dunya.cisimler.at(-1), "SELAM!", 150);
   dunya.olaylar.length = 0;
@@ -293,21 +331,21 @@ function slimeCiz(s) {
     const benek = sert && benekler[((y - Math.round(s.y)) * 37 + (x - Math.round(s.x)) + 4096) & 1023] < sert * 0.4;
     if (kenar) nokta(x, y, koyu);
     else if (benek) nokta(x, y, KOYU_TAS);
-    else if (Math.hypot(x - s.x + s.r * 0.45, y - ust - 3.5) < 1.8) nokta(x, y, BEYAZ);
+    else if (Math.hypot(x - s.yuz.x + s.r * 0.42, y - s.yuz.y + s.r * 0.4) < 1.7) nokta(x, y, BEYAZ);
     else nokta(x, y, y > alt - 4 ? koyu : y < ust + 3 ? acik : ana, tas ? 1 : (y > alt - 4 ? 0.55 : 0.9) - su * 0.2);
   }
   const yuz = (x, y, c) => { if (dolu.has(y * W + x)) nokta(x, y, c); };
   // Gözler imlece, yoksa gittiği yöne bakar.
-  const im = dunya.imlec, kac = im ? Math.max(-2, Math.min(2, (im.x - s.x) / 12)) : s.bakis * 1.5;
-  const gy = Math.round(s.y + (im ? Math.max(-1, Math.min(1, (im.y - s.y) / 14)) : 0)) - 2;
+  const im = dunya.imlec, kac = im ? Math.max(-2, Math.min(2, (im.x - s.yuz.x) / 12)) : s.bakis * 1.5;
+  const gy = Math.round(s.yuz.y + (im ? Math.max(-1, Math.min(1, (im.y - s.yuz.y) / 14)) : 0)) - 2;
   const saskin = Math.hypot(s.vx, s.vy) > 2.4 || s === dunya.tutulan;
   for (const g of [-4, 3]) {
-    const gx = Math.round(s.x + g + kac);
+    const gx = Math.round(s.yuz.x + g + kac);
     if (tas || (s.kirp < 0 && !saskin)) { yuz(gx, gy + 1, LACIVERT); yuz(gx + 1, gy + 1, LACIVERT); continue; }
     for (let j = 0; j < 3; j++) for (let i = 0; i < 2; i++) yuz(gx + i, gy + j, LACIVERT);
     yuz(gx, gy, BEYAZ);
   }
-  const ax = Math.round(s.x + kac);
+  const ax = Math.round(s.yuz.x + kac);
   if (tas) for (const i of [-1, 0, 1, 2]) yuz(ax + i, gy + 4, LACIVERT);
   else if (saskin) for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) yuz(ax + i, gy + 4 + j, LACIVERT);
   else for (const [i, j] of [[-1, 0], [0, 1], [1, 1], [2, 0]]) yuz(ax + i, gy + 3 + j, LACIVERT);
@@ -334,7 +372,7 @@ function gunuDegistir() {
   gecis = { eski: resim.data.slice(), r: 0 };
   gece = dunya.gece = !gece;
   boyaDegistir(gece ? GECE : GUNDUZ);
-  document.querySelector(".acilis").classList.toggle("gece", gece);
+  alan.classList.toggle("gece", gece);
   if (gece) kesfet("gece");
   if (azHareket.matches) gecis = null;
 }
@@ -409,7 +447,7 @@ function ciz() {
   const sus = harfler.altin || harfler.aktif;
   if (sus) susle();
   for (let n = 0; n < g.length; n++) {
-    const t = g[n], c = t === HARF && sus ? harfRengi(n) : t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : ZEMIN;
+    const t = g[n], c = t === HARF && dunya.sabit[n] ? LACIVERT : t === HARF && sus ? harfRengi(n) : t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : ZEMIN;
     p[n * 4] = c[0]; p[n * 4 + 1] = c[1]; p[n * 4 + 2] = c[2]; p[n * 4 + 3] = 255;
   }
   gokCiz();
@@ -440,6 +478,14 @@ function ciz() {
 
 // ---- Döngü ----
 let son = 0, birikim = 0, gozSayaci = 0;
+// Sert çarpan top harfi hoplatır, kartı sarsar.
+function carpti({ x, y }) {
+  const l = harfler.bul(x, y);
+  if (l) return harfler.carp(l);
+  if (azHareket.matches) return;
+  const kart = kartlar.find((k) => { const r = yeri(k); return x > r.x - 3 && x < r.x + r.w + 3 && y > r.y - 3 && y < r.y + r.b + 3; });
+  kart?.animate([{ transform: "none" }, { transform: "translateY(6px)" }, { transform: "translateY(-3px)" }, { transform: "none" }], { duration: 220 });
+}
 let pencere = [screenX, screenY];
 function kare(t) {
   dongu = 0;
@@ -455,6 +501,7 @@ function kare(t) {
   }
   for (const [ad, veri] of dunya.olaylar) {
     if (ad === "patla") harfler.bozuldu();
+    if (ad === "carp") carpti(veri);
     cal(ad === "marifet" ? veri : ad, veri);
     kesfet(ad === "canavar" ? veri : ad);
   }
@@ -495,6 +542,8 @@ tuval.addEventListener("pointerdown", (e) => {
   const harf = !c && harfler.bul(k.x, k.y);
   if (harf) { harfler.vur(harf); return uyandir(); }
   basis = { id: e.pointerId, t: e.timeStamp, ...k, yeni: !c, iz: [] };
+  // Dokunmatikte boş yere basış kaydırma da olabilir; oyuncak parmak kalkınca düşer.
+  if (!c && !DOKULEN.includes(arac) && e.pointerType === "touch" && kayar()) { basis.bekle = true; return; }
   if (!c && DOKULEN.includes(arac)) {
     akan = arac;
     renk = (renk + 1) % KUM_RENGI;
@@ -505,6 +554,12 @@ tuval.addEventListener("pointerdown", (e) => {
   }
   uyandir();
 });
+const kayar = () => document.documentElement.scrollHeight > innerHeight + 4;
+// Bir oyuncağı tutan ya da kum döken parmak sayfayı kaydırmasın.
+tuval.addEventListener("touchstart", (e) => {
+  const k = konum(e.changedTouches[0]);
+  if (!kayar() || DOKULEN.includes(arac) || dunya.bul(k.x, k.y) || harfler.bul(k.x, k.y)) e.preventDefault();
+}, { passive: false });
 tuval.addEventListener("pointermove", (e) => {
   if (basis && e.pointerId !== basis.id) return;
   if (basis) sonGirdi = performance.now();
@@ -515,6 +570,7 @@ tuval.addEventListener("pointermove", (e) => {
 function bitir(e) {
   if (!basis || e.pointerId !== basis.id) return;
   const k = konum(e), { c } = basis;
+  if (basis.bekle && e.type === "pointerup") dunya.ekle(arac, k.x, k.y);
   const ilk = basis.iz.find((i) => e.timeStamp - i.t < 90), sure = ilk ? Math.max(16, e.timeStamp - ilk.t) / (1000 / 60) : 1;
   if (ilk) dunya.birak(((k.x - ilk.x) / sure) * 0.8, ((k.y - ilk.y) / sure) * 0.8); else dunya.birak();
   if (c && !basis.yeni && e.timeStamp - basis.t < 250 && Math.hypot(k.x - basis.x, k.y - basis.y) < 3) dunya.dokun(c);
@@ -531,12 +587,13 @@ for (const d of araclar) d.addEventListener("click", () => {
   arac = d.dataset.arac;
   sonGirdi = performance.now();
   for (const o of araclar) o.setAttribute("aria-pressed", o === d);
-  const x = W * (0.15 + Math.random() * 0.7);
-  if (arac === "ates") for (let i = 0; i < 60; i++) dunya.alev(x + (Math.random() - 0.5) * 10, 4 + Math.random() * 6, 0, 1 + Math.random() * 3);
+  gorunumAl();
+  const x = W * (0.15 + Math.random() * 0.7), ust = dunya.gorunum.ust;
+  if (arac === "ates") for (let i = 0; i < 60; i++) dunya.alev(x + (Math.random() - 0.5) * 10, ust + 4 + Math.random() * 6, 0, 1 + Math.random() * 3);
   else if (DOKULEN.includes(arac)) {
     renk = (renk + 1) % KUM_RENGI;
-    for (let i = 0; i < (arac === "tohum" ? 40 : 260); i++) dunya.tane(x + (Math.random() - 0.5) * 12, -Math.random() * 60, arac === "su" ? SU : arac === "tohum" ? TOHUM : KUM + renk * 2 + (Math.random() < 0.3 ? 1 : 0));
-  } else dunya.ekle(arac, x, -12, (Math.random() - 0.5) * 2);
+    for (let i = 0; i < (arac === "tohum" ? 40 : 260); i++) dunya.tane(x + (Math.random() - 0.5) * 12, ust - Math.random() * 60, arac === "su" ? SU : arac === "tohum" ? TOHUM : KUM + renk * 2 + (Math.random() < 0.3 ? 1 : 0));
+  } else dunya.ekle(arac, x, ust - 12, (Math.random() - 0.5) * 2);
   uyandir();
 });
 document.getElementById("sifirla").addEventListener("click", () => { dunya.sifirla(); harfler.sifirla(); sahne(); uyandir(); });
@@ -548,13 +605,11 @@ addEventListener("keydown", (e) => {
   if (harfler.tus(e.key.toLocaleUpperCase("en"))) uyandir();
 });
 
-let eskiGenislik = innerWidth;
-addEventListener("resize", () => { // Mobilde adres çubuğu gizlenince sıfırlama.
-  if (innerWidth === eskiGenislik) return;
-  eskiGenislik = innerWidth;
-  kur();
-  uyandir();
-});
+const duzenci = new ResizeObserver(duzen);
+for (const o of [alan, ...kartlar]) duzenci.observe(o);
+addEventListener("scroll", gorunumAl, { passive: true });
+addEventListener("resize", gorunumAl);
+document.body.classList.add("hazir");
 kur();
 sonGirdi = performance.now();
 ciz();
