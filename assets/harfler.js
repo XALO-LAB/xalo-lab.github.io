@@ -296,7 +296,33 @@ export class Harfler {
   }
 
   // Bombadan bir süre sonra enkaz kendi kendine harflere geri uçar.
-  bozuldu() { this.hasar = ONARIM; }
+  bozuldu() {
+    this.hasar = ONARIM;
+    this.kopar();
+  }
+  // Gövdeden kopan parça bütün halde düşer, yere çarpınca dağılır.
+  kopar() {
+    const d = this.d, { W, izgara } = d;
+    for (const l of this.liste) {
+      if (l.eylem || l.hop) continue;
+      const kalan = this.saglam(l), parcalar = [];
+      while (kalan.size) {
+        const [ilk] = kalan, p = [ilk];
+        kalan.delete(ilk);
+        for (let i = 0; i < p.length; i++) for (const k of [1, -1, 64, -64, 65, 63, -65, -63]) if (kalan.delete(p[i] + k)) p.push(p[i] + k);
+        parcalar.push(p);
+      }
+      parcalar.sort((a, b) => b.length - a.length);
+      for (const p of parcalar.slice(1)) {
+        const vx = rast(-0.5, 0.5), vy = rast(-0.6, 0);
+        for (const k of p) {
+          const x = l.x + (k & 63), y = l.y + (k >> 6);
+          izgara[y * W + x] = BOS;
+          d.tane(x + 0.5, y + 0.5, ENKAZ, vx, vy);
+        }
+      }
+    }
+  }
   onar() {
     const d = this.d, { W, izgara } = d;
     if (this.hasar > 1) this.hasar--;

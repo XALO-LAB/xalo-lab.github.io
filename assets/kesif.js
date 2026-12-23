@@ -4,6 +4,8 @@ import { CANAVAR } from "./canavarlar.js";
 const KESIFLER = [
   ...Object.entries(CANAVAR).map(([id, c]) => [id, c.ad, "Topu hızlı fırlat, bir yere çarpsın.", c.bilgi]),
   ["yakala", "Yakaladın", "Topu bir slime'a, kediye ya da canavara fırlat.", "Dolu topa tıkla veya fırlat, geri çıkar."],
+  ["adamtop", "Sahibini yakaladın", "Topu bir de adama dene.", "Topa tıkla, çıksın."],
+  ["sapka", "Şapka uçtu", "Adamı biraz sars.", "Merak etme, arayıp bulur."],
   ["kacti", "Kaçtı", "Her yakalama tutmaz.", "Kaçanı bir daha dene, her seferinde kolaylaşır."],
   ["sapan", "Sapan", "Yuvadan tut, ger, bırak.", "Eldeki her şey yuvaya konur. Direğinden tutup taşı."],
   ["kir", "Delip geçti", "Sapanı sonuna kadar gerip harfe nişan al.", "Yazı sonra kendini onarır."],
@@ -115,6 +117,8 @@ const SESLER = {
   sap: () => { hisirti(0.18, 900, 0.3); ton(260, 90, 0.15, "sine", 0.12); },
   tis: () => { hisirti(0.8, 9000, 0.16); },
   pati: () => { hisirti(0.08, 5000, 0.2); ton(500, 300, 0.06, "triangle", 0.06); },
+  kavga: () => { hisirti(0.15, 5000, 0.2); ton(500 + Math.random() * 500, 300, 0.2, "sawtooth", 0.05); },
+  sapka: () => ton(400, 900, 0.15, "sine", 0.06),
   miyav: () => { ton(520, 860, 0.16, "triangle", 0.09); ton(860, 420, 0.32, "triangle", 0.09, 0.15); },
   sev: () => { for (let i = 0; i < 10; i++) ton(62, 48, 0.07, "sawtooth", 0.05, i * 0.08); },
   kabuk: () => hisirti(0.2, 3500, 0.2),

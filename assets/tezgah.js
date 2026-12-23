@@ -4,6 +4,7 @@ import { Harfler } from "./harfler.js";
 import { CANAVAR, CANAVAR_RENGI, YAZI } from "./canavarlar.js";
 import { Sapan, BOY } from "./sapan.js";
 import { kediResmi, KEDI_RENGI, KW, KH, KTABAN } from "./kedi.js";
+import { savruluyor } from "./adam.js";
 import { kesfet, cal } from "./kesif.js";
 
 const SEKIL = {
@@ -124,7 +125,9 @@ function sahne() {
   const sx = Math.round(W * 0.15);
   dunya.sapan = new Sapan(dunya, sx, acikYer(sx, 12, BOY + 6) || H);
   const ax = W * 0.3, kx = W * 0.78;
-  dunya.ekle("kedi", kx, (acikYer(kx, 8, 24) || H) - 8).bakis = -1;
+  dunya.ekle("kedi", kx, (acikYer(kx, 8, 24) || H) - 8, 0, 0, { renk: "turuncu" }).bakis = -1;
+  const gx = W * 0.62;
+  dunya.ekle("kedi", gx, (acikYer(gx, 8, 24) || H) - 8, 0, 0, { renk: "gri" });
   const adam = dunya.ekle("adam", ax, (acikYer(ax, 9, 40) || H) - 9);
   for (const c of dunya.cisimler) if (c.n) c.emme = 500; // Açılış kumu slime'ları katılaştırmasın.
   dunya.soyle(adam, "SELAM!", 150);
@@ -134,17 +137,19 @@ function sahne() {
 
 // ---- Sitenin sahibi ----
 const BOYA = { K: LACIVERT, H: rgb("#6b3f2a"), h: rgb("#8d5a3b"), R: rgb("#ee3f73"), S: rgb("#f7cba4"), s: rgb("#dd9f76"),
-  Y: rgb("#f2bd3a"), y: rgb("#d08f1e"), B: rgb("#b0761a"), W: BEYAZ, M: rgb("#8c2f2f"), G: rgb("#1e90ff"), J: rgb("#2c6bed"), j: rgb("#1c4bb0"), P: rgb("#3a3f8f"), C: rgb("#5a3322") };
-const SAPKA = [
+  Y: rgb("#f2bd3a"), y: rgb("#d08f1e"), B: rgb("#b0761a"), W: BEYAZ, M: rgb("#8c2f2f"), G: rgb("#1e90ff"), J: rgb("#2c6bed"), j: rgb("#1c4bb0"), C: rgb("#5a3322"),
+  N: rgb("#17171d"), n: rgb("#3a3a46"), D: rgb("#9a5a2c"), d: rgb("#7a431d"), T: rgb("#5b6178"), t: rgb("#474c61") };
+const SAPKA = [ // Siyah şapka, önünde kahverengi yuvarlak
   "......KKKKKKKKKK......",
-  ".....KHHHHhhHHHHK.....",
-  ".....KHHHhHHhHHHK.....",
-  ".....KHHHHHHHHHHK.....",
-  ".....KRRRRRRRRRRK.....",
-  ".KKKKKHHHHHHHHHHKKKKK.",
-  "KhhhhhhhhhhhhhhhhhhhhK",
-  ".KKKKKKKKKKKKKKKKKKKK.",
+  "....KKNNNDDDDNNNKK....",
+  "...KNnnNDDDDDDNNNNK...",
+  "...KNnNNDDDDDDNNNNK...",
+  "...KNNNNDDDDdDNNNNK...",
+  "...KNNNNNDdddNNNNNK...",
+  "..KnnnnnnnnnnnnnnnnK..",
+  "...KKKKKKKKKKKKKKKK...",
 ];
+const SAC = ["......KKKKKKKKKK......", ".....KYYYBYYBYYYK....."]; // Şapkasızken
 const KAFA = [ // İlk satır saç: yalnızca şapka havalanınca görünür.
   ".....KYYYYYYYYYYK.....",
   "....KYYYYYYYYYYYYK....",
@@ -161,15 +166,15 @@ const KAFA = [ // İlk satır saç: yalnızca şapka havalanınca görünür.
   "......KKYYYYYYKK......",
   "........KKKKKK........",
 ];
-const GOVDE = [
-  "....KKJJWWWWWWJJKK....",
-  "...KJJJJJWWWWJJJJJK...",
-  "...KJJKJJWWWWJJKJJK...",
-  "...KJJKJjWWWWjJKJJK...",
-  "...KJJKJjWWWWjJKJJK...",
-  "...KJJKJJjWWjJJKJJK...",
-  "...KSSKJJJJJJJJKSSK...",
-  "....KKKPPPPPPPPKKK....",
+const GOVDE = [ // Kapüşonlu: boyunda kapüşon, bağcıklar, önde cep
+  "....KKjjjjjjjjjjKK....",
+  "...KJJjjSSSSSSjjJJK...",
+  "...KJJKJjWjjWjJKJJK...",
+  "...KJJKJJWJJWJJKJJK...",
+  "...KJJKJJJJJJJJKJJK...",
+  "...KJJKJjjjjjjJKJJK...",
+  "...KSSKJjJJJJjJKSSK...",
+  "....KKKjjjjjjjjKKK....",
 ];
 const AW = 22, AH = 76, YERI = 75; // Küçük tuval; taban satırı YERI.
 const MOR = rgb("#8a4fb0"), KOYU_MOR = rgb("#5a2f86"), KIZARIK = rgb("#e8677a"), BANT = rgb("#fff1d6");
@@ -231,29 +236,24 @@ function adamCiz(c) {
   adamResmi.fill(null);
   const koy = (x, y, r) => { if (x >= 0 && x < AW && y >= 0 && y < AH) adamResmi[y * AW + x] = r; };
   const bas = (sprite, y0) => sprite.forEach((sira, j) => [...sira].forEach((h, i) => { if (h !== ".") koy(i, y0 + j, BOYA[h]); }));
-  const yuruyor = c.yuru && c.yerde, saskin = c === dunya.tutulan || c.sarsil > 16 || (!c.yerde && Math.hypot(c.vx, c.vy) > 1.6);
+  const yuruyor = c.yuru && c.yerde, saskin = savruluyor(dunya, c);
   const hop = yuruyor ? Math.round(Math.abs(Math.sin(c.adimlar))) : 0;
-  const govdeY = YERI - 13 - hop;
-  // Bacaklar
-  [[6, 0], [12, Math.PI]].forEach(([x, faz], i) => {
+  const govdeY = YERI - 14 - hop;
+  // Bacaklar: şort, çıplak bacak, ayakkabı
+  if (!saskin) [[6, 0], [12, Math.PI]].forEach(([x, faz], i) => {
     let dx = yuruyor ? Math.round(Math.sin(c.adimlar + faz) * 2) : 0, kalk = yuruyor ? Math.max(0, Math.round(Math.cos(c.adimlar + faz) * 1.6)) : 0;
-    if (saskin && !c.bayilma) dx = Math.round(Math.sin(dunya.zaman * 0.5 + faz) * 2);
     if (c.vurus > 34 && i === (c.yon > 0 ? 1 : 0)) { dx = c.yon * 4; kalk = 3; } // Vuruş ayağı
-    for (let y = govdeY + 8; y < YERI - kalk; y++) {
-      const ilk = y >= YERI - kalk - 3 ? BOYA.C : BOYA.P;
-      const kay = Math.round((dx * (y - govdeY - 7)) / 5);
-      for (let k = 0; k < 4; k++) koy(x + k + kay, y, k === 0 || k === 3 || y === YERI - kalk - 1 ? LACIVERT : ilk);
+    const alt = YERI - kalk;
+    for (let y = govdeY + 8; y < alt; y++) {
+      const ic = y >= alt - 2 ? BEYAZ : y < govdeY + 11 ? (y === govdeY + 10 ? BOYA.t : BOYA.T) : BOYA.S, kay = Math.round((dx * (y - govdeY - 7)) / 6);
+      for (let k = 0; k < 4; k++) koy(x + k + kay, y, k === 0 || k === 3 || y === alt - 1 ? LACIVERT : ic);
     }
   });
   bas(saskin ? GOVDE.map((r, j) => (j < 2 ? r : "......" + r.slice(6, 16) + "......")) : GOVDE, govdeY);
-  if (saskin) for (const yan of [0, 1]) { // Kollar havada
-    const sal = Math.round(Math.sin(dunya.zaman * 0.45 + yan * 2));
-    for (let j = 1; j < 7; j++) for (let k = 0; k < 4; k++) koy(yan ? AW - 2 - k : k + 1, govdeY - j + 2 + sal, k === 0 || k === 3 ? LACIVERT : j > 4 ? BOYA.S : BOYA.J);
-  }
   const kafaY = govdeY - 12;
   bas(KAFA, kafaY);
   // Mavi gözler imleci izler.
-  const im = dunya.imlec, bx = c.x + Math.sin(c.aci) * 15, by = c.y - Math.cos(c.aci) * 15;
+  const im = c.bak || dunya.imlec, bx = c.x + Math.sin(c.aci) * 15, by = c.y - Math.cos(c.aci) * 15;
   const ox = im ? Math.sign(Math.round((im.x - bx) / 10)) : c.yon;
   const oy = im ? (im.y < by - 8 ? 0 : 1) : 1;
   for (const gx of [7, 12]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
@@ -263,8 +263,9 @@ function adamCiz(c) {
     koy(gx + i, kafaY + 4 + j, goz || (mavi ? (j === oy && i === 1 ? LACIVERT : BOYA.G) : BEYAZ));
   }
   morar(c, koy, kafaY, saskin);
-  if (!c.bayilma) bas(SAPKA, kafaY - 6 - Math.round(c.sapka));
-  else bas(SAPKA, kafaY - 8);
+  if (c.sapkasiz) bas(SAC, kafaY - 2);
+  else bas(SAPKA, kafaY - 6 - (c.bayilma ? 2 : Math.round(c.sapka)));
+  if (saskin && c.uzuv) uzuvCiz(c, 2, 4); // Bacaklar gövdenin arkasında
 
   konus(c);
   const titre = c.sarsil ? (c.sarsil % 4 < 2 ? 1 : -1) : 0;
@@ -272,6 +273,7 @@ function adamCiz(c) {
   if (Math.abs(c.aci) < 0.07) {
     const x0 = Math.round(c.x) + titre - AW / 2, y0 = Math.round(taban) - YERI;
     for (let n = 0; n < adamResmi.length; n++) if (adamResmi[n]) nokta(x0 + (n % AW), y0 + Math.floor(n / AW), adamResmi[n]);
+    if (saskin && c.uzuv) uzuvCiz(c, 0, 2);
     return;
   }
   const u = 70;
@@ -279,6 +281,26 @@ function adamCiz(c) {
     const dx = i + 0.5 - c.x, dy = j + 0.5 - c.y;
     const x = Math.floor(dx * cs + dy * sn + AW / 2), y = Math.floor(-dx * sn + dy * cs + YERI - c.r);
     if (x >= 0 && x < AW && y >= 0 && y < AH && adamResmi[y * AW + x]) nokta(i, j, adamResmi[y * AW + x]);
+  }
+  if (saskin && c.uzuv) uzuvCiz(c, 0, 2);
+}
+// Savrulan kol ve bacaklar: önce kalın çizgi, üstüne renk.
+function uzuvCiz(c, bas, son) {
+  for (let k = bas; k < son; k++) {
+    const l = c.uzuv[k], yol = [];
+    for (let i = 1; i < l.length; i++) for (let t = 0; t < 1; t += 0.34) yol.push([l[i - 1].x + (l[i].x - l[i - 1].x) * t, l[i - 1].y + (l[i].y - l[i - 1].y) * t, i - 1 + t]);
+    for (const [x, y] of yol) for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) if ((i > -1 && i < 2) || (j > -1 && j < 2)) nokta(Math.floor(x) + i, Math.floor(y) + j, LACIVERT);
+    for (const [x, y, u] of yol) {
+      const r = k < 2 ? (u > 3 ? BOYA.S : BOYA.J) : u < 1.7 ? BOYA.T : u > 3 ? BEYAZ : BOYA.S;
+      for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) nokta(Math.floor(x) + i, Math.floor(y) + j, r);
+    }
+  }
+}
+function sapkaCiz(c) {
+  const cs = Math.cos(c.aci), sn = Math.sin(c.aci);
+  for (let j = Math.floor(c.y - 13); j < c.y + 13; j++) for (let i = Math.floor(c.x - 13); i < c.x + 13; i++) {
+    const dx = i + 0.5 - c.x, dy = j + 0.5 - c.y, h = SAPKA[Math.floor(-dx * sn + dy * cs + 4)]?.[Math.floor(dx * cs + dy * sn + 11)];
+    if (h && h !== ".") nokta(i, j, BOYA[h]);
   }
 }
 
@@ -305,7 +327,7 @@ function daireCiz(c, boya) {
 }
 function topCiz(c) {
   const cs = Math.cos(-c.aci), sn = Math.sin(-c.aci);
-  const dolu = c.av?.faz === "salla" ? KIRMIZI : c.icinde && (c.icinde.n ? SLIME[c.icinde.renk][0] : c.icinde.tur === "kedi" ? HUCRE[KUM + 4] : KIRMIZI);
+  const dolu = c.av?.faz === "salla" ? KIRMIZI : c.icinde && (c.icinde.n ? SLIME[c.icinde.renk][0] : c.icinde.tur === "kedi" ? KEDI_BOYA[c.icinde.renk].T : c.icinde.tur === "adam" ? BOYA.J : KIRMIZI);
   daireCiz(c, (dx, dy, d) => {
     if (d > c.r - 1.1) return LACIVERT;
     const lx = dx * cs - dy * sn, ly = dx * sn + dy * cs, o = Math.hypot(lx, ly);
@@ -371,11 +393,11 @@ function isinlaCiz(c) {
   });
 }
 // ---- Kedi ----
-const KR = { K: LACIVERT };
-for (const k in KEDI_RENGI) KR[k] = rgb(KEDI_RENGI[k]);
+const KEDI_BOYA = {};
+for (const r in KEDI_RENGI) { KEDI_BOYA[r] = { K: LACIVERT }; for (const k in KEDI_RENGI[r]) KEDI_BOYA[r][k] = rgb(KEDI_RENGI[r][k]); }
 const kediTuval = new Array(KW * KH);
 function kediCiz(c) {
-  const kalin = c.durum === "tisla" ? 2 : 1;
+  const kalin = c.durum === "tisla" || c.kabar ? 2 : 1, KR = KEDI_BOYA[c.renk];
   c.kuyruk.forEach((p) => { for (let j = -kalin; j <= kalin + 1; j++) for (let i = -kalin; i <= kalin + 1; i++) if ((i > -kalin && i <= kalin) || (j > -kalin && j <= kalin)) nokta(Math.floor(p.x) + i, Math.floor(p.y) + j, LACIVERT); });
   c.kuyruk.forEach((p, n) => { for (let j = 1 - kalin; j <= kalin; j++) for (let i = 1 - kalin; i <= kalin; i++) nokta(Math.floor(p.x) + i, Math.floor(p.y) + j, n > 5 ? KR.C : n % 3 === 2 ? KR.t : KR.T); });
   kediTuval.fill(null);
@@ -386,6 +408,12 @@ function kediCiz(c) {
     const dx = i + 0.5 - mx, dy = j + 0.5 - my;
     const h = kediTuval[Math.floor(-dx * sn + dy * cs + KTABAN - c.r) * KW + Math.floor((dx * cs + dy * sn) * c.bakis + KW / 2)];
     if (h && Math.abs(dx * cs + dy * sn) < KW / 2) nokta(i, j, KR[h]);
+  }
+  const k = c.kavga; // Kavganın tozu
+  if (k?.bas && k.t > 55) for (let n = 0; n < 7; n++) {
+    const a = n * 0.9 + dunya.zaman * 0.21, u = 9 + Math.sin(dunya.zaman * 0.3 + n * 2) * 3, r = 3 + (n % 3);
+    const mx = k.mx + Math.cos(a) * u, my = k.my + Math.sin(a) * u * 0.8;
+    for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = i * i + j * j; if (d <= r * r) nokta(Math.floor(mx + i), Math.floor(my + j), d > (r - 1) * (r - 1) ? GRI : BEYAZ, 0.85); }
   }
 }
 // ---- Sapan ----
@@ -418,7 +446,7 @@ function sapanOn(s) {
   for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) if (Math.abs(i) < 3 || j === 1) nokta(Math.round(p.x) + i, Math.round(p.y) + j + (yuk ? 2 : -1), KOYU_TAHTA);
   s.yol().forEach(([a, b], i) => { const u = i % 2 ? 0 : 1; for (let j = 0; j <= u; j++) for (let k = 0; k <= u; k++) nokta(Math.floor(a) + k, Math.floor(b) + j, HUCRE[HARF], Math.max(0.35, 1 - i * 0.02)); });
 }
-const CIZER = { kedi: kediCiz, slime: slimeCiz, top: topCiz, bomba: bombaCiz, adam: adamCiz, canavar: canavarCiz };
+const CIZER = { kedi: kediCiz, sapka: sapkaCiz, slime: slimeCiz, top: topCiz, bomba: bombaCiz, adam: adamCiz, canavar: canavarCiz };
 const ALEV = ["#ffffff", "#ffe08a", "#ff7a1a", "#e8352e"].map(rgb);
 const gokYeri = () => ({ x: Math.round(W / 2), y: 13, r: 7 });
 const YILDIZ = Array.from({ length: 46 }, () => [Math.random(), Math.random() * 0.8, Math.random() * 6]);
@@ -441,7 +469,7 @@ function gunuDegistir() {
   gece = dunya.gece = !gece;
   boyaDegistir(gece ? GECE : GUNDUZ);
   document.body.classList.toggle("gece", gece);
-  if (gece) kesfet("gece");
+  if (gece) { kesfet("gece"); dunya.duyur("gece", gokYeri().x, gokYeri().y); }
   if (azHareket.matches) gecis = null;
 }
 function simsekCiz(s) {
@@ -509,6 +537,18 @@ function gozCiz() {
     nokta(Math.floor(mx + i), Math.floor(my + j), k > 0.72 ? LACIVERT : d < 1.6 ? LACIVERT : d < 3.6 ? BOYA.G : BEYAZ);
   }
 }
+// Şok dalgası: halkanın geçtiği yerde görüntü dışa doğru bükülür.
+function dalgaCiz(w) {
+  const p = resim.data, r = w.r, kalin = 9, guc = 6 * (1 - r / w.son), kop = p.slice();
+  for (let y = Math.max(0, Math.floor(w.y - r)); y <= Math.min(H - 1, w.y + r); y++) for (let x = Math.max(0, Math.floor(w.x - r)); x <= Math.min(W - 1, w.x + r); x++) {
+    const dx = x + 0.5 - w.x, dy = y + 0.5 - w.y, d = Math.hypot(dx, dy);
+    if (d > r || d < r - kalin || d < 1) continue;
+    const k = Math.sin(((r - d) / kalin) * Math.PI) * guc, sx = Math.round(x - (dx / d) * k), sy = Math.round(y - (dy / d) * k);
+    if (sx < 0 || sy < 0 || sx >= W || sy >= H) continue;
+    const n = (y * W + x) * 4, m = (sy * W + sx) * 4, isik = r - d < 1.2 ? 45 * (1 - r / w.son) : 0;
+    p[n] = kop[m] + isik; p[n + 1] = kop[m + 1] + isik; p[n + 2] = kop[m + 2] + isik;
+  }
+}
 const isikRengi = {};
 function ciz() {
   const p = resim.data, g = dunya.izgara;
@@ -533,6 +573,7 @@ function ciz() {
   dunya.simsekler.forEach(simsekCiz);
   for (const u of harfler.ucanlar) nokta(Math.floor(u.x), Math.floor(u.y), HUCRE[HARF]);
   for (const l of harfler.liste) { if (l.isin) isinCiz(l.isin); if (l.eylem === "delik") delikCiz(l); }
+  dunya.dalgalar.forEach(dalgaCiz);
   gozCiz();
   balonlar.forEach(balonCiz);
   for (const i of dunya.isiklar) nokta(Math.floor(i.x), Math.floor(i.y), (isikRengi[i.renk] ??= rgb(i.renk)));
