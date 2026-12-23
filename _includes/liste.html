@@ -31,10 +31,19 @@ include.klasor altındaki oyunları bulur:
     {%- if uzantisiz == kapakAdi -%}
       {%- case k.extname -%}{%- when ".png", ".jpg", ".jpeg", ".webp", ".gif" -%}{%- assign kapak = k.path -%}{%- endcase -%}
     {%- endif -%}
-  {%- endfor %}
-      <li><a class="oge" href="/oyna.html?ac={{ f.path | url_encode }}" data-yol="{{ f.path | uri_escape | escape }}">
-        <span class="kapak">{% if kapak != "" %}<img src="{{ kapak | uri_escape | escape }}" alt="" loading="lazy">{% endif %}</span>
+  {%- endfor -%}
+  {%- assign ikon = "" -%}
+  {%- assign ikonAdi = "/assets/ikonlar/" | append: ad -%}
+  {%- for k in site.static_files -%}
+    {%- assign uzantisiz = k.path | remove: k.extname -%}
+    {%- if uzantisiz == ikonAdi -%}{%- assign ikon = k.path -%}{%- endif -%}
+  {%- endfor -%}
+  {%- if ikon == "" -%}{%- assign ikon = kapak -%}{%- endif -%}
+  {%- assign surum = "" -%}
+  {%- for n in site.data.notlar -%}{%- if n.uygulama == ad -%}{%- assign surum = n.surum -%}{%- break -%}{%- endif -%}{%- endfor %}
+      <li><a class="oge" href="/oyna.html?ac={{ f.path | url_encode }}" data-yol="{{ f.path | uri_escape | escape }}" data-kapak="{{ kapak | uri_escape | escape }}">
+        <span class="ikon">{% if ikon != "" %}<img src="{{ ikon | uri_escape | escape }}" alt="" loading="lazy">{% endif %}</span>
         <span class="ad">{{ ad | replace: "-", " " | replace: "_", " " | escape }}</span>
-        <span class="aciklama"></span>
+        {% if surum != "" %}<span class="surum">v{{ surum | escape }}</span>{% endif %}
       </a></li>
 {%- endfor -%}

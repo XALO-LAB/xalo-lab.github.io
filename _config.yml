@@ -7,3 +7,5 @@ include:
   - _next
   - _app
   - _expo
+# Sohbetin tutulduğu Firebase Realtime Database adresi. Boşken sohbet sayfada görünmez. Kurulum: README.md
+sohbet_adresi: ""

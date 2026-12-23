@@ -1,0 +1,57 @@
+# Güncelleme notları. En yeni en üstte. Uygulamanın sitede görünen sürümü, buradaki ilk kaydından gelir.
+# uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
+- uygulama: site
+  ad: XALO LAB
+  surum: "2.0"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Açılışta adam yeşil koltuğunda sigarasını içiyor, kediler yanında uyuyor.
+    - Slime atıldığı kişiyi yutuyor, çiğniyor, tükürüyor.
+    - Kediler durmadan geziyor, birbirleriyle ve adamla daha çok ilgileniyor.
+    - Uygulamalar telefon ekranına taşındı, sürümleri yanlarında.
+- uygulama: site
+  ad: XALO LAB
+  surum: "1.5"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Uzun gündüzde herkes eriyor, uzun gecede kar fırtınası çıkıyor.
+    - Rüzgar, buz, kartopu ve kardan adam eklendi.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "16"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Oyun sitede yayınlandı.
+    - Arkadaşlarla çevrimiçi oda açılabiliyor.
+- uygulama: site
+  ad: XALO LAB
+  surum: "1.4"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Gri kedi geldi. Adam artık topla yakalanabiliyor.
+    - Patlamalara ve kırılan harflere herkes tepki veriyor.
+- uygulama: site
+  ad: XALO LAB
+  surum: "1.3"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Sapan ve turuncu kedi eklendi.
+    - Top her yakalamada başarılı olmuyor.
+- uygulama: site
+  ad: XALO LAB
+  surum: "1.2"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Slime fiziği baştan yazıldı, harflerin arasından sıkışıp geçiyor.
+- uygulama: site
+  ad: XALO LAB
+  surum: "1.1"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Açılış oynanabilir oldu. Top, slime, kum, su ve bomba eklendi.
+- uygulama: site
+  ad: XALO LAB
+  surum: "1.0"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Site açıldı.
