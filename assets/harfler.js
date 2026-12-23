@@ -4,6 +4,7 @@ import { BOS, HARF, ENKAZ, SU, KUM, bitkiMi } from "./fizik.js";
 
 const rast = (a, b) => a + Math.random() * (b - a);
 const yumusak = (t) => t * t * (3 - 2 * t);
+const SIRLI = 7; // Sırrı olan harf sayısı; bölüm başlıkları yalnızca hoplar.
 const UC_VURUS = 3, UNUTMA = 260, ONARIM = 780;
 const EYLEM = ["pervane", "roket", "mancinik", "delik", "lazer", "ucus", "parti"];
 
@@ -43,13 +44,18 @@ export class Harfler {
   vur(l) {
     const d = this.d;
     if (l.eylem) return;
+    if (l.i >= SIRLI) {
+      l.hop = 10;
+      d.olay("nota", l.i % 7);
+      return this.silk(l, 1.9);
+    }
     l.vurus = d.zaman - l.son < UNUTMA ? l.vurus + 1 : 1;
     l.son = d.zaman;
     l.hop = 10;
     d.olay("nota", l.i);
     this.silk(l, 1.9);
     this.sira = l.i === this.sira.length ? [...this.sira, l.i] : l.i === 0 ? [0] : [];
-    if (this.sira.length === this.liste.length) {
+    if (this.sira.length === SIRLI) {
       this.sira = [];
       this.final = 420;
       this.altin = true;
@@ -61,10 +67,16 @@ export class Harfler {
   }
   // Klavyeden: aynı harften iki tane varsa sıradakini seçer.
   tus(h) {
-    const uygun = this.liste.filter((l) => l.h === h);
+    const uygun = this.liste.filter((l) => l.h === h && l.i < SIRLI);
     if (!uygun.length) return false;
     this.vur(uygun.find((l) => l.i === this.sira.length) || uygun.find((l) => l.vurus) || uygun[0]);
     return true;
+  }
+  carp(l) { if (!l.eylem && !l.hop) { l.hop = 10; this.d.olay("nota", l.i % 7); } }
+  boyutla() {
+    const y = new Uint8Array(this.d.W * this.d.H);
+    y.set(this.sahip.subarray(0, y.length));
+    this.sahip = y;
   }
   silk(l, guc) { // Harfin üstünde duranları hoplatır.
     const d = this.d, { W } = d;

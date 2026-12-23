@@ -1,7 +1,7 @@
 // Tezgahın fizik motoru. Olup biteni this.olaylar listesine yazar; çizim ve ses oradan okur.
 // DOM bilmez; birim: 1 hücre, 1 adım = 1/60 saniye.
 // Taneler (kum, su, enkaz) ızgarada durur, havadayken serbest parçacıktır.
-// Top ve bomba dönen katı daire, slime ise şekil eşlemeli yumuşak cisimdir.
+// Top ve bomba dönen katı daire, slime ise kıvamlı sıvıdır.
 
 export const BOS = 0, HARF = 1, ENKAZ = 2, SU = 3, KUM = 4; // KUM ve üstü: kum renkleri
 export const BITKI = 10, CICEK = 11, TOHUM = 15; // 11-14: çiçek renkleri
@@ -9,7 +9,7 @@ export const bitkiMi = (t) => t >= BITKI && t < TOHUM;
 export const CINSLER = ["kor", "damla", "filiz", "volt", "tas", "puhu"];
 const kumMu = (t) => t === ENKAZ || (t >= KUM && t < BITKI);
 export const KUM_RENGI = 3, KUM_TONU = 2;
-const YER = 0.16, HIZ_SINIRI = 7, PARCACIK_SINIRI = 7000;
+const YER = 0.16, HIZ_SINIRI = 8, ETKI = 7.5, ARALIK = 3.6, PARCACIK_SINIRI = 7000;
 const SINIR = { top: 12, slime: 6, bomba: 5, adam: 1, canavar: 6 };
 
 const sinirla = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -21,6 +21,8 @@ export class Dunya {
     this.H = H;
     this.harfler = harfler; // Sıfırlamada geri gelen katı hücreler.
     this.izgara = new Uint8Array(W * H);
+    this.sabit = new Uint8Array(W * H); // Oyun kartları: kırılmaz, ızgarada HARF gibi katıdır.
+    this.gorunum = null; // Ekranda görünen satırlar: {ust, alt}
     this.maske = new Uint8Array(W * H); // Cismin sırası + 1
     this.hareketAz = false;
     this.g = this.YER = YER; // Harfler yerçekimini geçici olarak değiştirebilir.
@@ -29,6 +31,7 @@ export class Dunya {
 
   sifirla() {
     this.izgara.set(this.harfler);
+    this.sabit.forEach((v, n) => { if (v) this.izgara[n] = HARF; });
     this.cisimler = [];
     this.parcaciklar = []; // {x, y, vx, vy, t}
     this.alevler = [];
@@ -41,6 +44,25 @@ export class Dunya {
     this.zaman = 0;
     this.oynadi = true;
     this.maske.fill(0);
+  }
+
+  // Sayfa uzayıp kısalınca zemin yer değiştirir.
+  boyutla(H) {
+    const al = (eski) => { const y = new Uint8Array(this.W * H); y.set(eski.subarray(0, y.length)); return y; };
+    for (const k of ["izgara", "harfler", "sabit", "maske"]) this[k] = al(this[k]);
+    this.H = H;
+    for (const c of this.cisimler) if (c.y > H - 8) this.tasi(c, 0, H - 40 - c.y);
+  }
+  levhalar(liste) { // [{x, y, w, b}]
+    const { W, H, izgara: g, sabit } = this;
+    sabit.forEach((v, n) => { if (v) { g[n] = BOS; sabit[n] = 0; } });
+    for (const l of liste) for (let y = Math.max(0, l.y); y < Math.min(H, l.y + l.b); y++) for (let x = Math.max(0, l.x); x < Math.min(W, l.x + l.w); x++) {
+      const n = y * W + x;
+      if (g[n] > HARF && !bitkiMi(g[n])) this.tane(x + 0.5, l.y - 1, g[n], rast(-1, 1), -1);
+      g[n] = HARF;
+      sabit[n] = 1;
+    }
+    this.oynadi = true;
   }
 
   // ---- Hücre yardımcıları ----
@@ -83,7 +105,7 @@ export class Dunya {
     } : tur === "adam" ? {
       tur, x, y, vx, vy, aci: 0, w: 0, r: 7.5, kap: 30, m: 2, yon: 1, yuru: 0, karar: 60, adimlar: 0,
       yerde: 0, vurus: 0, sapka: 0, sapkaHiz: 0, kirp: 120,
-      morluk: 0, iyiles: 0, bayilma: 0, sarsil: 0, soz: null,
+      kayip: 0, morluk: 0, iyiles: 0, bayilma: 0, sarsil: 0, soz: null,
     } : {
       tur, x, y, vx, vy, aci: rast(-0.4, 0.4), w: 0, r: tur === "top" ? 9 : 7.5,
       m: tur === "top" ? 1 : 1.6, fitil: 150, icinde: null, yakala: 0, atildi: 0, firlat: 0, acik: 0,
@@ -91,6 +113,7 @@ export class Dunya {
     if (ek.renk !== undefined) c.renk = ek.renk;
     if (tur === "slime") for (const p of c.n) { p.vx = vx; p.vy = vy; }
     // Harfin içinde doğmasın: yukarı doğru boş yer ara.
+    if (c.n) c.yuz = { x: c.x, y: c.y };
     for (let i = 0; i < this.H && this.daireDolu(c.x, c.y, c.r * 0.9); i++) this.tasi(c, 0, -1);
     this.cisimler.push(c);
     return c;
@@ -100,24 +123,9 @@ export class Dunya {
     this.cisimler = this.cisimler.filter((d) => d !== c);
     if (this.tutulan === c) this.tutulan = null;
   }
-  slimeYap(x, y, R = 12) {
-    const N = Math.round(R * 1.5), n = [];
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2;
-      const rx = Math.cos(a) * R, ry = Math.sin(a) * R * (Math.sin(a) > 0 ? 0.72 : 0.95);
-      n.push({ x: x + rx, y: y + ry, vx: 0, vy: 0, rx, ry });
-    }
-    const oy = n.reduce((t, p) => t + p.ry, 0) / N;
-    for (const p of n) p.ry -= oy;
-    const s = { tur: "slime", x, y, vx: 0, vy: 0, r: R, cekirdek: R / 2, m: (R * R) / 120, n,
-      su: 0, sert: 0, yas: 0, renk: Math.floor(Math.random() * 3),
-      ziplama: rast(90, 200), yerde: 0, kirp: rast(60, 240), bakis: 1 };
-    s.alan = this.alan(s);
-    return s;
-  }
   tasi(c, dx, dy) {
     c.x += dx; c.y += dy;
-    if (c.n) for (const p of c.n) { p.x += dx; p.y += dy; }
+    if (c.n) for (const p of c.n) { p.x += dx; p.y += dy; p.ox += dx; p.oy += dy; }
   }
   daireDolu(x, y, r) {
     for (let j = Math.floor(y - r); j <= y + r; j++)
@@ -136,7 +144,7 @@ export class Dunya {
   bul(x, y) {
     let en = null, enYakin = Infinity;
     for (const c of this.cisimler) {
-      const d = Math.min(...this.daireler(c).map((k) => Math.hypot(k.x - x, k.y - y) - k.r));
+      const d = c.n ? Math.min(...c.n.map((p) => Math.hypot(p.x - x, p.y - y))) - 4 : Math.min(...this.daireler(c).map((k) => Math.hypot(k.x - x, k.y - y) - k.r));
       if (d < 3 && d < enYakin) { en = c; enYakin = d; }
     }
     return en;
@@ -169,7 +177,7 @@ export class Dunya {
   dokun(c) {
     if (c.tur === "slime") {
       if (c.sert >= 1) return this.kabukKir(c);
-      if (c.r > 15) return this.bol(c);
+      if (c.n.length > 62) return this.bol(c);
       return this.zipla(c, 1.2);
     }
     if (c.tur === "adam") return this.yumruk(c);
@@ -254,27 +262,45 @@ export class Dunya {
   }
   kabukKir(s) {
     s.sert = 0;
-    for (const p of s.n) for (let i = 0; i < 4; i++) {
-      const u = rast(0.7, 1.1), x = s.x + (p.x - s.x) * u, y = s.y + (p.y - s.y) * u;
+    s.kalip = null;
+    s.yay.fill(0);
+    for (const p of s.n) for (let i = 0; i < 2; i++) {
+      const x = p.x + rast(-2, 2), y = p.y + rast(-2, 2);
       this.tane(x, y, Math.random() < 0.6 ? KUM + 4 : KUM + 2, (p.x - s.x) * 0.16 + rast(-0.5, 0.5), (p.y - s.y) * 0.14 - 1);
     }
     s.emme = 120; // Kırılan kabuğu hemen geri yutmasın.
     this.olay("kabuk");
     this.zipla(s, 1.2);
   }
-  bol(s) {
-    this.cisimler = this.cisimler.filter((c) => c !== s);
-    for (const y of [-1, 1]) this.ekle("slime", s.x + y * s.r * 0.6, s.y - 2, y * 1.6, -2, { r: s.r / Math.SQRT2, renk: s.renk });
+  bol(s) { // Ortadan ikiye ayrılır.
+    const l = [...s.n].sort((a, b) => a.x - b.x), k = l.length >> 1;
+    s.n = l.slice(0, k);
+    s.yay = new Float32Array(k * k);
+    this.olc(s);
+    s.yas = 0;
+    const y = this.slimeKur(l.slice(k), { renk: s.renk, su: 0 });
+    s.su = 0;
+    this.cisimler.push(y);
+    this.it(s, -2, -2.4);
+    this.it(y, 2, -2.4);
     this.olay("bol");
   }
-  birlestir(a, b) {
-    const R = Math.min(24, Math.hypot(a.r, b.r));
-    this.cisimler = this.cisimler.filter((c) => c !== a && c !== b);
-    if (this.tutulan === a || this.tutulan === b) this.tutulan = null;
-    const y = this.ekle("slime", (a.x + b.x) / 2, (a.y + b.y) / 2 - 3, (a.vx + b.vx) / 2, -1.5, { r: R, renk: a.r >= b.r ? a.renk : b.renk });
-    y.su = 0.35;
-    this.parilti(y.x, y.y, 30, "#ffffff", 2.5);
-    this.olay("birles");
+
+  dagit(s, b) { // Patlayan slime parçalara ayrılır; aynı soydan parçalar sonra yine birleşir.
+    const adet = Math.min(4, Math.floor(s.n.length / 7), 15 - this.cisimler.filter((c) => c.n).length);
+    if (adet < 2) return;
+    const l = [...s.n].sort((p, q) => p.x - q.x), boy = Math.ceil(l.length / adet), parcalar = [s];
+    s.n = l.slice(0, boy);
+    s.yay = new Float32Array(s.n.length ** 2);
+    this.olc(s);
+    s.yas = 0;
+    for (let i = 1; i < adet; i++) {
+      const y = this.slimeKur(l.slice(i * boy, (i + 1) * boy), { renk: s.renk, soy: s.soy, su: s.su });
+      parcalar.push(y);
+      this.cisimler.push(y);
+    }
+    parcalar.forEach((p, i) => this.it(p, (i - (adet - 1) / 2) * 2.2 + Math.sign(p.x - b.x) * 0.8, rast(-5, -3)));
+    this.olay("kop");
   }
 
   // ---- Canavarlar ----
@@ -451,9 +477,12 @@ export class Dunya {
     this.oynadi = false;
     if (this.sarsinti) this.sarsinti = this.sarsinti < 0.3 ? 0 : this.sarsinti * 0.86;
     const once = this.cisimler.slice();
+    if (!this.hareketAz) for (const c of once) if (!c.n && Math.hypot(c.vx, c.vy) > 4.2) // Hızlı cisim iz bırakır.
+      this.isiklar.push({ x: c.x + rast(-0.6, 0.6) * c.r, y: c.y + rast(-0.6, 0.6) * c.r, vx: 0, vy: 0, omur: 12, renk: "#ffffff" });
     for (const c of once) if (c.n) this.slimeAdim(c); else if (c.tur === "adam") this.adamAdim(c); else if (c.tur === "canavar") this.canavarAdim(c); else this.daireAdim(c);
     this.carpismalar();
     if (this.g < 0) this.tavan();
+    for (const c of this.cisimler) if (c.n) { this.merkezle(c); c.hucreler = null; }
     this.maskele();
     this.parcacikAdim();
     this.alevAdim();
@@ -560,6 +589,7 @@ export class Dunya {
         if (vn >= 0) continue;
         const kum = t.t !== HARF;
         if (vn < -1.5) this.olay("sek", -vn);
+        if (vn < -2.4 && !kum) this.olay("carp", { x: c.x - t.nx * (c.r + 1), y: c.y - t.ny * (c.r + 1) });
         if (c.firlat && vn < -1.6) c.acilacak = true;
         if (kum && vn < -1.6) this.krater(c.x - t.nx * c.r, c.y - t.ny * c.r, 5, -vn, t.nx, t.ny);
         const sekme = kum ? 0.05 : -vn < 0.5 ? 0 : c.tur === "top" ? 0.68 : 0.3;
@@ -624,6 +654,15 @@ export class Dunya {
         c.w *= 0.985;
       }
     }
+    if (this.gorunum && !tutuluyor && (c.y - 30 > this.gorunum.alt || c.y < this.gorunum.ust)) {
+      if (++c.kayip > 420) { // Ekranda değilse gökten geri iner.
+        c.kayip = c.vx = c.vy = 0;
+        c.x = rast(0.2, 0.8) * this.W;
+        c.y = this.gorunum.ust - 8;
+        for (let i = 0; i < 200 && this.daireler(c).some((d) => this.daireDolu(d.x, d.y, d.r)); i++) { c.x = rast(0.1, 0.9) * this.W; c.y -= 1; }
+        this.soyle(c, "GELDİM!", 100);
+      }
+    } else c.kayip = 0;
     const su = this.suOrani(c.x, c.y - 4, c.r + 3);
     if (su > 0) {
       c.vy -= su * this.g * 1.7;
@@ -696,13 +735,29 @@ export class Dunya {
     if (c.yakala === 0) this.parilti(c.x, c.y - c.r, 26, "#ffffff", 2.4);
   }
 
-  alan(s) {
-    let a = 0;
-    for (let i = 0, n = s.n; i < n.length; i++) {
-      const p = n[i], q = n[(i + 1) % n.length];
-      a += p.x * q.y - q.x * p.y;
+  // ---- Slime: birbirine yaylarla bağlı parçacıklardan oluşan kıvamlı sıvı ----
+  // Her parçacık harf aralığından tek başına geçebilir; yüzey gerilimi kütleyi arkasından çeker.
+  slimeYap(x, y, R = 12) {
+    const n = [];
+    for (let j = -R; j <= R; j += ARALIK * 0.866) {
+      const kay = Math.round(j / (ARALIK * 0.866)) & 1 ? ARALIK / 2 : 0;
+      for (let i = -R; i <= R; i += ARALIK) if (Math.hypot(i + kay, j) <= R - 1) n.push(this.zerre(x + i + kay, y + j));
     }
-    return a / 2;
+    return this.slimeKur(n);
+  }
+  zerre(x, y, vx = 0, vy = 0) { return { x, y, vx, vy, ox: x, oy: y }; }
+  slimeKur(n, ek = {}) {
+    const s = { tur: "slime", n, x: 0, y: 0, vx: 0, vy: 0, su: 0, sert: 0, yas: 0, renk: Math.floor(Math.random() * 3), soy: Math.random(),
+      ziplama: rast(90, 200), yerde: 0, kirp: rast(60, 240), bakis: 1, gerilme: 0, dar: 0, ...ek };
+    this.olc(s);
+    s.yay = new Float32Array(s.n.length ** 2);
+    s.yuz = { x: s.x, y: s.y };
+    return s;
+  }
+  olc(s) { // Parçacık sayısından boy ve kütle.
+    s.r = Math.sqrt(s.n.length * 11.2 / Math.PI) + 1;
+    s.m = (s.r * s.r) / 90;
+    this.merkezle(s);
   }
   merkezle(s) {
     let x = 0, y = 0, vx = 0, vy = 0;
@@ -711,138 +766,273 @@ export class Dunya {
     s.x = x / N; s.y = y / N; s.vx = vx / N; s.vy = vy / N;
   }
   zipla(s, guc = 1) {
-    const hedef = this.imlec ? Math.sign(this.imlec.x - s.x) : Math.random() < 0.5 ? -1 : 1;
+    const es = this.cisimler.filter((c) => c !== s && c.n && c.soy === s.soy).sort((a, b) => Math.abs(a.x - s.x) - Math.abs(b.x - s.x))[0]; // Kopan parça eşini arar.
+    const hedef = es ? Math.sign(es.x - s.x) : this.imlec ? Math.sign(this.imlec.x - s.x) : Math.random() < 0.5 ? -1 : 1;
     s.bakis = hedef || 1;
     for (const p of s.n) {
       p.vy -= (2.7 + (p.y > s.y ? -0.5 : 0.5)) * guc;
-      p.vx += s.bakis * rast(0.7, 1.3) * guc;
+      p.vx += s.bakis * rast(0.7, 1.2) * guc;
     }
     this.olay("zip");
-    s.ziplama = rast(110, 260);
+    s.ziplama = es ? rast(50, 100) : rast(110, 260);
     s.yerde = 0;
   }
 
   slimeAdim(s) {
-    const N = s.n.length;
     s.yas++;
     if (s.emme) s.emme--;
     if (s.sert > 0 && s.sert < 1) s.sert = Math.max(0, s.sert - 0.0006);
     if (s.su > 0 && Math.random() < 0.05) { // Islak slime damlar ve yavaşça kurur.
       s.su = Math.max(0, s.su - 0.018);
-      this.tane(s.x + rast(-0.5, 0.5) * s.r, s.y + s.r + 1, SU);
+      const p = s.n[Math.floor(Math.random() * s.n.length)];
+      this.tane(p.x, p.y + 4, SU);
     }
-    const { su, sert } = s;
-    s.cekirdek = s.r * (0.5 - su * 0.22 + sert * 0.2);
-    const yay = 0.075 * (1 - su * 0.82) + sert * 0.2, sonum = 0.07 * (1 - su * 0.4) + sert * 0.2;
-    const en = 1 + su * 0.5, boy = 1 - su * 0.42;
     s.kirp = s.kirp <= -7 ? rast(90, 300) : s.kirp - 1;
     if (s.yerde > 0) s.yerde--;
-    if (!this.hareketAz && s !== this.tutulan && --s.ziplama <= 0 && s.yerde && sert < 0.6) this.zipla(s, 1 - su * 0.5);
+    if (!this.hareketAz && s !== this.tutulan && --s.ziplama <= 0 && s.yerde && s.sert < 0.6) this.zipla(s, 1 - s.su * 0.5);
+    const tas = s.sert >= 1;
+    if (tas && !s.kalip) s.kalip = s.n.map((p) => [p.x - s.x, p.y - s.y]);
+    if (!tas) s.kalip = null;
 
-    // Şekil eşleme: en uygun dönüşü bul, noktaları hedefe çek.
-    let a = 0, b = 0;
     for (const p of s.n) {
-      const dx = p.x - s.x, dy = p.y - s.y;
-      a += dx * p.rx + dy * p.ry;
-      b += dy * p.rx - dx * p.ry;
-    }
-    // Slime hacıyatmaz gibi dik durmak ister.
-    const aci = Math.atan2(b, a) * 0.9, cs = Math.cos(aci), sn = Math.sin(aci);
-    const basinc = sinirla(s.alan / Math.max(this.alan(s), s.alan * 0.25) - 1, -0.5, 1.5);
-    for (const p of s.n) {
-      const hx = s.x + p.rx * en * cs - p.ry * boy * sn, hy = s.y + p.rx * en * sn + p.ry * boy * cs;
-      p.vx += (hx - p.x) * yay + ((p.x - s.x) / s.r) * basinc * 0.35;
-      p.vy += (hy - p.y) * yay + ((p.y - s.y) / s.r) * basinc * 0.35;
-      p.vx += (s.vx - p.vx) * sonum;
-      p.vy += (s.vy - p.vy) * sonum;
       p.vy += this.g;
       if (p.y >= 0 && this.hucre(Math.floor(p.x), Math.floor(p.y)) === SU) {
-        p.vy -= this.g * (sert >= 1 ? 0.5 : 2.2);
+        p.vy -= this.g * (tas ? 0.5 : 2.2);
         p.vx *= 0.95; p.vy *= 0.94;
         s.yerde = Math.max(s.yerde, 2);
       }
     }
-    if (s === this.tutulan && s.tutulanNokta) {
-      const g = s.tutulanNokta, k = s.n.indexOf(g);
-      for (let i = 0; i < N; i++) {
-        const p = s.n[i], uzak = Math.min((i - k + N) % N, (k - i + N) % N);
-        const agirlik = uzak <= 2 ? 0.8 - uzak * 0.2 : 0.16;
-        p.vx += (sinirla((this.imlec.x - g.x) * 0.28, -6, 6) - p.vx) * agirlik;
-        p.vy += (sinirla((this.imlec.y - g.y) * 0.28, -6, 6) - p.vy) * agirlik;
-      }
-    }
-
-    const hizli = s.n.reduce((e, p) => Math.max(e, Math.hypot(p.vx, p.vy)), 0);
-    const alt = Math.min(5, Math.max(1, Math.ceil(hizli / 2)));
-    for (let k = 0; k < alt; k++) {
-      for (const p of s.n) {
-        p.vx = sinirla(p.vx, -HIZ_SINIRI, HIZ_SINIRI);
-        p.vy = sinirla(p.vy, -HIZ_SINIRI, HIZ_SINIRI);
-        const x = p.x + p.vx / alt, y = p.y + p.vy / alt;
-        if (!this.kati(x, y)) { p.x = x; p.y = y; continue; }
-        if (p.vy > 0) s.yerde = 6;
-        if (sert >= 1 && !s.catla && Math.hypot(s.vx, s.vy) > 3) s.catla = true;
-        if (p.vy > 2.2) this.krater(x, y, 3, p.vy, 0, -1);
-        if (!this.kati(x, p.y)) { p.x = x; p.vy *= -0.25; p.vx *= 0.72; }
-        else if (!this.kati(p.x, y)) { p.y = y; p.vx *= -0.25; p.vy *= 0.8; }
-        else { p.vx *= -0.2; p.vy *= -0.2; }
-      }
-      this.merkezle(s);
-      // Çekirdek harflerin içinden geçemez.
-      for (let i = 0; i < 4; i++) {
-        const t = this.temas(s.x, s.y, s.cekirdek);
-        if (!t) break;
-        const vn = s.vx * t.nx + s.vy * t.ny;
-        for (const p of s.n) {
-          p.x += t.nx * t.derin; p.y += t.ny * t.derin;
-          if (vn < 0) { p.vx -= t.nx * vn * 1.3; p.vy -= t.ny * vn * 1.3; }
-        }
-        if (t.ny < -0.5) s.yerde = 6;
-        this.merkezle(s);
-      }
-      // Her nokta çekirdekten görünür kalmalı; yoksa slime harfe takılır.
-      for (const p of s.n) {
-        const dx = p.x - s.x, dy = p.y - s.y, uz = Math.hypot(dx, dy), ad = Math.ceil(uz * 1.5);
-        for (let i = 1; i <= ad; i++) if (this.kati(s.x + (dx * i) / ad, s.y + (dy * i) / ad)) {
-          p.x = s.x + (dx * (i - 1)) / ad; p.y = s.y + (dy * (i - 1)) / ad;
-          p.vx = p.vx * 0.5 + s.vx * 0.3; p.vy = p.vy * 0.5 + s.vy * 0.3;
-          break;
-        }
-        const enUzak = s.r * 2.4;
-        if (uz > enUzak) { p.x = s.x + (dx / uz) * enUzak; p.y = s.y + (dy / uz) * enUzak; }
-      }
-      this.merkezle(s);
-    }
+    if (s === this.tutulan && s.tutulanNokta) this.slimeCek(s);
+    let darda = 0;
+    for (const p of s.n) if (this.darMi(p.x, p.y) || this.darMi(p.x, p.y + 3)) darda++;
+    const hedef = Math.max(Math.min(1, darda / 3), s === this.tutulan ? 0.35 : 0);
+    s.dar += (hedef - s.dar) * (hedef > s.dar ? 0.3 : 0.03);
+    for (let k = 0; k < 2; k++) this.slimeCoz(s, 0.5, tas);
+    this.merkezle(s);
+    if (tas && Math.hypot(s.vx - (s.evx || 0), s.vy - (s.evy || 0)) > 2.4 && s.yas > 5) { this.kabukKir(s); }
+    s.evx = s.vx; s.evy = s.vy;
     if (Math.abs(s.vx) > 0.4) s.bakis = Math.sign(s.vx);
-    if (s.catla) { s.catla = false; this.kabukKir(s); }
+    if (s.yas % 12 === 0 && !tas) this.kopar(s);
+
+    // Yüz, kütlenin en yoğun yerinde durur; slime sıkışınca boşlukta kalmaz.
+    let en = s.n[0], enU = Infinity;
+    for (const p of s.n) { const u = Math.hypot(p.x - s.x, p.y - s.y); if (u < enU) { enU = u; en = p; } }
+    const hx = enU < 4 ? s.x : en.x, hy = enU < 4 ? s.y : en.y;
+    s.yuz.x += (hx - s.yuz.x) * 0.35; s.yuz.y += (hy - s.yuz.y) * 0.35;
+    s.hucreler = null;
+  }
+  darMi(x, y) { // İki yanı 8 hücreden yakın duvar mı?
+    if (this.kati(x, y)) return false;
+    let sol = false, sag = false;
+    for (let i = 1.5; i <= 7.5; i += 1.5) { sol ||= this.kati(x - i, y); sag ||= this.kati(x + i, y); }
+    return sol && sag;
+  }
+  slimeCek(s) { // Tutulan yer imlece gider, gerisi sünerek arkasından gelir.
+    const g = s.tutulanNokta, ix = this.imlec.x, iy = this.imlec.y;
+    const cx = sinirla((ix - g.x) * 0.3, -6, 6), cy = sinirla((iy - g.y) * 0.3, -6, 6);
+    for (const p of s.n) {
+      const u = Math.hypot(p.x - g.x, p.y - g.y);
+      const a = s.sert >= 1 ? 0.5 : u < 6 ? 0.75 : u < 14 ? 0.3 : 0.14;
+      const ux = u < 14 ? cx : cx + ((g.x - p.x) / u) * Math.min(3, u * 0.05), uy = u < 14 ? cy : cy + ((g.y - p.y) / u) * Math.min(3, u * 0.05);
+      p.vx += (ux - p.vx) * a;
+      p.vy += (uy - p.vy) * a;
+    }
+  }
+  // Clavet'in kıvamlı sıvı yöntemi: yoğunluk gevşetme + esnek, zamanla akan yaylar.
+  slimeCoz(s, dt, tas) {
+    const { n, yay, su, sert } = s, N = n.length;
+    // Dar yerde yumuşar ve akar, açıkta toparlanıp diri durur.
+    const yum = Math.max(s.dar, su), sik = 1 - yum;
+    const kivam = 0.09 * (1 - su * 0.75), yayK = (0.34 + 1.66 * sik) * (1 - su * 0.97) + sert * 0.3;
+    const basinc = 0.34 + 1.3 * sik, itki = 1.1 + 2.9 * sik, denge = 2.2 - 0.6 * sik, akma = 0.006 + 0.03 * yum;
+    if (!tas) for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+      const p = n[i], q = n[j], dx = q.x - p.x, dy = q.y - p.y;
+      if (dx > ETKI || dx < -ETKI || dy > ETKI || dy < -ETKI) continue;
+      const u = Math.hypot(dx, dy);
+      if (u >= ETKI || u < 1e-4) continue;
+      const g = (1 - u / ETKI) * kivam, ax = (q.vx - p.vx) * g, ay = (q.vy - p.vy) * g;
+      p.vx += ax; p.vy += ay; q.vx -= ax; q.vy -= ay;
+    }
+    for (const p of n) {
+      const h = Math.hypot(p.vx, p.vy);
+      if (h > HIZ_SINIRI) { p.vx *= HIZ_SINIRI / h; p.vy *= HIZ_SINIRI / h; }
+      p.ox = p.x; p.oy = p.y;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+    }
+    if (tas) this.kalipla(s);
+    else {
+      for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) {
+        const p = n[i], q = n[j], dx = q.x - p.x, dy = q.y - p.y, k = i * N + j;
+        const u = Math.hypot(dx, dy);
+        if (u > ETKI * 1.5) { yay[k] = 0; continue; }
+        if (u < 1e-4) { q.x += 0.05; continue; }
+        if (!yay[k]) { if (u < ETKI * 0.8) yay[k] = u; continue; }
+        // Plastiklik: uzun süre ezilen yay yeni boyuna alışır.
+        const fark = u - yay[k], esik = 0.12 * yay[k];
+        if (fark > esik) yay[k] += akma * (fark - esik); else if (fark < -esik) yay[k] += akma * (fark + esik);
+        const d = (fark / u) * yayK * dt * dt * (1 - Math.min(0.9, yay[k] / (ETKI * 1.6))) * 0.5;
+        p.x += dx * d; p.y += dy * d; q.x -= dx * d; q.y -= dy * d;
+      }
+      const cek = 0.0016 * (1 - su * 0.7);
+      for (let i = 0; i < N; i++) {
+        const p = n[i];
+        let yog = 0, yakin = 0;
+        const kom = [];
+        for (let j = 0; j < N; j++) {
+          if (i === j) continue;
+          const dx = n[j].x - p.x, dy = n[j].y - p.y;
+          if (dx > ETKI || dx < -ETKI || dy > ETKI || dy < -ETKI) continue;
+          const u = Math.hypot(dx, dy);
+          if (u >= ETKI || u < 1e-4) continue;
+          const g = 1 - u / ETKI;
+          yog += g * g; yakin += g * g * g;
+          kom.push(n[j], g, dx / u, dy / u);
+        }
+        const b = basinc * (yog - denge), by = itki * yakin;
+        let gx = 0, gy = 0;
+        for (let c = 0; c < kom.length; c += 4) {
+          const g = kom[c + 1], d = dt * dt * (b * g + by * g * g) * 0.5, q = kom[c];
+          q.x += kom[c + 2] * d; q.y += kom[c + 3] * d;
+          gx -= kom[c + 2] * d; gy -= kom[c + 3] * d;
+        }
+        p.x += gx + (s.x - p.x) * cek; p.y += gy + (s.y - p.y) * cek;
+      }
+    }
+    for (const p of n) {
+      this.zerreGotur(s, p);
+      p.vx = (p.x - p.ox) / dt;
+      p.vy = (p.y - p.oy) / dt;
+      if (!p.degdi) continue;
+      // Yapışkan yüzey: kayarken yavaşlar, ıslaksa kayar.
+      if (p.degdi & 1) { p.vx *= 0.9 + su * 0.08; if (p.vy > 0) p.vy = 0; }
+      if (p.degdi & 2) { p.vy *= 0.93 + su * 0.05; }
+    }
+  }
+  // Parçacığı eski yerinden yenisine hücre hücre taşır; duvarı atlayamaz.
+  zerreGotur(s, p) {
+    let x = sinirla(p.ox, 0.3, this.W - 0.3), y = p.oy;
+    if (this.kati(x, y)) { // Harf üstüne geldiyse en yakın boşluğa çıkar.
+      const e = this.enYakinBos(x, y);
+      if (e) { p.ox = x = e[0]; p.oy = y = e[1]; p.x = x; p.y = y; }
+    }
+    p.degdi = 0;
+    const dx = p.x - x, dy = p.y - y, ad = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 0.8)), h = Math.hypot(dx, dy);
+    for (let i = 0; i < ad; i++) {
+      const nx = x + dx / ad, ny = y + dy / ad;
+      if (!this.kati(nx, y)) x = nx; else p.degdi |= 2;
+      if (!this.kati(x, ny)) y = ny; else { p.degdi |= 1; if (dy > 0) s.yerde = 6; }
+    }
+    if (p.degdi && h > 1.4 && Math.random() < 0.25) this.krater(x, y + 1, 2.5, h * 2, 0, -1);
+    p.x = sinirla(x, 0.3, this.W - 0.3); p.y = y;
+  }
+  enYakinBos(x, y) {
+    for (let r = 1; r < 26; r++) for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2 - Math.PI / 2, i = x + Math.cos(a) * r, j = y + Math.sin(a) * r;
+      if (i > 0 && i < this.W && !this.kati(i, j)) return [i, j];
+    }
+    return null;
+  }
+  kalipla(s) { // Taşlaşmış slime: şeklini koruyan katı cisim.
+    const { n, kalip } = s, N = n.length;
+    for (let t = 0; t < 3; t++) {
+      let x = 0, y = 0, a = 0, b = 0;
+      for (const p of n) { this.zerreGotur(s, p); x += p.x / N; y += p.y / N; }
+      n.forEach((p, i) => { const [rx, ry] = kalip[i], dx = p.x - x, dy = p.y - y; a += dx * rx + dy * ry; b += dy * rx - dx * ry; });
+      const u = Math.hypot(a, b) || 1, cs = a / u, sn = b / u;
+      n.forEach((p, i) => { const [rx, ry] = kalip[i]; p.x = x + rx * cs - ry * sn; p.y = y + rx * sn + ry * cs; });
+    }
+  }
+  // Kopan parça ayrı bir slime olur; aynı soydan olanlar değince yeniden birleşir.
+  kopar(s) {
+    const { n } = s, grup = new Int16Array(n.length).fill(-1), sayi = [];
+    for (let i = 0; i < n.length; i++) {
+      if (grup[i] >= 0) continue;
+      const no = sayi.length, yigin = [i];
+      sayi.push(0);
+      grup[i] = no;
+      while (yigin.length) {
+        const a = n[yigin.pop()];
+        sayi[no]++;
+        for (let j = 0; j < n.length; j++) if (grup[j] < 0 && Math.hypot(n[j].x - a.x, n[j].y - a.y) < ETKI * 1.15) { grup[j] = no; yigin.push(j); }
+      }
+    }
+    if (sayi.length < 2) { s.gerilme = 0; return; }
+    if (++s.gerilme < 3) return;
+    s.gerilme = 0;
+    const ana = sayi.indexOf(Math.max(...sayi)), parcalar = sayi.map((_, no) => n.filter((_, i) => grup[i] === no));
+    const adet = this.cisimler.filter((c) => c.n).length;
+    let yeni = 0;
+    s.n = parcalar[ana];
+    parcalar.forEach((l, no) => {
+      if (no === ana) return;
+      if (l.length < 6 || adet + yeni >= 14) { // Küçük damla: ana kütleye döner.
+        const h = s.n[Math.floor(Math.random() * s.n.length)];
+        for (const p of l) { p.x = p.ox = h.x + rast(-1, 1); p.y = p.oy = h.y - 1; p.vx = p.vy = 0; s.n.push(p); }
+        return;
+      }
+      yeni++;
+      this.cisimler.push(this.slimeKur(l, { renk: s.renk, soy: s.soy, su: s.su, sert: s.sert, emme: s.emme }));
+    });
+    if (s.tutulanNokta && !s.n.includes(s.tutulanNokta)) { // Elde kalan parça tutulmaya devam eder.
+      const g = s.tutulanNokta, d = this.cisimler.find((c) => c.n?.includes(g));
+      s.tutulanNokta = null;
+      if (this.tutulan === s) { this.tutulan = d || null; if (d) { d.tutulanNokta = g; d.tutX = d.tutY = 0; } }
+    }
+    s.yay = new Float32Array(s.n.length ** 2);
+    this.olc(s);
+    this.olay("kop");
+  }
+  slimeKat(a, b) { // b, a'ya karışır.
+    a.n.push(...b.n);
+    a.su = (a.su + b.su) / 2;
+    a.sert = Math.min(a.sert, b.sert);
+    a.yay = new Float32Array(a.n.length ** 2);
+    if (this.tutulan === b) { this.tutulan = a; a.tutulanNokta = b.tutulanNokta; }
+    this.cisimler = this.cisimler.filter((c) => c !== b);
+    a.hucreler = null;
+    this.olc(a);
+  }
+  slimeSlime(a, b) {
+    if (Math.abs(a.x - b.x) > 90 || Math.abs(a.y - b.y) > 90) return false;
+    let deger = 0;
+    const ma = b.m / (a.m + b.m), mb = 1 - ma;
+    for (const p of a.n) for (const q of b.n) {
+      const dx = q.x - p.x, dy = q.y - p.y;
+      if (dx > 5 || dx < -5 || dy > 5 || dy < -5) continue;
+      const u = Math.hypot(dx, dy) || 1e-3;
+      if (u >= 5) continue;
+      deger++;
+      const g = (5 - u) * 0.18, nx = dx / u, ny = dy / u;
+      p.vx -= nx * g * ma; p.vy -= ny * g * ma; q.vx += nx * g * mb; q.vy += ny * g * mb;
+    }
+    if (!deger || a.n.length + b.n.length > 170 || a.sert >= 1 || b.sert >= 1) return false;
+    const ayni = a.soy === b.soy && a.yas > 150 && b.yas > 150, islak = a.su > 0.35 && b.su > 0.35 && a.yas > 60 && b.yas > 60;
+    if (!ayni && !islak) return false;
+    const [buyuk, kucuk] = a.n.length >= b.n.length ? [a, b] : [b, a];
+    this.slimeKat(buyuk, kucuk);
+    if (!ayni) { buyuk.su *= 0.6; this.parilti(buyuk.x, buyuk.y, 24, "#ffffff", 2.5); this.olay("birles"); }
+    return true;
   }
 
   it(c, vx, vy) {
-    if (c.n) { for (const p of c.n) { p.vx += vx; p.vy += vy; } c.vx += vx; c.vy += vy; }
-    else { c.vx += vx; c.vy += vy; }
+    if (c.n) { for (const p of c.n) { p.vx += vx; p.vy += vy; } }
+    c.vx += vx; c.vy += vy;
   }
 
   carpismalar() {
     const l = this.cisimler;
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       const a = l[i], b = l[j];
-      if (Math.hypot(a.x - b.x, a.y - b.y) > (a.kap || a.r * 2.4) + (b.kap || b.r * 2.4)) continue;
+      if (!a.n && !b.n && Math.hypot(a.x - b.x, a.y - b.y) > (a.kap || a.r * 2.4) + (b.kap || b.r * 2.4)) continue;
       const slime = a.n ? a : b.n ? b : null, diger = slime === a ? b : a;
       const av = slime || (a.tur === "canavar" ? a : b.tur === "canavar" ? b : null);
       if (av && this.yakaladiMi(av === a ? b : a, av)) return;
       if (a.hayalet || b.hayalet) continue;
-      if (a.n && b.n && a.su > 0.4 && b.su > 0.4 && a.yas > 60 && b.yas > 60 && Math.hypot(a.r, b.r) <= 24 &&
-        Math.hypot(a.x - b.x, a.y - b.y) < (a.r + b.r) * 2.25) return this.birlestir(a, b);
-      if (slime && slime.su > 0.5 && !diger.n) { // Su birikintisine dönen slime'ın içinden geçilir, yavaşlatır.
-        if (Math.hypot(diger.x - slime.x, diger.y - slime.y) < slime.r * 1.4) this.it(diger, -diger.vx * 0.05, -diger.vy * 0.05);
-        continue;
-      }
-      if (slime) this.yumusakCarp(slime, diger);
-      if (slime && diger.n) this.yumusakCarp(diger, slime);
-      // Katı daireler; slime'da yalnızca çekirdek.
+      if (a.n && b.n) { if (this.slimeSlime(a, b)) return; continue; }
+      if (slime) { this.yumusakCarp(slime, diger); continue; }
       let g = 0, nx = 0, ny = 0, d = 1;
       for (const p of this.daireler(a)) for (const q of this.daireler(b)) {
-        const ra = a.n ? a.cekirdek + 2 : p.r, rb = b.n ? b.cekirdek + 2 : q.r;
+        const ra = p.r, rb = q.r;
         const u = Math.hypot(q.x - p.x, q.y - p.y) || 1e-3;
         if (ra + rb - u > g) { g = ra + rb - u; d = u; nx = q.x - p.x; ny = q.y - p.y; }
       }
@@ -853,14 +1043,14 @@ export class Dunya {
       this.guvenliTasi(b, (nx * g * a.m) / top, (ny * g * a.m) / top);
       const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
       if (vn >= 0) continue;
-      const jn = (-(1 + (slime ? 0.75 : vn < -0.5 ? 0.72 : 0)) * vn) / (1 / a.m + 1 / b.m);
+      const jn = (-(1 + (vn < -0.5 ? 0.72 : 0)) * vn) / (1 / a.m + 1 / b.m);
       this.it(a, (-nx * jn) / a.m, (-ny * jn) / a.m);
       this.it(b, (nx * jn) / b.m, (ny * jn) / b.m);
       for (const c of [a, b]) if (c.tur === "adam" && vn < -2) {
         c.sapkaHiz = Math.min(2.6, -vn * 0.5);
         if (vn < -3.2) this.incit(c);
       }
-      if (!slime && !a.kap && !b.kap) { // Sürtünme dönmeyi birbirine aktarır.
+      if (!a.kap && !b.kap) { // Sürtünme dönmeyi birbirine aktarır.
         const tx = -ny, ty = nx;
         const kayma = (b.vx - a.vx) * tx + (b.vy - a.vy) * ty - (a.w * a.r + b.w * b.r) * -1;
         const jt = sinirla((-kayma / 3) / (1 / a.m + 1 / b.m), -0.3 * jn, 0.3 * jn);
@@ -873,26 +1063,42 @@ export class Dunya {
   guvenliTasi(c, dx, dy) {
     if (c.n || !this.temas(c.x + dx, c.y + dy, c.r - 0.6)) this.tasi(c, dx, dy);
   }
-  // Slime'ın kenar noktaları karşı cismin dışına itilir, tepkisi ona geri verilir.
+  // Parçacıklar cismin dışına itilir, tepkisi cisme döner: top slime'a gömülür, sonra fırlar.
   yumusakCarp(s, c) {
-    let ix = 0, iy = 0;
-    for (const k of this.daireler(c)) for (const p of s.n) {
-      const r = c.n ? c.cekirdek + 3 : k.r + 0.8;
-      const dx = p.x - k.x, dy = p.y - k.y, d = Math.hypot(dx, dy) || 1e-3;
-      if (d >= r) continue;
-      const g = r - d, nx = dx / d, ny = dy / d;
-      if (!this.kati(p.x + nx * g, p.y + ny * g)) { p.x += nx * g; p.y += ny * g; }
-      const vn = (p.vx - c.vx) * nx + (p.vy - c.vy) * ny;
-      const it = (vn < 0 ? -vn * 0.6 : 0) + g * 0.12;
-      p.vx += nx * it; p.vy += ny * it;
-      ix -= nx * it; iy -= ny * it;
+    const mp = s.m / s.n.length, tas = s.sert >= 1, pay = tas ? 0.5 : 0.1 * (1 - s.su * 0.8);
+    let gx = 0, gy = 0, ivx = 0, ivy = 0;
+    for (const k of this.daireler(c)) {
+      const r = k.r + 2.4;
+      if (Math.abs(k.x - s.x) > 90) continue;
+      for (const p of s.n) {
+        const dx = p.x - k.x, dy = p.y - k.y;
+        if (dx > r || dx < -r || dy > r || dy < -r) continue;
+        const d = Math.hypot(dx, dy) || 1e-3;
+        if (d >= r) continue;
+        const nx = dx / d, ny = dy / d, g = r - d, tx = p.x + nx * g, ty = p.y + ny * g;
+        const sikisti = this.kati(tx, ty);
+        if (!sikisti) { p.x = tx; p.y = ty; p.ox = tx; p.oy = ty; }
+        const u = g * (sikisti ? 0.5 : pay);
+        if (Math.abs(nx * u) > Math.abs(gx)) gx = nx * u;
+        if (Math.abs(ny * u) > Math.abs(gy)) gy = ny * u;
+        const vn = (p.vx - c.vx) * nx + (p.vy - c.vy) * ny;
+        if (vn < 0) { p.vx -= nx * vn; p.vy -= ny * vn; ivx += nx * vn * mp * 1.6; ivy += ny * vn * mp * 1.6; }
+        const it = g * 0.05;
+        ivx -= nx * it * mp * (1 - s.su) * 8; ivy -= ny * it * mp * (1 - s.su) * 8;
+        // Yapışma: yüzeyde sürtünme.
+        const kx = (c.vx - p.vx) * 0.04, ky = (c.vy - p.vy) * 0.04;
+        p.vx += kx; p.vy += ky; ivx -= kx * mp; ivy -= ky * mp;
+      }
     }
-    const pay = s.m / s.n.length / c.m;
-    if (ix || iy) this.it(c, ix * pay, iy * pay);
+    if (gx || gy || ivx || ivy) {
+      this.guvenliTasi(c, -gx, -gy);
+      this.it(c, ivx / c.m, ivy / c.m);
+      c.yerde = Math.max(c.yerde || 0, 2);
+    }
   }
   yakaladiMi(top, s) {
     if (top.tur !== "top" || top.icinde || !top.atildi || s === this.tutulan || top === this.tutulan) return false;
-    if (Math.hypot(top.x - s.x, top.y - s.y) > top.r + s.r) return false;
+    if (s.n ? !s.n.some((p) => Math.hypot(top.x - p.x, top.y - p.y) < top.r + 3) : Math.hypot(top.x - s.x, top.y - s.y) > top.r + s.r) return false;
     if (Math.hypot(top.vx - s.vx, top.vy - s.vy) < 1.6) return false;
     top.icinde = { tur: s.tur, renk: s.renk, r: s.r, cins: s.cins };
     top.yakala = 170;
@@ -912,7 +1118,7 @@ export class Dunya {
     for (let j = Math.max(0, Math.floor(b.y - R)); j < Math.min(H, b.y + R); j++)
       for (let i = Math.max(0, Math.floor(b.x - R)); i < Math.min(W, b.x + R); i++) {
         const t = this.izgara[j * W + i];
-        if (!t) continue;
+        if (!t || this.sabit[j * W + i]) continue;
         const dx = i + 0.5 - b.x, dy = j + 0.5 - b.y, d = Math.hypot(dx, dy) || 1;
         if (d > R * (t === HARF ? 0.82 : 1) + rast(-1.5, 1.5)) continue;
         this.izgara[j * W + i] = BOS;
@@ -923,6 +1129,15 @@ export class Dunya {
     for (const c of this.cisimler.slice()) {
       const dx = c.x - b.x, dy = c.y - b.y, d = Math.hypot(dx, dy) || 1;
       if (d > R * 2) continue;
+      if (c.n && c.sert < 1) { // Patlama slime'ı parçalar.
+        for (const p of c.n) {
+          const px = p.x - b.x, py = p.y - b.y, u = Math.hypot(px, py) || 1, h = Math.max(0, 1 - u / (R * 1.7)) * 9;
+          p.vx += (px / u) * h; p.vy += (py / u) * h - h * 0.15;
+        }
+        c.yay.fill(0);
+        if (d < R * 1.3) this.dagit(c, b);
+        continue;
+      }
       const g = ((1 - d / (R * 2)) * 8) / c.m;
       this.it(c, (dx / d) * g, (dy / d) * g - 1);
       if (!c.n) c.w += rast(-0.4, 0.4);
@@ -975,18 +1190,30 @@ export class Dunya {
       }
       return;
     }
-    let ust = Infinity, alt = -Infinity;
-    for (const p of c.n) { ust = Math.min(ust, p.y); alt = Math.max(alt, p.y); }
-    for (let j = Math.max(0, Math.floor(ust)); j <= Math.min(H - 1, alt); j++) {
-      const kes = [];
-      for (let i = 0; i < c.n.length; i++) {
-        const p = c.n[i], q = c.n[(i + 1) % c.n.length], y = j + 0.5;
-        if (p.y <= y !== q.y <= y) kes.push(p.x + ((y - p.y) / (q.y - p.y)) * (q.x - p.x));
+    for (const n of this.yuzey(c)) is(n, n % W, Math.floor(n / W));
+  }
+  // Slime'ın kapladığı hücreler: parçacık alanlarının toplamı eşiği geçen yerler.
+  yuzey(c) {
+    if (c.hucreler) return c.hucreler;
+    const { W, H } = this, RO = 5.6;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const p of c.n) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    x0 = Math.max(0, Math.floor(x0 - 6)); y0 = Math.max(0, Math.floor(y0 - 6)); x1 = Math.min(W - 1, Math.ceil(x1 + 6)); y1 = Math.min(H - 1, Math.ceil(y1 + 6));
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, l = [];
+    if (w <= 0 || h <= 0) return (c.hucreler = l);
+    const alan = new Float32Array(w * h);
+    for (const p of c.n) {
+      const a0 = Math.max(x0, Math.floor(p.x - RO)), a1 = Math.min(x1, Math.floor(p.x + RO)), b0 = Math.max(y0, Math.floor(p.y - RO)), b1 = Math.min(y1, Math.floor(p.y + RO));
+      for (let y = b0; y <= b1; y++) for (let x = a0; x <= a1; x++) {
+        const u = 1 - ((x + 0.5 - p.x) ** 2 + (y + 0.5 - p.y) ** 2) / (RO * RO);
+        if (u > 0) alan[(y - y0) * w + x - x0] += u * u;
       }
-      kes.sort((a, b) => a - b);
-      for (let k = 0; k + 1 < kes.length; k += 2)
-        for (let i = Math.max(0, Math.round(kes[k])); i < Math.min(W, Math.round(kes[k + 1])); i++) is(j * W + i, i, j);
     }
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const n = (y + y0) * W + x + x0;
+      if (alan[y * w + x] > 0.42 && this.izgara[n] !== HARF) l.push(n);
+    }
+    return (c.hucreler = l);
   }
 
   parcacikAdim() {
