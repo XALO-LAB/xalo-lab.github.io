@@ -1,10 +1,11 @@
 // Açılıştaki tezgah: çizim, araçlar ve imleç. Fizik: fizik.js
-import { Dunya, HARF, ENKAZ, SU, KUM, BITKI, CICEK, TOHUM, KUM_RENGI } from "./fizik.js";
+import { Dunya, HARF, ENKAZ, SU, KUM, BITKI, CICEK, TOHUM, KAR, BUZ, CAM, KUM_RENGI } from "./fizik.js";
 import { Harfler } from "./harfler.js";
 import { CANAVAR, CANAVAR_RENGI, YAZI } from "./canavarlar.js";
 import { Sapan, BOY } from "./sapan.js";
 import { kediResmi, KEDI_RENGI, KW, KH, KTABAN } from "./kedi.js";
 import { savruluyor } from "./adam.js";
+import { sicak, soguk } from "./iklim.js";
 import { kesfet, cal } from "./kesif.js";
 
 const SEKIL = {
@@ -26,6 +27,9 @@ HUCRE[SU] = rgb("#2f8ff0");
 HUCRE[BITKI] = rgb("#2f9e4f");
 ["#ee3f73", "#ffffff", "#9b6bf2", "#ff7a1a"].forEach((r, i) => { HUCRE[CICEK + i] = rgb(r); });
 HUCRE[TOHUM] = rgb("#7a4a2a");
+HUCRE[KAR] = rgb("#f4f8ff");
+HUCRE[BUZ] = rgb("#8fd0f7");
+HUCRE[CAM] = rgb("#9be3cf");
 // Gündüz ve gece aynı dizileri paylaşır; geçişte içerikleri değişir.
 const GUNDUZ = [[ZEMIN, "#ffcf33"], [LACIVERT, "#1b1f5e"], [HUCRE[HARF], "#1b1f5e"], [HUCRE[ENKAZ], "#3a3f8f"]];
 const GECE = [[ZEMIN, "#262b78"], [LACIVERT, "#0b0d30"], [HUCRE[HARF], "#ffcf33"], [HUCRE[ENKAZ], "#d9a514"]];
@@ -77,6 +81,7 @@ function kur() {
   const g = new Uint8Array(W * H), liste = [], ust = yeri(document.querySelector(".acilis"));
   const boy = Math.max(3, Math.min(Math.round(birim * 1.4), Math.floor((ust.b * 0.62 - bosluk * (satirlar.length - 1)) / (7 * satirlar.length))));
   let y0 = Math.round((ust.b - boy * 7 * satirlar.length - bosluk * (satirlar.length - 1)) * 0.75);
+  if (H > 130) y0 = Math.max(y0, 33); // Güneş yazıya değmesin.
   for (const s of satirlar) { harfleriDiz(g, liste, s, Math.round((W - genislik(s, birim)) / 2), y0, birim, boy); y0 += boy * 7 + bosluk; }
   dunya = new Dunya(W, H, g);
   harfler = new Harfler(dunya, liste);
@@ -137,7 +142,7 @@ function sahne() {
 
 // ---- Sitenin sahibi ----
 const BOYA = { K: LACIVERT, H: rgb("#6b3f2a"), h: rgb("#8d5a3b"), R: rgb("#ee3f73"), S: rgb("#f7cba4"), s: rgb("#dd9f76"),
-  Y: rgb("#f2bd3a"), y: rgb("#d08f1e"), B: rgb("#b0761a"), W: BEYAZ, M: rgb("#8c2f2f"), G: rgb("#1e90ff"), J: rgb("#2c6bed"), j: rgb("#1c4bb0"), C: rgb("#5a3322"),
+  Y: rgb("#dfa224"), y: rgb("#b5780f"), B: rgb("#b5780f"), W: BEYAZ, M: rgb("#8c2f2f"), G: rgb("#1e90ff"), J: rgb("#2b2b34"), j: rgb("#16161c"), C: rgb("#5a3322"),
   N: rgb("#17171d"), n: rgb("#3a3a46"), D: rgb("#9a5a2c"), d: rgb("#7a431d"), T: rgb("#5b6178"), t: rgb("#474c61") };
 const SAPKA = [ // Siyah şapka, önünde kahverengi yuvarlak
   "......KKKKKKKKKK......",
@@ -204,7 +209,7 @@ function balonCiz(c) {
   const harfler = [...c.soz.metin].map((h) => YAZI[h].split(" "));
   const en = harfler.reduce((t, h) => t + h[0].length + 1, -1);
   let x = Math.max(3, Math.min(W - en - 4, Math.round(c.x - en / 2)));
-  const y = Math.max(4, Math.round(c.y - (c.tur === "kedi" ? 33 : 48)));
+  const y = Math.max(4, Math.round(c.y - (c.tur === "kedi" ? 33 : 48) * (1 - 0.55 * (c.erime || 0))));
   for (let j = -3; j < 8; j++) for (let i = -3; i < en + 3; i++) {
     const kose = (i === -3 || i === en + 2) && (j === -3 || j === 7);
     if (!kose) nokta(x + i, y + j, i === -3 || i === en + 2 || j === -3 || j === 7 ? LACIVERT : BEYAZ);
@@ -219,7 +224,9 @@ function balonCiz(c) {
 const CR = { K: LACIVERT };
 for (const k in CANAVAR_RENGI) CR[k] = rgb(CANAVAR_RENGI[k]);
 function canavarCiz(c) {
-  const { resim: res } = CANAVAR[c.cins], h = res.length, cs = Math.cos(c.aci), sn = Math.sin(c.aci);
+  const { resim: res } = CANAVAR[c.cins], h = res.length;
+  if (c.erime > 0.05) return eriCiz(c, 15, h, (x, y) => { const t = res[Math.floor(h - y)]?.[Math.floor(x * c.bakis + 7.5)]; return t && t !== "." ? CR[t] : null; });
+  const cs = Math.cos(c.aci), sn = Math.sin(c.aci);
   const kirp = c.kirp < 0, esne = c.hamle ? 1 + Math.sin(c.hamle * 0.4) * 0.12 : 1, u = 13;
   for (let j = Math.floor(c.y - u); j < c.y + u; j++) for (let i = Math.floor(c.x - u); i < c.x + u; i++) {
     const dx = i + 0.5 - c.x, dy = j + 0.5 - c.y;
@@ -266,10 +273,12 @@ function adamCiz(c) {
   if (c.sapkasiz) bas(SAC, kafaY - 2);
   else bas(SAPKA, kafaY - 6 - (c.bayilma ? 2 : Math.round(c.sapka)));
   if (saskin && c.uzuv) uzuvCiz(c, 2, 4); // Bacaklar gövdenin arkasında
+  if (c.atki) for (let y = 0; y < 3; y++) for (let x = 6; x < 16; x++) koy(x, kafaY + 12 + y, y === 2 || x === 6 || x === 15 ? LACIVERT : x % 4 === 1 ? BEYAZ : KIRMIZI);
 
   konus(c);
   const titre = c.sarsil ? (c.sarsil % 4 < 2 ? 1 : -1) : 0;
   const cs = Math.cos(c.aci), sn = Math.sin(c.aci), taban = c.y + c.r;
+  if (c.erime > 0.25 || (c.erime > 0.05 && Math.abs(c.aci) < 0.07)) return eriCiz(c, AW, 44, (x, y) => adamResmi[Math.floor(YERI - y) * AW + Math.floor(x + AW / 2)]);
   if (Math.abs(c.aci) < 0.07) {
     const x0 = Math.round(c.x) + titre - AW / 2, y0 = Math.round(taban) - YERI;
     for (let n = 0; n < adamResmi.length; n++) if (adamResmi[n]) nokta(x0 + (n % AW), y0 + Math.floor(n / AW), adamResmi[n]);
@@ -351,14 +360,14 @@ const benekler = Array.from({ length: 1024 }, Math.random);
 function slimeCiz(s) {
   const tas = s.sert >= 1, { su, sert } = s, dolu = new Set();
   const ton = (r, k) => karistir(karistir(r, SULU, su * 0.3), k, sert * 0.75);
-  const [ana, koyu, acik] = SLIME[s.renk].map((r, i) => ton(r, i === 1 ? KOYU_TAS : KUM_TASI));
+  const [ana, koyu, acik] = SLIME[s.renk].map((r, i) => (s.buzlu ? karistir(r, i === 1 ? HUCRE[BUZ] : BEYAZ, 0.55) : ton(r, i === 1 ? KOYU_TAS : KUM_TASI)));
   dunya.kapla(s, (n) => dolu.add(n));
   let ust = Infinity, alt = -Infinity;
   for (const p of s.n) { ust = Math.min(ust, p.y); alt = Math.max(alt, p.y); }
   for (const n of dolu) {
     const x = n % W, y = (n - x) / W;
     const kenar = !dolu.has(n - 1) || !dolu.has(n + 1) || !dolu.has(n - W) || !dolu.has(n + W);
-    const benek = sert && benekler[((y - Math.round(s.y)) * 37 + (x - Math.round(s.x)) + 4096) & 1023] < sert * 0.4;
+    const benek = sert && !s.buzlu && benekler[((y - Math.round(s.y)) * 37 + (x - Math.round(s.x)) + 4096) & 1023] < sert * 0.4;
     if (kenar) nokta(x, y, koyu);
     else if (benek) nokta(x, y, KOYU_TAS);
     else if (Math.hypot(x - s.yuz.x + s.r * 0.42, y - s.yuz.y + s.r * 0.4) < 1.7) nokta(x, y, BEYAZ);
@@ -403,6 +412,7 @@ function kediCiz(c) {
   kediTuval.fill(null);
   kediResmi(c, (x, y, h) => { if (x >= 0 && x < KW && y >= 0 && y < KH) kediTuval[y * KW + x] = h; }, c === dunya.tutulan || c.askida);
   konus(c);
+  if (c.erime > 0.05) return eriCiz(c, KW, 26, (x, y) => KR[kediTuval[Math.floor(KTABAN - y) * KW + Math.floor(x * c.bakis + KW / 2)]]);
   const duz = Math.abs(c.aci) < 0.07, cs = duz ? 1 : Math.cos(c.aci), sn = duz ? 0 : Math.sin(c.aci), mx = Math.round(c.x), my = duz ? Math.round(c.y + c.r) - c.r : c.y;
   for (let j = Math.floor(my - 24); j < my + 24; j++) for (let i = mx - 24; i < mx + 24; i++) {
     const dx = i + 0.5 - mx, dy = j + 0.5 - my;
@@ -446,20 +456,58 @@ function sapanOn(s) {
   for (let i = -3; i <= 3; i++) for (let j = 0; j < 3; j++) if (Math.abs(i) < 3 || j === 1) nokta(Math.round(p.x) + i, Math.round(p.y) + j + (yuk ? 2 : -1), KOYU_TAHTA);
   s.yol().forEach(([a, b], i) => { const u = i % 2 ? 0 : 1; for (let j = 0; j <= u; j++) for (let k = 0; k <= u; k++) nokta(Math.floor(a) + k, Math.floor(b) + j, HUCRE[HARF], Math.max(0.35, 1 - i * 0.02)); });
 }
-const CIZER = { kedi: kediCiz, sapka: sapkaCiz, slime: slimeCiz, top: topCiz, bomba: bombaCiz, adam: adamCiz, canavar: canavarCiz };
+// Eriyen canlı: alçalır, tabana doğru yayılır, kenarları dalgalanır. al(x, y): ortadan yatay, tabandan yukarı.
+function eriCiz(c, en, boy, al) {
+  const e = c.erime, taban = Math.round(c.y + c.r), k = 1 - 0.6 * e, z = dunya.zaman * 0.05;
+  for (let j = 0; j < boy * k; j++) {
+    const v = (j + 0.5) / (boy * k), yay = 1 + e * (0.35 + 1.5 * (1 - v) ** 3), kay = Math.sin(v * 8 + z) * e * 2.2 * v, u = Math.ceil((en / 2) * yay + 3);
+    for (let i = -u; i <= u; i++) {
+      const x = (i + 0.5 - kay) / yay;
+      if (Math.abs(x) >= en / 2) continue;
+      const ak = Math.sin(x * 1.7) * 0.5 + Math.sin(x * 0.9 + 2) * 0.5, r = al(x, Math.min(boy - 0.01, Math.max(0, (v + ak * e * 0.06 * v) * boy))); // Sütun sütun akar.
+      if (r) nokta(Math.round(c.x) + i, taban - 1 - j, r);
+    }
+  }
+}
+function buzCiz(c) { // Buz kalıbı
+  const [u, ust] = c.tur === "adam" ? [14, c.sapkasiz ? 35 : 39] : c.tur === "kedi" ? [18, 21] : [11, 17], x0 = Math.round(c.x), y0 = Math.round(c.y + c.r) - 1;
+  for (let j = 0; j <= ust; j++) for (let i = -u; i <= u; i++) {
+    const kose = Math.min(u - Math.abs(i), j, ust - j) === 0;
+    if (Math.min(j, ust - j) + u - Math.abs(i) < 2) continue;
+    if (kose) nokta(x0 + i, y0 - j, BEYAZ, 0.95);
+    else nokta(x0 + i, y0 - j, (i + j + 90) % 17 < 3 ? BEYAZ : HUCRE[BUZ], (i + j + 90) % 17 < 3 ? 0.6 : 0.42);
+  }
+}
+function atkiCiz(l) {
+  for (const [kalin, renkli] of [[1, 0], [0, 1]]) l.forEach((p, i) => { for (let j = -kalin; j <= 1 + kalin; j++) for (let k = -kalin; k <= 1 + kalin; k++) nokta(Math.floor(p.x) + k, Math.floor(p.y) + j, !renkli ? LACIVERT : i % 3 === 2 ? BEYAZ : KIRMIZI); });
+}
+const karYuzeyi = (r) => (dx, dy, d) => (d > r - 1.1 ? KAR_GOLGE : dx + dy > r * 0.7 ? KAR_GOLGE : HUCRE[KAR]);
+const KAR_GOLGE = rgb("#b4c6ea"), HAVUC = rgb("#ff7a1a");
+function kardanCiz(c) {
+  const [g, b] = dunya.daireler(c), bak = dunya.imlec ? Math.sign(dunya.imlec.x - c.x) || 1 : 1;
+  for (const yon of [-1, 1]) cizgi(g.x + yon * 7, g.y - 3, g.x + yon * 15, g.y - 9, KOYU_TAHTA);
+  daireCiz(c, karYuzeyi(c.r));
+  daireCiz({ ...b, vx: 0, vy: 0 }, karYuzeyi(b.r));
+  const x = Math.round(b.x), y = Math.round(b.y);
+  for (const i of [-2, 2]) nokta(x + i + bak, y - 2, LACIVERT);
+  for (let i = 0; i < 4; i++) nokta(x + bak * (1 + i), y, HAVUC);
+  for (const j of [-3, 1]) nokta(Math.round(g.x) + bak, Math.round(g.y) + j, LACIVERT);
+}
+const CIZER = { kartopu: (c) => daireCiz(c, karYuzeyi(c.r)), kardan: kardanCiz, kedi: kediCiz, sapka: sapkaCiz, slime: slimeCiz, top: topCiz, bomba: bombaCiz, adam: adamCiz, canavar: canavarCiz };
 const ALEV = ["#ffffff", "#ffe08a", "#ff7a1a", "#e8352e"].map(rgb);
-const gokYeri = () => ({ x: Math.round(W / 2), y: 13, r: 7 });
+const gokYeri = () => ({ x: Math.round(W / 2), y: 12, r: 7 + Math.round(sicak(dunya) * 3) });
 const YILDIZ = Array.from({ length: 46 }, () => [Math.random(), Math.random() * 0.8, Math.random() * 6]);
 function gokCiz() {
   const g = gokYeri(), t = azHareket.matches ? 0 : dunya.zaman * 0.01;
   const arka = (x, y, r) => { if (x >= 0 && x < W && y >= 0 && y < H && !dunya.izgara[y * W + x]) nokta(x, y, r); };
   if (gece) for (const [x, y, f] of YILDIZ) if (Math.sin(t * 3 + f) > -0.7) arka(Math.floor(x * W), Math.floor(y * H), Math.sin(t * 3 + f) > 0.6 ? BEYAZ : SU_YUZU);
-  for (let j = -11; j <= 11; j++) for (let i = -11; i <= 11; i++) {
+  const gunes = karistir(HUCRE[KUM + 4], KIZGIN_GUNES, sicak(dunya));
+  for (let j = -14; j <= 14; j++) for (let i = -14; i <= 14; i++) {
     const d = Math.hypot(i, j);
     if (gece) {
       if (d < g.r && Math.hypot(i + 3.2, j + 1.6) > g.r - 0.8) arka(g.x + i, g.y + j, BEYAZ);
-    } else if (d < g.r) arka(g.x + i, g.y + j, Math.hypot(i + 2, j + 2) < 2.2 ? BEYAZ : HUCRE[KUM + 4]);
-    else if (d > 8.4 && d < 11 && Math.abs(Math.sin((Math.atan2(j, i) + t) * 4)) > 0.86) arka(g.x + i, g.y + j, HUCRE[KUM + 4]);
+    } else if (d < g.r) arka(g.x + i, g.y + j, Math.hypot(i + 2, j + 2) < 2.2 ? BEYAZ : gunes);
+    else if (d > g.r + 1.4 && d < g.r + 4 && Math.abs(Math.sin((Math.atan2(j, i) + t) * 4)) > 0.86) arka(g.x + i, g.y + j, gunes);
   }
 }
 // Güneşe tıklanınca yeni renkler gökten daire olarak yayılır.
@@ -549,20 +597,71 @@ function dalgaCiz(w) {
     p[n] = kop[m] + isik; p[n + 1] = kop[m + 1] + isik; p[n + 2] = kop[m + 2] + isik;
   }
 }
+// ---- Hava ----
+const SICAK_ZEMIN = rgb("#ff9f2e"), FIRTINA_ZEMIN = rgb("#4a5596"), YAGMUR_ZEMIN = rgb("#d9b23a"), KIZGIN_GUNES = rgb("#ee3a1c"), BULUT = rgb("#8f97b8"), KOYU_BULUT = rgb("#6d7599");
+let zemin = ZEMIN, bulut = 0;
+function havaHesapla() {
+  const s = sicak(dunya), k = soguk(dunya);
+  bulut += ((dunya.yagmur ? 1 : 0) - bulut) * 0.02;
+  if (bulut < 0.01) bulut = 0;
+  zemin = karistir(ZEMIN, gece ? FIRTINA_ZEMIN : SICAK_ZEMIN, gece ? k * 0.75 : s * 0.8);
+  if (!gece && bulut) zemin = karistir(zemin, YAGMUR_ZEMIN, bulut * 0.9);
+}
+function bulutCiz() {
+  if (!bulut) return;
+  const n = Math.ceil(W / 34);
+  for (let b = 0; b <= n; b++) {
+    const mx = (b * 34 + dunya.zaman * 0.12 * dunya.ruzgarYonu + W * 9) % (W + 34) - 17, my = -14 + bulut * (18 + (b % 3) * 4);
+    for (const [ox, oy, r] of [[-11, 2, 8], [0, 0, 11], [11, 3, 8]]) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (i * i + j * j <= r * r) nokta(Math.floor(mx + ox + i), Math.floor(my + oy + j), j > r * 0.35 ? KOYU_BULUT : BULUT);
+  }
+}
+function havaCiz() {
+  const p = resim.data, g = dunya.izgara, s = sicak(dunya), k = soguk(dunya);
+  if (s > 0.3) for (let n = 0; n < g.length - W; n++) if (g[n] === HARF && g[n + W] !== HARF) { // Harfler damlar.
+    const x = n % W, y = (n - x) / W, b = Math.max(0, benekler[(x * 7) & 1023] - 0.45) * 22 * (s - 0.3) * (0.8 + 0.2 * Math.sin(dunya.zaman * 0.03 + x));
+    for (let j = 1; j <= b; j++) if (!g[n + W * j]) nokta(x, y + j, HUCRE[HARF]);
+  }
+  for (const u of dunya.sarkitlar) for (let j = 0; j < u.boy; j++) {
+    const en = j < u.boy * 0.35 ? 1 : 0;
+    for (let i = -en; i <= en; i++) nokta(u.x + i, Math.floor(u.y) + j, i < 0 || j > u.boy - 2 ? BEYAZ : HUCRE[BUZ]);
+  }
+  bulutCiz();
+  if (s > 0.15) for (let y = Math.floor(H * 0.35); y < H; y++) { // Sıcakta hava titrer.
+    const u = Math.round(Math.sin(y * 0.42 - dunya.zaman * 0.09) * s * 1.3), n = y * W * 4;
+    if (u > 0) p.copyWithin(n + u * 4, n, n + (W - u) * 4); else if (u < 0) p.copyWithin(n, n - u * 4, n + W * 4);
+  }
+  if (k > 0.1) for (let y = 0; y < H; y++) for (let i = 0; i < 12; i++) { // Kenarlar buz tutar.
+    if (i > k * (1 + 6 * benekler[(y * 13) & 1023])) break;
+    nokta(i, y, BEYAZ, 0.75 - i * 0.05); nokta(W - 1 - i, y, BEYAZ, 0.75 - i * 0.05);
+  }
+}
 const isikRengi = {};
 function ciz() {
   const p = resim.data, g = dunya.izgara;
   const sus = harfler.altin || harfler.aktif;
   if (sus) susle();
+  havaHesapla();
   for (let n = 0; n < g.length; n++) {
-    const t = g[n], c = t === HARF && sus ? harfRengi(n) : t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : ZEMIN;
+    const t = g[n], c = t === HARF && sus ? harfRengi(n) : t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : zemin;
     p[n * 4] = c[0]; p[n * 4 + 1] = c[1]; p[n * 4 + 2] = c[2]; p[n * 4 + 3] = 255;
   }
   gokCiz();
   balonlar = [];
-  for (const t of dunya.parcaciklar) nokta(Math.floor(t.x), Math.floor(t.y), HUCRE[t.t]);
+  for (const t of dunya.parcaciklar) {
+    const x = Math.floor(t.x), y = Math.floor(t.y);
+    nokta(x, y, HUCRE[t.t]);
+    if (t.hava && t.t === KAR && Math.abs(t.vx) > 1) nokta(x - Math.sign(t.vx), y, HUCRE[KAR], 0.5); // Tipide iz bırakır.
+    if (t.hava && t.t === SU) for (let i = 1; i < 5; i++) nokta(Math.floor(t.x - t.vx * i * 0.2), y - i, HUCRE[SU], 0.7);
+  }
   if (dunya.sapan) sapanArka(dunya.sapan);
-  for (const c of dunya.cisimler) CIZER[c.tur](c);
+  for (const c of dunya.cisimler) {
+    if (c.atki && !c.askida && c.erime < 0.3) atkiCiz(c.atki);
+    const titre = c.donuk > 0.45 && !c.buz && !c.n ? (dunya.zaman % 6 < 3 ? 0.6 : -0.6) : 0; // Soğuktan titrer.
+    c.x += titre;
+    CIZER[c.tur](c);
+    c.x -= titre;
+    if (c.buz && !c.askida) buzCiz(c);
+  }
   if (dunya.sapan) sapanOn(dunya.sapan);
   for (const c of dunya.cisimler) if (c.av) isinlaCiz(c);
   for (const a of dunya.alevler) {
@@ -574,6 +673,7 @@ function ciz() {
   for (const u of harfler.ucanlar) nokta(Math.floor(u.x), Math.floor(u.y), HUCRE[HARF]);
   for (const l of harfler.liste) { if (l.isin) isinCiz(l.isin); if (l.eylem === "delik") delikCiz(l); }
   dunya.dalgalar.forEach(dalgaCiz);
+  havaCiz();
   gozCiz();
   balonlar.forEach(balonCiz);
   for (const i of dunya.isiklar) nokta(Math.floor(i.x), Math.floor(i.y), (isikRengi[i.renk] ??= rgb(i.renk)));
@@ -663,6 +763,7 @@ tuval.addEventListener("pointerdown", (e) => {
   }
   const g = gokYeri();
   if (!c && Math.hypot(k.x - g.x, k.y - g.y) < 13) { gunuDegistir(); return uyandir(); }
+  if (!c && dunya.hucre(Math.floor(k.x), Math.floor(k.y)) === KAR) c = dunya.kartopuAl(k.x, k.y); // Yerden kar alınır.
   const harf = !c && harfler.bul(k.x, k.y);
   if (harf) { harfler.vur(harf); return uyandir(); }
   basis = { id: e.pointerId, t: e.timeStamp, ...k, yeni: !c, iz: [] };
