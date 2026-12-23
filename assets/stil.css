@@ -9,12 +9,17 @@ a{color:inherit}
 button{font:inherit;font-weight:600;color:inherit;background:none;border:2px solid currentColor;padding:.5rem 1rem;min-height:44px;cursor:pointer}
 button:hover{background:var(--lacivert);border-color:var(--lacivert);color:var(--sari)}
 
-.tezgah{background:var(--sari)}
-.tezgah h1{margin:0;font-size:4rem}
-#kum{display:block;width:100%;height:clamp(320px,62vh,620px);cursor:crosshair;touch-action:pan-y;image-rendering:pixelated}
-.alt{display:flex;flex-wrap:wrap;gap:1rem 2rem;align-items:center;justify-content:space-between;padding:1.25rem var(--kenar) 1.5rem}
-.alt p{margin:0;font-size:1.25rem;font-weight:500}
-.dugmeler{display:flex;gap:.75rem}
+.acilis{background:var(--sari)}
+.acilis h1{margin:0;font-size:4rem}
+#tezgah{display:block;width:100%;height:clamp(240px,66vh,680px);cursor:crosshair;touch-action:none;image-rendering:pixelated;user-select:none;-webkit-user-select:none}
+.araclar{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;padding:1rem var(--kenar);background:var(--lacivert);color:var(--sari)}
+.araclar>div{display:flex;flex-wrap:wrap;gap:.5rem}
+.araclar button{display:flex;align-items:center;gap:.55rem;padding:.35rem .8rem;border-color:transparent}
+.araclar svg{width:33px;height:33px;padding:3px;background:var(--sari)}
+.araclar button:hover{border-color:var(--sari)}
+.araclar button[aria-pressed=true]{background:var(--sari);color:var(--lacivert)}
+.araclar #sifirla{border-color:currentColor;min-height:46px}
+.araclar :focus-visible{outline-color:#fff}
 
 main{padding:0 var(--kenar) 5rem}
 section{padding-top:3.5rem}
@@ -36,4 +41,4 @@ h2,.bos h1{margin:0 0 1.5rem;font-size:2.25rem;line-height:1.15;font-weight:750;
 .oynatici nav button{justify-self:end}
 .oynatici iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
 #hata{padding:2rem 1rem;font-size:1.25rem}
-@media(max-width:480px){.oynatici nav{font-size:.95rem;gap:.6rem}.oynatici nav button{padding:.3rem .6rem}}
+@media(max-width:480px){.araclar>div{width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:.25rem}.araclar [data-arac]{flex-direction:column;gap:.2rem;padding:.35rem 0;font-size:.85rem}.araclar #sifirla{width:100%;justify-content:center}.oynatici nav{font-size:.95rem;gap:.6rem}.oynatici nav button{padding:.3rem .6rem}}
