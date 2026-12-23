@@ -1,0 +1,57 @@
+{
+  "azIyi": [
+    "dus",
+    "ikinma",
+    "pompa"
+  ],
+  "ekranlar": [
+    {
+      "slot": "tv",
+      "name": "Salon TV",
+      "point": [
+        -8.56,
+        1.86,
+        4
+      ],
+      "front": [
+        1,
+        0
+      ],
+      "width": 3.94,
+      "range": 6.1,
+      "room": "living"
+    },
+    {
+      "slot": "table",
+      "name": "Masa monitörü",
+      "point": [
+        0.48,
+        1.45,
+        0.642
+      ],
+      "front": [
+        0,
+        1
+      ],
+      "width": 1.398,
+      "range": 3.65,
+      "room": "living"
+    },
+    {
+      "slot": "pc",
+      "name": "Oda monitörü",
+      "point": [
+        4.466,
+        1.53,
+        12.3
+      ],
+      "front": [
+        1,
+        0
+      ],
+      "width": 1.23,
+      "range": 3.2,
+      "room": "study"
+    }
+  ]
+}

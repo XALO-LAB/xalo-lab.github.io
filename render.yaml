@@ -1,0 +1,16 @@
+# Gönenciyiz oyununun oda sunucusu. Kurulum: _gonenciyiz/README.md
+services:
+  - type: web
+    name: xalo-gonenciyiz
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: _gonenciyiz/sunucu
+    buildCommand: npm ci --omit=dev
+    startCommand: node sunucu.js
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: IZINLI_ADRESLER
+        value: https://xalo-lab.github.io
