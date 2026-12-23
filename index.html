@@ -19,35 +19,15 @@
 <link rel="stylesheet" href="/assets/stil.css?v={{ v }}">
 </head>
 <body>
+<div class="sahne">
 <div class="dunya">
 <canvas id="tezgah" aria-hidden="true"></canvas>
 <header class="acilis"><h1>XALO LAB</h1></header>
-<main>
-{%- if oyunVar != "" %}
-  <section aria-labelledby="b-oyunlar">
-    <h2 id="b-oyunlar" data-yazi="OYUNLAR">Oyunlar</h2>
-    <ul class="raf">{{ oyunlar }}
-    </ul>
-  </section>
-{%- endif %}
-{%- if programVar != "" %}
-  <section aria-labelledby="b-programlar">
-    <h2 id="b-programlar" data-yazi="PROGRAMLAR">Programlar</h2>
-    <ul class="raf">{{ programlar }}
-    </ul>
-  </section>
-{%- endif %}
-{%- if oyunVar == "" and programVar == "" %}
-  <section class="bos">
-    <h2>Raf henüz boş</h2>
-    <p>İlk oyun eklendiğinde burada açılacak.</p>
-  </section>
-{%- endif %}
-</main>
 </div>
 <p id="haber" role="status"></p>
 <div class="araclar">
   <div class="ayar">
+    <a href="#oyunlar">Oyunlar</a>
     <button type="button" id="defterAc">Keşifler</button>
   </div>
   <div class="kutu" role="group" aria-label="Oyuncaklar">
@@ -64,6 +44,29 @@
     <button type="button" id="sifirla">Sıfırla</button>
   </div>
 </div>
+</div>
+<main class="liste" id="oyunlar">
+{%- if oyunVar != "" %}
+  <section aria-labelledby="b-oyunlar">
+    <h2 id="b-oyunlar">Oyunlar</h2>
+    <ul class="raf">{{ oyunlar }}
+    </ul>
+  </section>
+{%- endif %}
+{%- if programVar != "" %}
+  <section aria-labelledby="b-programlar">
+    <h2 id="b-programlar">Programlar</h2>
+    <ul class="raf">{{ programlar }}
+    </ul>
+  </section>
+{%- endif %}
+{%- if oyunVar == "" and programVar == "" %}
+  <section class="bos">
+    <h2>Raf henüz boş</h2>
+    <p>İlk oyun eklendiğinde burada açılacak.</p>
+  </section>
+{%- endif %}
+</main>
 <dialog id="defter" aria-labelledby="b-defter">
   <form method="dialog"><h2 id="b-defter">Keşif defteri</h2><button>Kapat</button></form>
   <ul></ul>

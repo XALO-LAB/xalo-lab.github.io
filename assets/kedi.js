@@ -40,7 +40,6 @@ function dusun(d, c) {
     c.bakis = Math.sign(h.x - c.x) || 1;
     gec(c, "tisla", 75);
     c.vx = -c.bakis * 0.9; c.vy = -1.1;
-    d.soyle(c, "TISSS!", 75);
     return d.olay("tis");
   }
   if (--c.sure > 0) return;

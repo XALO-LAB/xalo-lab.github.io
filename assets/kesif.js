@@ -8,7 +8,6 @@ const KESIFLER = [
   ["sapan", "Sapan", "Yuvadan tut, ger, bırak.", "Eldeki her şey yuvaya konur. Direğinden tutup taşı."],
   ["kir", "Delip geçti", "Sapanı sonuna kadar gerip harfe nişan al.", "Yazı sonra kendini onarır."],
   ["sap", "Şap", "Slime'ı duvara hızla çarp.", "Yapışır, sonra aşağı süzülür."],
-  ["tis", "Tıslama", "Kedinin yanına bir şey bırak.", "Gitmezsen pati de var."],
   ["sev", "Mırıltı", "Kediye nazikçe tıkla.", "Bir süre elinden kaçmaz."],
   ["sivi", "Akışkan slime", "Slime'ın üstüne su dök.", "Islanınca yayılır, damlar, sonra kurur."],
   ["tas", "Taş slime", "Slime'ın üstüne kum dök.", "Su dökersen yumuşar."],

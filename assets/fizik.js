@@ -25,7 +25,6 @@ export class Dunya {
     this.H = H;
     this.harfler = harfler; // Sıfırlamada geri gelen katı hücreler.
     this.izgara = new Uint8Array(W * H);
-    this.sabit = new Uint8Array(W * H); // Oyun kartları: kırılmaz, ızgarada HARF gibi katıdır.
     this.gorunum = null; // Ekranda görünen satırlar: {ust, alt}
     this.maske = new Uint8Array(W * H); // Cismin sırası + 1
     this.hareketAz = false;
@@ -35,7 +34,6 @@ export class Dunya {
 
   sifirla() {
     this.izgara.set(this.harfler);
-    this.sabit.forEach((v, n) => { if (v) this.izgara[n] = HARF; });
     this.cisimler = [];
     this.parcaciklar = []; // {x, y, vx, vy, t}
     this.alevler = [];
@@ -55,20 +53,9 @@ export class Dunya {
   // Sayfa uzayıp kısalınca zemin yer değiştirir.
   boyutla(H) {
     const al = (eski) => { const y = new Uint8Array(this.W * H); y.set(eski.subarray(0, y.length)); return y; };
-    for (const k of ["izgara", "harfler", "sabit", "maske"]) this[k] = al(this[k]);
+    for (const k of ["izgara", "harfler", "maske"]) this[k] = al(this[k]);
     this.H = H;
     for (const c of this.cisimler) if (c.y > H - 8) this.tasi(c, 0, H - 40 - c.y);
-  }
-  levhalar(liste) { // [{x, y, w, b}]
-    const { W, H, izgara: g, sabit } = this;
-    sabit.forEach((v, n) => { if (v) { g[n] = BOS; sabit[n] = 0; } });
-    for (const l of liste) for (let y = Math.max(0, l.y); y < Math.min(H, l.y + l.b); y++) for (let x = Math.max(0, l.x); x < Math.min(W, l.x + l.w); x++) {
-      const n = y * W + x;
-      if (g[n] > HARF && !bitkiMi(g[n])) this.tane(x + 0.5, l.y - 1, g[n], rast(-1, 1), -1);
-      g[n] = HARF;
-      sabit[n] = 1;
-    }
-    this.oynadi = true;
   }
 
   // ---- Hücre yardımcıları ----
@@ -580,12 +567,12 @@ export class Dunya {
     this.oynadi = true;
   }
 
-  del(x, y, r, vx, vy) { // Çok hızlı cisim harfi deler; kart kırılmaz.
+  del(x, y, r, vx, vy) { // Çok hızlı cisim harfi deler.
     const { W, H } = this;
     let adet = 0;
     for (let j = Math.max(0, Math.floor(y - r)); j <= Math.min(H - 1, y + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(W - 1, x + r); i++) {
       const n = j * W + i, d = Math.hypot(i + 0.5 - x, j + 0.5 - y);
-      if (this.izgara[n] !== HARF || this.sabit[n] || d > r + rast(-1, 1)) continue;
+      if (this.izgara[n] !== HARF || d > r + rast(-1, 1)) continue;
       this.izgara[n] = BOS;
       this.tane(i + 0.5, j + 0.5, ENKAZ, vx * rast(0.15, 0.7) + rast(-0.8, 0.8), vy * rast(0.15, 0.7) - rast(0, 1.4));
       adet++;
@@ -1215,7 +1202,7 @@ export class Dunya {
     for (let j = Math.max(0, Math.floor(b.y - R)); j < Math.min(H, b.y + R); j++)
       for (let i = Math.max(0, Math.floor(b.x - R)); i < Math.min(W, b.x + R); i++) {
         const t = this.izgara[j * W + i];
-        if (!t || this.sabit[j * W + i]) continue;
+        if (!t) continue;
         const dx = i + 0.5 - b.x, dy = j + 0.5 - b.y, d = Math.hypot(dx, dy) || 1;
         if (d > R * (t === HARF ? 0.82 : 1) + rast(-1.5, 1.5)) continue;
         this.izgara[j * W + i] = BOS;

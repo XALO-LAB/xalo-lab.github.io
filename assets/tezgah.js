@@ -12,13 +12,6 @@ const SEKIL = {
   L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
   O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
   B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
-  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
-  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
-  N: ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
-  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
-  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
-  G: ["01110", "10001", "10000", "10111", "10001", "10001", "01110"],
-  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
   " ": ["000", "000", "000", "000", "000", "000", "000"],
 };
 const rgb = (r) => [1, 3, 5].map((i) => parseInt(r.slice(i, i + 2), 16));
@@ -71,9 +64,7 @@ function yeri(oge) {
   return { x, y, w: Math.round((k.right - t.left) * o) - x, b: Math.round((k.bottom - t.top) * o) - y };
 }
 const boyHesapla = () => { const t = alan.getBoundingClientRect(); return Math.max(60, Math.round((W * t.height) / t.width)); };
-const kartlar = [...document.querySelectorAll(".oge, .bos")], basliklar = [...document.querySelectorAll("[data-yazi]")];
-let duzenIzi = "";
-const izAl = () => alan.clientWidth + basliklar.map((b) => "," + yeri(b).y).join("");
+let genislikIzi = 0;
 
 function kur() {
   const dar = alan.clientWidth < 700, birim = 6, bosluk = birim * 2;
@@ -86,23 +77,18 @@ function kur() {
   const boy = Math.max(3, Math.min(Math.round(birim * 1.4), Math.floor((ust.b * 0.62 - bosluk * (satirlar.length - 1)) / (7 * satirlar.length))));
   let y0 = Math.round((ust.b - boy * 7 * satirlar.length - bosluk * (satirlar.length - 1)) * 0.75);
   for (const s of satirlar) { harfleriDiz(g, liste, s, Math.round((W - genislik(s, birim)) / 2), y0, birim, boy); y0 += boy * 7 + bosluk; }
-  for (const b of basliklar) {
-    const yazi = b.dataset.yazi;
-    harfleriDiz(g, liste, yazi, Math.round((W - genislik(yazi, 2)) / 2), yeri(b).y, 2, 2);
-  }
   dunya = new Dunya(W, H, g);
   harfler = new Harfler(dunya, liste);
-  dunya.levhalar(kartlar.map(yeri));
   dunya.hareketAz = azHareket.matches;
   dunya.gece = gece;
-  duzenIzi = izAl();
+  genislikIzi = alan.clientWidth;
   akan = basis = null;
   gorunumAl();
   sahne();
 }
-// Kart yazıları gelince ya da pencere değişince: genişlik aynıysa sahne bozulmadan uyarlanır.
+// Pencere değişince: genişlik aynıysa sahne bozulmadan uyarlanır.
 function duzen() {
-  if (izAl() !== duzenIzi) { kur(); return uyandir(); }
+  if (alan.clientWidth !== genislikIzi) { kur(); return uyandir(); }
   const h = boyHesapla();
   if (h !== H) {
     H = tuval.height = h;
@@ -111,7 +97,6 @@ function duzen() {
     dunya.boyutla(H);
     harfler.boyutla();
   }
-  dunya.levhalar(kartlar.map(yeri));
   gorunumAl();
   ciz();
   uyandir();
@@ -455,7 +440,7 @@ function gunuDegistir() {
   gecis = { eski: resim.data.slice(), r: 0 };
   gece = dunya.gece = !gece;
   boyaDegistir(gece ? GECE : GUNDUZ);
-  alan.classList.toggle("gece", gece);
+  document.body.classList.toggle("gece", gece);
   if (gece) kesfet("gece");
   if (azHareket.matches) gecis = null;
 }
@@ -530,7 +515,7 @@ function ciz() {
   const sus = harfler.altin || harfler.aktif;
   if (sus) susle();
   for (let n = 0; n < g.length; n++) {
-    const t = g[n], c = t === HARF && dunya.sabit[n] ? LACIVERT : t === HARF && sus ? harfRengi(n) : t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : ZEMIN;
+    const t = g[n], c = t === HARF && sus ? harfRengi(n) : t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : ZEMIN;
     p[n * 4] = c[0]; p[n * 4 + 1] = c[1]; p[n * 4 + 2] = c[2]; p[n * 4 + 3] = 255;
   }
   gokCiz();
@@ -564,13 +549,10 @@ function ciz() {
 
 // ---- Döngü ----
 let son = 0, birikim = 0, gozSayaci = 0;
-// Sert çarpan top harfi hoplatır, kartı sarsar.
+// Sert çarpan top harfi hoplatır.
 function carpti({ x, y }) {
   const l = harfler.bul(x, y);
-  if (l) return harfler.carp(l);
-  if (azHareket.matches) return;
-  const kart = kartlar.find((k) => { const r = yeri(k); return x > r.x - 3 && x < r.x + r.w + 3 && y > r.y - 3 && y < r.y + r.b + 3; });
-  kart?.animate([{ transform: "none" }, { transform: "translateY(6px)" }, { transform: "translateY(-3px)" }, { transform: "none" }], { duration: 220 });
+  if (l) harfler.carp(l);
 }
 let pencere = [screenX, screenY];
 function kare(t) {
@@ -721,7 +703,7 @@ addEventListener("keydown", (e) => {
 });
 
 const duzenci = new ResizeObserver(duzen);
-for (const o of [alan, ...kartlar]) duzenci.observe(o);
+duzenci.observe(alan);
 addEventListener("scroll", gorunumAl, { passive: true });
 addEventListener("resize", gorunumAl);
 document.body.classList.add("hazir");
