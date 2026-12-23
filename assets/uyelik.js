@@ -16,6 +16,8 @@ export function hazirla(anahtar, taban, degisti) {
 export const girisYap = () => A.signInWithPopup(giris, new A.GoogleAuthProvider());
 export const cikisYap = () => A.signOut(giris);
 export const kimlik = () => giris?.currentUser?.uid;
+export const eposta = () => giris?.currentUser?.email; // Yalnızca tarayıcıda kalır, hiçbir yere yazılmaz.
+export const jeton = () => giris.currentUser.getIdToken();
 
 export class Red extends Error {} // Kuralların geri çevirdiği istek
 export async function istek(taban, yol, veri) {

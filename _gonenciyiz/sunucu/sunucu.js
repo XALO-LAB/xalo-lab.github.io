@@ -1,20 +1,21 @@
 // Gönenciyiz oda sunucusu. Tek süreç, veritabanı yok.
 //   GET  /            çalışıyor mu
 //   WS   /ws          oda, takım maçı, ortak TV ve yönetici işlemleri
-// WebSocket iletisi: {i: sıra, r: 'room'|'match'|'screens'|'profile', t: token, b: gövde}
+// WebSocket iletisi: {i: sıra, r: 'room'|'match'|'gm'|'screens'|'profile', t: token, b: gövde}
 // Yanıt: {i, s: durum kodu, d: veri}. Oda eşitlemesinde ve maçta {i, s, f: aynı türden önceki yanıta göre fark}
 // Skorlar ve hesaplar burada durmaz; tarayıcı onları Firebase'e yazar (hesap.js).
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
 import { WebSocketServer } from 'ws';
 import { Oda, Hata, yeniKod } from './oda.js';
+import { gmMi } from './gm.js';
 import { fark } from './fark.js';
 
 const ODA_SINIRI = 40;
 const IZINLI = (process.env.IZINLI_ADRESLER || 'https://xalo-lab.github.io').split(',');
 const izinli = (o) => IZINLI.includes(o);
 
-export function sunucuKur() {
+export function sunucuKur({ gmKontrol = gmMi } = {}) {
   // Oyunun kendisinden çıkarılan bilgiler; guncelle.mjs yazar.
   const bilgi = JSON.parse(readFileSync(new URL('./oyun-bilgisi.json', import.meta.url), 'utf8'));
   const odalar = new Map();      // kod → Oda
@@ -101,6 +102,12 @@ export function sunucuKur() {
       let m;
       try { m = JSON.parse(ham); } catch { return ws.close(1003, 'Bozuk ileti'); }
       if (!m || typeof m !== 'object') return ws.close(1003, 'Bozuk ileti');
+      if (m.r === 'gm') {
+        const p = oturumlar.get(m.t)?.oyuncular.get(m.t);
+        const bitir = (gm) => { if (p) p.gm = gm; ws.send(JSON.stringify({ i: m.i, s: p && gm ? 200 : 403, d: {} })); };
+        gmKontrol(m.b?.jeton).then(bitir, (e) => { console.error(e); bitir(false); });
+        return;
+      }
       let cevap;
       try {
         const { durum, veri } = islet(m.r, m.t, m.b, now);

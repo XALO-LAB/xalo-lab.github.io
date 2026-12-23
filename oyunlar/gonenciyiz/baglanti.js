@@ -4,19 +4,19 @@
 //   Skorlar     → hesap.js, oradan Firebase'deki hesaba
 //   Geri kalan  → taklitte kalır (tek başına oynarken TV; profil ve jeton da tarayıcıda durur, hesap.js hesaba yedekler)
 (() => {
-  const SUNUCU = window.GONENCIYIZ_SUNUCU, hesap = window.GONENCIYIZ_HESAP;
+  const SUNUCU = window.GONENCIYIZ_SUNUCU, hesap = window.GONENCIYIZ_HESAP, canli = window.GONENCIYIZ_CANLI;
   const taklit = window.fetch;                 // çevrimdışı taklit; tanımadığını gerçek ağa geçirir
   const kok = document.documentElement;
   const yanit = (durum, veri) => new Response(JSON.stringify(veri), { status: durum, headers: { 'Content-Type': 'application/json' } });
   const uyu = (ms) => new Promise((r) => setTimeout(r, ms));
 
   const stil = document.createElement('style');
-  stil.textContent = '#accountLink,#login{display:none!important}.misafir #adminToggle,.misafir #pauseGM{display:none!important}';
+  stil.textContent = '#accountLink,#login{display:none!important}:root:not(.gm) #adminToggle,:root:not(.gm) #pauseGM{display:none!important}';
   document.head.append(stil);
 
-  // GM paneli odada yalnızca odayı kurana açık. Çantadayken G "ver" demektir, ona dokunma.
+  // GM paneli yalnızca GM hesabına açık. Çantadayken G "ver" demektir, ona dokunma.
   addEventListener('keydown', (e) => {
-    if (e.code === 'KeyG' && kok.classList.contains('misafir') && !document.body.classList.contains('looting')
+    if (e.code === 'KeyG' && !hesap.gm && !document.body.classList.contains('looting')
       && !e.target.matches?.('input,textarea')) e.stopImmediatePropagation();
   }, true);
 
@@ -90,7 +90,6 @@
   hesap.odada = () => !!oda;
   let yara = 0, yaraZamani = 0;
   function odadan(veri) {
-    kok.classList.toggle('misafir', veri.owner !== oda.pid);
     // Oyun "az önce vuruldum mu" sorusunu performance.now() ile soruyor; sunucu yalnızca sayaç yollar.
     const d = structuredClone(veri), ben = d.players.find((p) => p.pid === oda.pid);
     if (ben) {
@@ -99,7 +98,16 @@
     }
     return d;
   }
-  function odadanCik() { oda = null; yara = yaraZamani = 0; kok.classList.remove('misafir'); }
+  function odadanCik() { oda = null; yara = yaraZamani = 0; }
+
+  // Görünüm değişince bir kez, hareket her eşitlemede gider (canli.js).
+  async function odaGonder(token, body, sinyal) {
+    if (!['create', 'join', 'sync'].includes(body.action)) return gonder('room', token, body, sinyal);
+    const bak = canli.bak(), ozet = JSON.stringify(bak), giden = body.action === 'sync' ? oda : null;
+    const c = await gonder('room', token, { ...body, canli: canli.paket(), bak: giden?.bak === ozet ? undefined : bak }, sinyal);
+    if (c.durum === 200 && giden) giden.bak = ozet;
+    return c;
+  }
 
   async function odaIstegi(token, body, sinyal) {
     const giris = body.action === 'create' || body.action === 'join';
@@ -116,7 +124,7 @@
         const y = await taklit('/api/profile?world=1');
         body = { ...body, world: (await y.json()).world };
       }
-      const { durum: s, veri } = await gonder('room', null, body, sinyal?.aborted ? null : sinyal);
+      const { durum: s, veri } = await odaGonder(null, body, sinyal?.aborted ? null : sinyal);
       if (s !== 200) return yanit(s, veri);
       oda = { token: veri.token, pid: veri.pid };
       return yanit(s, odadan(veri));
@@ -125,9 +133,18 @@
       odadanCik();
       if (soket?.ws.readyState !== 1) return yanit(200, {});
     }
-    const { durum: s, veri } = await gonder('room', token, body, sinyal);
+    const { durum: s, veri } = await odaGonder(token, body, sinyal);
     if (s === 410) odadanCik();
     return yanit(s, s === 200 && body.action === 'sync' && oda ? odadan(veri) : veri);
+  }
+
+  // ----- GM -----
+  const GM_ISI = ['world', 'effect', 'give'], gmDegil = () => yanit(403, { error: 'GM izni bu hesapta yok.' });
+  // Sunucu GM hesabını Google girişinin imzalı jetonundan tanır; oda başına bir kez yollanır.
+  async function gmBildir(token) {
+    if (oda?.gm) return;
+    const { durum: s } = await gonder('gm', token, { jeton: await hesap.jeton() });
+    if (s === 200 && oda) oda.gm = true;
   }
 
   // ----- İlk açılışta her tarayıcıya bir ad -----
@@ -143,6 +160,10 @@
     if (yaz && hesap.ad) {
       const body = JSON.parse(init.body);
       if (body.action === 'save') return taklit(input, { ...init, body: JSON.stringify({ ...body, name: hesap.ad }) });
+    }
+    if (!yaz && !hesap.gm) {
+      const d = await (await taklit(input, init)).json();
+      return yanit(200, { ...d, admin: false, gear: 0 });
     }
     return taklit(input, init);
   }
@@ -167,9 +188,14 @@
       const c = await gonder('match', token, JSON.parse(init.body), init.signal);
       return yanit(c.durum, c.veri);
     }
+    const is = yol === 'profile' && yaz ? JSON.parse(init.body).action : '';
+    if (GM_ISI.includes(is)) {
+      if (!hesap.gm) return gmDegil();
+      if (token) await gmBildir(token);
+    }
     if (token) {
       const body = yaz ? JSON.parse(init.body) : undefined;
-      if (yol === 'screens' || (yol === 'profile' && ['world', 'effect', 'give'].includes(body?.action))) {
+      if (yol === 'screens' || (yol === 'profile' && GM_ISI.includes(is))) {
         const c = await gonder(yol, token, body, init.signal);
         return yanit(c.durum, c.veri);
       }

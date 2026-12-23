@@ -10,6 +10,9 @@
   const KAYITLAR = ['gz-offline', 'gonenciyiz.stats', 'gonenciyiz.v6', 'gonenciyiz.gonen', 'gz-needs', 'gz-bag-v1'];
   const SKORLAR = 'gonenciyiz.scores', HESAP = 'gz-hesap', KAYIT_SINIRI = 200_000, TABLO_OMRU = 120_000;
 
+  // GM hesabının e-posta özeti. Adres açık yazılmaz; sunucu/gm.js aynı özeti kullanır.
+  const GM_OZETI = '465f34025afffc6e34b6eddb3958a55bbfb2ab8764e297ed81e831355d1f171c';
+
   const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const hamYaz = Storage.prototype.setItem;
   const yaz = (k, v) => { try { hamYaz.call(localStorage, k, typeof v === 'string' ? v : JSON.stringify(v)); } catch {} };
@@ -19,7 +22,15 @@
   const kucukAd = (k) => /^[a-z0-9_]{1,24}$/i.test(k);
 
   let hesap = oku(HESAP);                      // {uid, ad, yuz, zaman}: bu tarayıcıdaki ilerlemenin sahibi
-  const api = window.GONENCIYIZ_HESAP = { get ad() { return hesap?.ad; }, odada: () => false, skorEkle, skorTablosu };
+  const api = window.GONENCIYIZ_HESAP = { get ad() { return hesap?.ad; }, odada: () => false, skorEkle, skorTablosu, gm: !!hesap?.gm, jeton: () => U.jeton() };
+  const gmAyarla = (v) => { api.gm = v; document.documentElement.classList.toggle('gm', v); };
+  gmAyarla(api.gm);
+  async function gmMi() {
+    const e = U.eposta()?.toLowerCase();
+    if (!e) return false;
+    const o = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gonenciyiz-gm:' + e));
+    return [...new Uint8Array(o)].map((b) => b.toString(16).padStart(2, '0')).join('') === GM_OZETI;
+  }
 
   // ----- Bekleyen skorlar: hesaba yazılana kadar tarayıcıda durur -----
   const kuyruk = (uid = hesap?.uid) => 'gz-bekleyen:' + (uid || 'misafir');
@@ -146,7 +157,7 @@
   };
 
   async function bagla(uye) {
-    const uid = U.kimlik();
+    const uid = U.kimlik(), gm = await gmMi();
     if (hesap?.uid !== uid) {                  // bu tarayıcıda ilk giriş ya da başka biri
       const kayit = await kayitOku(uid), misafirdi = !hesap;
       if (misafirdi) {
@@ -154,13 +165,14 @@
         yaz(h, ekle(bekleyen(h), m.oyunlar, m.sayac));
         yaz(kuyruk(null), {});
       }
-      hesap = { uid, ad: uye.ad, yuz: uye.yuz, zaman: kayit?.zaman || 0 };
+      hesap = { uid, ad: uye.ad, yuz: uye.yuz, zaman: kayit?.zaman || 0, gm };
       yaz(HESAP, hesap);
       // Hesapta kayıt varsa o geçerli; yoksa misafirin ilerlemesi hesabın olur, başkasınınki silinir.
       return yenile(kayit ? JSON.parse(kayit.veri) : misafirdi ? null : {});
     }
     const adDegisti = uye.ad !== hesap.ad;
-    Object.assign(hesap, { ad: uye.ad, yuz: uye.yuz });
+    Object.assign(hesap, { ad: uye.ad, yuz: uye.yuz, gm });
+    gmAyarla(gm);
     yaz(HESAP, hesap);
     if (adDegisti) {
       await U.istek(TABAN, '', { [yol('oyuncular') + '/ad']: hesap.ad }).catch(() => {});
@@ -233,7 +245,7 @@
   async function girisDegisti(k) {
     girisli = !!k; acik = false; uye = null;
     ciz();
-    if (!k) return goster('kapi');
+    if (!k) { gmAyarla(false); return goster('kapi'); }
     try {
       uye = await U.uyeOku(TABAN);
       if (U.kimlik() !== k.uid) return;
@@ -247,7 +259,7 @@
     }
   }
   async function yukle() {
-    [U, yuzler] = await Promise.all([import('/assets/uyelik.js'), import('/assets/yuzler.js')]);
+    [U, yuzler] = await Promise.all([import('/assets/uyelik.js?v=2'), import('/assets/yuzler.js')]);
     if (!al('gzYuzler').children.length) al('gzYuzler').append(...yuzler.YUZLER.map(({ id, ad }) => {
       const l = document.createElement('label'), r = document.createElement('input');
       Object.assign(r, { type: 'radio', name: 'yuz', value: id, required: true });

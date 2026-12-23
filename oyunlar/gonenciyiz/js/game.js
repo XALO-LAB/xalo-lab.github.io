@@ -692,7 +692,7 @@ function mapLook(a){
 }
 function buildActor(look=starter,object=group(),preview=false){
  object.userData.v2=true;let av=null,dead=false
- const ready=makeAvatar(object,mapLook(look),{holdModel:(kind,g)=>itemModel({group,tube,bulb,box,mesh},kind,g)}).then(a=>{if(dead)a.dispose();else av=a;return a}).catch(e=>console.warn('actor',e))
+ const ready=makeAvatar(object,mapLook(look),{holdModel:(kind,g)=>heldModel(kind,g,look?.v2?.skins?.[kind]||'')}).then(a=>{if(dead)a.dispose();else av=a;return a}).catch(e=>console.warn('actor',e))
  return {object,animate:(...x)=>av?.animate(...x),ready,kill(){dead=true;av?.dispose()},shade:object===hero||preview?null:makeShade()}
 }
 function removeActor(actor){
@@ -2074,7 +2074,7 @@ async function useBody(body){
  const av=await makeAvatar(new T.Group(),look,{holdModel:heldModel})
  if(my!==bodyJob){av.dispose();return}
  const old=avatarV2;if(old)old.dispose();else for(const c of [...hero.children])if(c!==skate.board&&c.name!=='SplatLayer')c.removeFromParent()
- hero.add(av.root);avatarV2=av;playerMotion=av.animate
+ hero.add(av.root);avatarV2=av;playerMotion=GONENCIYIZ_CANLI.sar(av.animate,look)
  try{const pr=account.profile();if(pr?.appearance){pr.appearance.v2=look;if(page==='play')team.identity?.(pr)}}catch{}
 }
 let lookJob=0
@@ -2874,3 +2874,5 @@ window.__dbg={guns:GUNS,ammo,reload,tv,team,queasy(v){queasy=v},gmud:()=>gardenM
  fight,seats,reset,sit,stand,ok,free,kinds,mini,cam,toilets,beds,showers,GS,startTask,endTask,useHeld,gmState,page:()=>page,get pitch(){return pitch},set pitch(v){pitch=v},get swim(){return swim},get riding(){return riding},get menu(){return menuDef?.title||''},setPage,get aiming(){return aiming},setNeed(k,v){needs[k]=v},get fightNow(){return fight},
  state:()=>({task,seat,page,hits,weather,mode,garden,drunk,high,fallT,blackout,air,pace,hp:fight.hp,elapsed,sunI:sun.intensity,fog:scene.fog.density,drops:drops.visible,t:time.value})}
 
+
+GONENCIYIZ_CANLI.oyun={skins:()=>GS.skins,skate,heldModel,T}
