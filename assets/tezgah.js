@@ -115,9 +115,9 @@ function gorunumAl() {
 
 // Açılış: yalnızca adam ve kediler. Adam yeşil koltuğunda oturur, kediler yanında yan yana uyur.
 function sahne() {
-  const orta = Math.round(W / 2) - 19, yer = H - 7;
+  const orta = Math.round(W / 2) - 17, yer = H - 7;
   const koltuk = dunya.ekle("koltuk", orta, yer), adam = dunya.ekle("adam", orta, H - 8);
-  [["turuncu", 39], ["gri", 63]].forEach(([renk, x]) => uyut(dunya.ekle("kedi", orta + x, H - 8, 0, 0, { renk }), -1));
+  [["turuncu", 35], ["gri", 59]].forEach(([renk, x]) => uyut(dunya.ekle("kedi", orta + x, H - 8, 0, 0, { renk }), -1));
   otur(dunya, adam, koltuk, 1700);
   dunya.uykuSonu = dunya.zaman + 1500;
   dunya.olaylar.length = 0;
@@ -505,13 +505,13 @@ const dolgu = (x, y, en, boy, ic, golge) => { // Köşesi kırpılmış, konturl
 };
 function koltukCiz(c) { // Arkalık, oturak, ayaklar
   const x = Math.round(c.x), y = Math.round(c.y + c.r);
-  for (const i of [-17, 14]) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) nokta(x + i + k, y - 1 - j, KOYU_TAHTA);
-  dolgu(x - 16, y - 28, 32, 24, YESIL, KOYU_YESIL);
-  dolgu(x - 14, y - 11, 28, 9, YESIL, KOYU_YESIL);
+  for (const i of [-14, 11]) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) nokta(x + i + k, y - 1 - j, KOYU_TAHTA);
+  dolgu(x - 13, y - 28, 26, 24, YESIL, KOYU_YESIL);
+  dolgu(x - 11, y - 11, 22, 9, YESIL, KOYU_YESIL);
 }
 function kolluklariCiz(c) {
   const x = Math.round(c.x), y = Math.round(c.y + c.r);
-  for (const i of [-21, 12]) dolgu(x + i, y - 17, 9, 15, YESIL, KOYU_YESIL);
+  for (const i of [-17, 10]) dolgu(x + i, y - 17, 7, 15, YESIL, KOYU_YESIL);
 }
 function sigaraCiz(c, koy, kafaY) { // Ağzının kenarında; nefes çekerken eli gider, kor parlar.
   const cek = cekiyor(c), y = kafaY + 9;
@@ -691,7 +691,7 @@ function ciz() {
   const sirali = dunya.cisimler.some((c) => c.yutan) ? [...dunya.cisimler].sort((a, b) => !!b.yutan - !!a.yutan) : dunya.cisimler; // Yutulan, slime'ın arkasında çizilir.
   for (const c of sirali) {
     if (c.atki && !c.askida && c.erime < 0.3) atkiCiz(c.atki);
-    const titre = c.donuk > 0.45 && !c.buz && !c.n ? (dunya.zaman % 6 < 3 ? 0.6 : -0.6) : 0; // Soğuktan titrer.
+    const titre = c.donuk > 0.45 && !c.buz && !c.n && c.tur !== "koltuk" ? (dunya.zaman % 6 < 3 ? 0.6 : -0.6) : 0; // Soğuktan titrer.
     c.x += titre;
     CIZER[c.tur](c);
     c.x -= titre;

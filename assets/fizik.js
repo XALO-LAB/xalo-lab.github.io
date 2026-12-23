@@ -125,7 +125,7 @@ export class Dunya {
       kayip: 0, morluk: 0, iyiles: 0, bayilma: 0, sarsil: 0, soz: null,
     } : {
       tur, x, y, vx, vy, aci: rast(-0.4, 0.4), w: 0, r: { top: 9, sapka: 5, kartopu: 4.5, kardan: 9, koltuk: 7 }[tur] || 7.5,
-      m: { top: 1, sapka: 0.2, kartopu: 0.35, kardan: 1.8, koltuk: 5 }[tur] || 1.6, fitil: 150, icinde: null, yakala: 0, atildi: 0, firlat: 0, acik: 0,
+      m: { top: 1, sapka: 0.2, kartopu: 0.35, kardan: 1.8, koltuk: 14 }[tur] || 1.6, fitil: 150, icinde: null, yakala: 0, atildi: 0, firlat: 0, acik: 0,
     };
     if (ek.renk !== undefined) c.renk = ek.renk;
     if (tur === "slime") for (const p of c.n) { p.vx = vx; p.vy = vy; }
@@ -183,7 +183,7 @@ export class Dunya {
   daireler(c) {
     if (c.tur === "kedi") return [c, { x: c.x + c.bakis * 5, y: c.y - 7, r: 5.5 }]; // Gövde ve baş
     const sx = Math.sin(c.aci), sy = -Math.cos(c.aci), e = 1 - 0.6 * (c.erime || 0); // Eriyen kısalır.
-    if (c.tur === "koltuk") return [c, { x: c.x - 13, y: c.y, r: 7 }, { x: c.x + 13, y: c.y, r: 7 }];
+    if (c.tur === "koltuk") return [c, { x: c.x - 9, y: c.y, r: 7 }, { x: c.x + 9, y: c.y, r: 7 }];
     if (c.tur === "kardan") return [c, { x: c.x + sx * c.r * 1.35, y: c.y + sy * c.r * 1.35, r: c.r * 0.68 }];
     if (c.tur !== "adam") return [c];
     return [c, { x: c.x + sx * 8 * e, y: c.y + sy * 8 * e, r: 7.5 }, { x: c.x + sx * 15 * e, y: c.y + sy * 15 * e, r: 9 }];

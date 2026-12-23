@@ -1,30 +1,33 @@
-// Kalıcı sohbet. Mesajlar Firebase Realtime Database'de durur; kütüphane kullanılmaz, yalnızca REST ve olay akışı.
-const bolum = document.getElementById("sohbet");
-const kok = bolum.dataset.adres.replace(/\/+$/, "") + "/sohbet.json";
+// Kalıcı sohbet. Mesajlar Firebase Realtime Database'de durur; okumak herkese açık, yazmak için Google girişi gerekir.
+import { yuz, YUZLER } from "/assets/yuzler.js";
+import { hazirla, girisYap, cikisYap, kimlik, uyeOku, uyeYaz, mesajYaz, AD_KALIBI, Red } from "/assets/uyelik.js";
+
+const bolum = document.getElementById("sohbet"), taban = bolum.dataset.adres.replace(/\/+$/, "");
 const SON = 200; // Sayfada görünen son mesaj sayısı; eskileri de veritabanında kalır.
-const sorgu = `${kok}?orderBy=${encodeURIComponent('"$key"')}&limitToLast=${SON}`;
-const liste = document.getElementById("mesajlar"), form = document.getElementById("yaz"), durum = document.getElementById("sohbetDurum");
-const oku = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } };
-const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* Gizli pencere */ } };
+const sorgu = `${taban}/sohbet.json?orderBy=${encodeURIComponent('"zaman"')}&limitToLast=${SON}`;
+const al = (id) => document.getElementById(id);
+const liste = al("mesajlar"), durum = al("sohbetDurum"), kapi = al("kapi"), kayit = al("kayit"), form = al("yaz"), hesap = al("hesap");
 
-const benim = new Set(oku("xalo.sohbet.benim", []));
-let mesajlar = {}, akis = null, yoklama = 0, sonGonderim = 0;
-form.ad.value = oku("xalo.sohbet.ad", "");
+let mesajlar = {}, akis = null, yoklama = 0, sonGonderim = 0, uye = null;
 
-function gecerli(m) { return m && typeof m.ad === "string" && typeof m.metin === "string"; }
+const gecerli = (m) => m && typeof m.ad === "string" && typeof m.metin === "string" && typeof m.zaman === "number";
 function ciz() {
-  const altta = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60;
-  const anahtarlar = Object.keys(mesajlar).filter((k) => gecerli(mesajlar[k])).sort().slice(-SON);
-  liste.replaceChildren(...anahtarlar.map((k) => {
-    const m = mesajlar[k], li = document.createElement("li"), ust = document.createElement("small"), p = document.createElement("p");
-    if (benim.has(k)) li.className = "ben";
-    const t = typeof m.zaman === "number" ? new Date(m.zaman).toLocaleString("tr", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) : "";
-    ust.textContent = [m.ad.slice(0, 24), t].filter(Boolean).join(", ");
+  const altta = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60, ben = kimlik();
+  const son = Object.values(mesajlar).filter(gecerli).sort((a, b) => a.zaman - b.zaman).slice(-SON);
+  let onceki = null;
+  liste.replaceChildren(...son.map((m) => {
+    const li = document.createElement("li"), ad = document.createElement("strong"), t = document.createElement("time"), ust = document.createElement("div"), p = document.createElement("p");
+    if (ben && m.uid === ben) li.className = "ben";
+    if (onceki && onceki.uid === m.uid && onceki.ad === m.ad && onceki.yuz === m.yuz && m.zaman - onceki.zaman < 300000) li.classList.add("ayni"); // Art arda yazılanlar tek başlık altında durur.
+    onceki = m;
+    ad.textContent = m.ad.slice(0, 16);
+    t.textContent = new Date(m.zaman).toLocaleString("tr", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    ust.append(ad, " ", t);
     p.textContent = m.metin.slice(0, 300);
-    li.append(ust, p);
+    li.append(yuz(m.yuz), ust, p);
     return li;
   }));
-  if (!anahtarlar.length) {
+  if (!son.length) {
     const li = document.createElement("li");
     li.className = "yok";
     li.textContent = "İlk mesajı sen yaz.";
@@ -77,29 +80,94 @@ function kapat() {
   yoklama = 0;
 }
 // Yalnızca sohbet görünürken bağlı kalır; ücretsiz bağlantı sayısı sınırlı.
-new IntersectionObserver(([g]) => (g.isIntersecting ? ac() : kapat()), { rootMargin: "300px" }).observe(bolum);
+new IntersectionObserver(([g]) => {
+  if (!g.isIntersecting) return kapat();
+  ac();
+  hazirla(bolum.dataset.anahtar, taban, girisDegisti).then(() => { al("google").disabled = false; }, () => { durum.textContent = "Giriş bölümü yüklenemedi. Sayfayı yenile."; });
+}, { rootMargin: "300px" }).observe(bolum);
+
+// ---- Giriş ve kayıt ----
+const goster = (el) => { for (const b of [kapi, kayit, form]) b.hidden = b !== el; hesap.hidden = el === kapi; };
+async function girisDegisti(k) {
+  uye = null;
+  durum.textContent = "";
+  ciz();
+  if (!k) return goster(kapi);
+  try {
+    uye = await uyeOku(taban);
+    if (kimlik() !== k.uid) return;
+    if (uye) hazir(); else kayitAc();
+  } catch {
+    durum.textContent = "Üyeliğin okunamadı. Sayfayı yenile.";
+  }
+}
+function hazir() {
+  al("hesapYuz").replaceChildren(yuz(uye.yuz));
+  al("hesapAd").textContent = uye.ad;
+  al("degistir").hidden = false;
+  goster(form);
+}
+function kayitAc() {
+  al("degistir").hidden = true;
+  al("hesapYuz").replaceChildren();
+  al("hesapAd").textContent = "";
+  al("kayitBaslik").textContent = uye ? "Adını ve yüzünü değiştir" : "Adını ve yüzünü seç";
+  kayit.kaydet.textContent = uye ? "Kaydet" : "Kaydol";
+  kayit.vazgec.hidden = !uye;
+  kayit.ad.value = uye?.ad || "";
+  kayit.yuz.value = uye?.yuz || YUZLER[Math.floor(Math.random() * YUZLER.length)].id;
+  goster(kayit);
+}
+al("yuzler").append(...YUZLER.map(({ id, ad }) => {
+  const l = document.createElement("label"), r = document.createElement("input");
+  Object.assign(r, { type: "radio", name: "yuz", value: id, required: true });
+  r.setAttribute("aria-label", ad);
+  l.title = ad;
+  l.append(r, yuz(id));
+  return l;
+}));
+const GIRIS_HATASI = {
+  "auth/popup-closed-by-user": "", "auth/cancelled-popup-request": "",
+  "auth/popup-blocked": "Tarayıcı giriş penceresini engelledi. Bu site için açılır pencereye izin ver, yeniden dene.",
+  "auth/network-request-failed": "Google'a ulaşılamadı. Bağlantını kontrol et, yeniden dene.",
+};
+al("google").addEventListener("click", async () => {
+  durum.textContent = "";
+  try { await girisYap(); } catch (e) { durum.textContent = GIRIS_HATASI[e.code] ?? `Giriş yapılamadı (${e.code || "bilinmeyen hata"}).`; }
+});
+al("cikis").addEventListener("click", () => cikisYap());
+al("degistir").addEventListener("click", () => { durum.textContent = ""; kayitAc(); });
+kayit.vazgec.addEventListener("click", () => { durum.textContent = ""; hazir(); });
+kayit.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const ad = kayit.ad.value.trim();
+  if (!AD_KALIBI.test(ad)) { durum.textContent = "Ad 2-16 karakter olmalı. Harf, rakam, tire ve alt çizgi kullan, boşluk bırakma."; return; }
+  kayit.kaydet.disabled = true;
+  durum.textContent = "";
+  try {
+    const y = await uyeYaz(taban, uye, ad, kayit.yuz.value);
+    if (y) { uye = y; hazir(); form.metin.focus(); } else durum.textContent = `${ad} alınmış. Başka bir ad seç.`;
+  } catch {
+    durum.textContent = "Kaydedilemedi. Bağlantını kontrol edip yeniden dene.";
+  }
+  kayit.kaydet.disabled = false;
+});
 
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const ad = form.ad.value.trim(), metin = form.metin.value.trim(), dugme = form.querySelector("button");
-  if (!ad || !metin || dugme.disabled) return;
+  const metin = form.metin.value.trim(), dugme = form.querySelector("button");
+  if (!metin || dugme.disabled) return;
   if (Date.now() - sonGonderim < 2000) { durum.textContent = "Biraz yavaş, iki saniyede bir mesaj."; return; }
   dugme.disabled = true;
   durum.textContent = "";
   try {
-    const y = await fetch(kok, { method: "POST", body: JSON.stringify({ ad, metin, zaman: { ".sv": "timestamp" } }) });
-    if (!y.ok) throw new Error(y.status);
-    const { name } = await y.json();
-    benim.add(name);
-    yaz("xalo.sohbet.benim", [...benim].slice(-500));
-    yaz("xalo.sohbet.ad", ad);
+    await mesajYaz(taban, uye, metin);
     sonGonderim = Date.now();
     form.metin.value = "";
-    mesajlar[name] ??= { ad, metin, zaman: Date.now() };
-    ciz();
     liste.scrollTop = liste.scrollHeight;
-  } catch {
-    durum.textContent = "Mesaj gönderilemedi, yazdığın duruyor. Bağlantını kontrol edip yeniden gönder.";
+    if (!akis) yokla();
+  } catch (h) {
+    durum.textContent = h instanceof Red ? "Mesaj kabul edilmedi, yazdığın duruyor." : "Mesaj gönderilemedi, yazdığın duruyor. Bağlantını kontrol edip yeniden gönder.";
   }
   dugme.disabled = false;
   form.metin.focus();

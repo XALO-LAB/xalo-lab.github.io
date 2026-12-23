@@ -40,14 +40,15 @@ Telefon ekranındaki simge `assets/ikonlar/uzay-kacisi.png` dosyasından gelir. 
 
 ## Sohbet
 
-Mesajlar ücretsiz bir Firebase Realtime Database'de durur.
+Mesajlar ve üyelikler ücretsiz bir Firebase projesinde durur. Okumak herkese açık, yazmak için Google girişi gerekir.
 
-1. https://console.firebase.google.com adresinde proje aç.
-2. **Realtime Database** bölümünde veritabanı oluştur.
-3. **Rules** sekmesine `_sohbet/kurallar.json` içeriğini yapıştır, **Publish** düğmesine bas.
-4. **Data** sekmesindeki adresi `_config.yml` içindeki `sohbet_adresi` alanına yaz.
+1. https://console.firebase.google.com adresinde proje aç, **Realtime Database** oluştur. Adresini `_config.yml` içindeki `sohbet_adresi` alanına yaz.
+2. Veritabanının **Rules** sekmesine `_sohbet/kurallar.json` içeriğini yapıştır, **Publish** düğmesine bas.
+3. **Authentication** bölümünde **Sign-in method** altından **Google** girişini aç.
+4. **Authentication > Settings > Authorized domains** listesine `xalo-lab.github.io` ekle.
+5. **Project settings > General** altında bir web uygulaması ekle. Verilen `apiKey` değerini `sohbet_anahtari` alanına yaz. Bu anahtar gizli değildir, erişimi kurallar sınırlar.
 
-Kurallar yalnızca yeni mesaj eklemeye izin verir. Mesaj silmek için **Data** sekmesini kullan.
+Mesaj silmek için veritabanının **Data** sekmesinde `sohbet` altındaki kaydı sil. Bir üyeyi susturmak için mesajındaki `uid` değerini `engelli` altına `true` değeriyle ekle.
 
 ## Güncelleme ve silme
 
