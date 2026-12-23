@@ -20,17 +20,28 @@
 <body>
 <header class="acilis">
   <h1 aria-label="XALO LAB"><canvas id="tezgah" aria-hidden="true"></canvas><noscript>XALO LAB</noscript></h1>
+  <p id="haber" role="status"></p>
   <div class="araclar">
-    <div role="group" aria-label="Oyuncaklar">
+    <div class="kutu" role="group" aria-label="Oyuncaklar">
       <button type="button" data-arac="top" aria-pressed="true"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1b1f5e" d="M3 0h5v1h2v2h1v5h-1v2H8v1H3v-1H1V8H0V3h1V1h2z"/><path fill="#e8352e" d="M3 1h5v1h1v1h1v2H1V3h1V2h1z"/><path fill="#fff" d="M1 6h9v2H9v1H8v1H3V9H2V8H1zM5 5h1v1H5z"/><path fill="#1b1f5e" d="M4 4h3v1H6v1h1v1H4V6h1V5H4z"/><path fill="#fff" d="M5 5h1v1H5z"/></svg>Top</button>
       <button type="button" data-arac="slime" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1f8f4a" d="M3 1h5v1h2v2h1v5h-1v1H1V9H0V4h1V2h2z"/><path fill="#3fcf6e" d="M3 2h5v1h1v1h1v5H1V4h1V3h1z"/><path fill="#1b1f5e" d="M3 4h1v2H3zM7 4h1v2H7zM4 7h3v1H4z"/></svg>Slime</button>
       <button type="button" data-arac="kum" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ee3f73" d="M5 2h1v2h1v2h1v2h2v2h1v1H0v-1h1V8h2V6h1V4h1z"/><path fill="#fff" d="M5 5h1v1H5zM3 8h1v1H3zM7 9h1v1H7z"/></svg>Kum</button>
       <button type="button" data-arac="su" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2f8ff0" d="M5 0h1v2h1v1h1v2h1v4H8v1H7v1H4v-1H3V9H2V5h1V3h1V2h1z"/><path fill="#c4e6ff" d="M4 5h1v3H4z"/></svg>Su</button>
+      <button type="button" data-arac="tohum" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2f9e4f" d="M5 4h1v7H5zM2 5h2v1h1v1H3V6H2zM7 7h2v1H8v1H6V8h1z"/><path fill="#ee3f73" d="M5 0h1v1h1v1h1v1H7v1H4V3H3V2h1V1h1z"/><path fill="#fff" d="M5 2h1v1H5z"/></svg>Tohum</button>
+      <button type="button" data-arac="ates" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#e8352e" d="M5 0h1v2h1v1h1v1h1v5H8v1H7v1H4v-1H3V9H2V5h1V4h1V2h1z"/><path fill="#ff7a1a" d="M5 4h1v1h1v1h1v3H7v1H4V9H3V7h1V5h1z"/><path fill="#ffe08a" d="M5 7h1v1h1v1H4V8h1z"/></svg>Ateş</button>
       <button type="button" data-arac="bomba" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1b1f5e" d="M6 1h2v1H7v1h1v1h1v1h1v4H9v1H8v1H3v-1H2V9H1V5h1V4h1V3h3z"/><path fill="#fff" d="M3 5h2v1H4v1H3z"/><path fill="#ff7a1a" d="M8 0h2v1H9v1H8z"/></svg>Bomba</button>
     </div>
-    <button type="button" id="sifirla">Sıfırla</button>
+    <div class="ayar">
+      <button type="button" id="defterAc">Keşifler</button>
+      <button type="button" id="ses" aria-pressed="false">Ses kapalı</button>
+      <button type="button" id="sifirla">Sıfırla</button>
+    </div>
   </div>
 </header>
+<dialog id="defter" aria-labelledby="b-defter">
+  <form method="dialog"><h2 id="b-defter">Keşif defteri</h2><button>Kapat</button></form>
+  <ul></ul>
+</dialog>
 <main>
 {%- if oyunVar != "" %}
   <section aria-labelledby="b-oyunlar">
