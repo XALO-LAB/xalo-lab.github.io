@@ -13,7 +13,7 @@ button:hover{background:var(--lacivert);border-color:var(--lacivert);color:var(-
 .acilis.gece{background:#262b78}
 .acilis h1{margin:0;font-size:4rem}
 #tezgah{display:block;width:100%;height:clamp(240px,66vh,680px);cursor:crosshair;touch-action:none;image-rendering:pixelated;user-select:none;-webkit-user-select:none}
-#haber{position:absolute;top:1rem;left:var(--kenar);max-width:min(26rem,70%);margin:0;padding:.6rem .9rem;background:var(--beyaz);border:3px solid var(--lacivert);font-weight:600;line-height:1.35;pointer-events:none;visibility:hidden;transform:translateY(-150%)}
+#haber{position:absolute;top:1rem;left:var(--kenar);margin:0;padding:.6rem .9rem;background:var(--beyaz);border:3px solid var(--lacivert);font-weight:600;line-height:1.35;pointer-events:none;visibility:hidden;transform:translateY(-150%)}
 #haber.acik{visibility:visible;transform:none;transition:transform .25s steps(5)}
 .araclar{position:relative;display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;padding:1rem var(--kenar);background:var(--lacivert);color:var(--sari)}
 .araclar>div{display:flex;flex-wrap:wrap;gap:.35rem}

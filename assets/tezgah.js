@@ -1,5 +1,6 @@
 // Açılıştaki tezgah: çizim, araçlar ve imleç. Fizik: fizik.js
 import { Dunya, HARF, ENKAZ, SU, KUM, BITKI, CICEK, TOHUM, KUM_RENGI } from "./fizik.js";
+import { Harfler } from "./harfler.js";
 import { CANAVAR, CANAVAR_RENGI, YAZI } from "./canavarlar.js";
 import { kesfet, cal } from "./kesif.js";
 
@@ -36,22 +37,27 @@ const cizim = tuval.getContext("2d");
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
 const araclar = [...document.querySelectorAll("[data-arac]")];
 const DOKULEN = ["kum", "su", "tohum", "ates"];
-let W, H, dunya, resim, arac = "top", renk = 0, akan = null, basis = null, gece = false, gecis = null, gorunur = true, dongu = 0;
+let W, H, dunya, harfler, sonGirdi = 0, goz = 0, resim, arac = "top", renk = 0, akan = null, basis = null, gece = false, gecis = null, gorunur = true, dongu = 0;
 
 function harfleriDiz(satirlar, birim, boy, bosluk, enGenis) {
-  const g = new Uint8Array(W * H);
+  const g = new Uint8Array(W * H), liste = [];
   let y0 = Math.round((H - boy * 7 * satirlar.length - bosluk * (satirlar.length - 1)) * 0.5);
   for (const satir of satirlar) {
     let x0 = Math.round((W - enGenis) / 2);
     for (const c of satir) {
+      const l = { h: c, x: x0, y: y0, w: SEKIL[c][0].length * birim, b: boy * 7, hucre: [] };
+      if (c !== " ") liste.push(l);
       SEKIL[c].forEach((sira, r) => [...sira].forEach((v, k) => {
-        if (v === "1") for (let y = 0; y < boy; y++) g.fill(HARF, (y0 + r * boy + y) * W + x0 + k * birim, (y0 + r * boy + y) * W + x0 + (k + 1) * birim);
+        if (v === "1") for (let y = 0; y < boy; y++) for (let x = 0; x < birim; x++) {
+          l.hucre.push([k * birim + x, r * boy + y]);
+          g[(y0 + r * boy + y) * W + x0 + k * birim + x] = HARF;
+        }
       }));
       x0 += (SEKIL[c][0].length + 1) * birim;
     }
     y0 += boy * 7 + bosluk;
   }
-  return g;
+  return [g, liste];
 }
 
 function kur() {
@@ -66,7 +72,9 @@ function kur() {
   const bosluk = birim * 2;
   const boy = Math.max(3, Math.min(Math.round(birim * 1.4), Math.floor((H * 0.66 - bosluk * (satirlar.length - 1)) / (7 * satirlar.length))));
   resim = cizim.createImageData(W, H);
-  dunya = new Dunya(W, H, harfleriDiz(satirlar, birim, boy, bosluk, enGenis));
+  const [katilar, liste] = harfleriDiz(satirlar, birim, boy, bosluk, enGenis);
+  dunya = new Dunya(W, H, katilar);
+  harfler = new Harfler(dunya, liste);
   dunya.hareketAz = azHareket.matches;
   dunya.gece = gece;
   akan = basis = null;
@@ -343,11 +351,65 @@ function simsekCiz(s) {
     x = a; y = b;
   }
 }
+// Harf renkleri: vuruldukça alttan dolar, partide döner, finalden sonra altındır.
+const PARTI = ["#ee3f73", "#2c6bed", "#ff7a1a", "#9b6bf2", "#1f8f4a"].map(rgb), ALTIN = rgb("#b35a00"), ALTIN_GECE = rgb("#ffe08a");
+let harfBoyasi = [];
+function susle() {
+  const parti = harfler.liste.some((l) => l.eylem === "parti");
+  harfBoyasi = harfler.liste.map((l) => ({
+    ana: parti ? PARTI[(l.i + Math.floor(dunya.zaman / 60)) % PARTI.length] : harfler.altin ? (gece ? ALTIN_GECE : ALTIN) : HUCRE[HARF],
+    sinir: l.vurus ? l.y + l.b * (1 - l.vurus / 3) : Infinity,
+  }));
+}
+function harfRengi(n) {
+  const b = harfBoyasi[harfler.sahip[n] - 1];
+  if (!b) return HUCRE[HARF];
+  const y = Math.floor(n / W);
+  if (y >= b.sinir) return PARTI[0];
+  if (harfler.altin && !azHareket.matches && ((n % W) + y + W * 9 - dunya.zaman) % 170 < 5) return BEYAZ;
+  return b.ana;
+}
+function isinCiz(yol) {
+  for (let i = 1; i < yol.length; i++) {
+    const [x1, y1] = yol[i - 1], [x2, y2] = yol[i], u = Math.ceil(Math.hypot(x2 - x1, y2 - y1)) || 1;
+    for (let k = 0; k <= u; k++) {
+      const x = Math.floor(x1 + ((x2 - x1) * k) / u), y = Math.floor(y1 + ((y2 - y1) * k) / u);
+      nokta(x + 1, y, KIRMIZI, 0.6); nokta(x - 1, y, KIRMIZI, 0.6); nokta(x, y + 1, KIRMIZI, 0.6); nokta(x, y - 1, KIRMIZI, 0.6);
+      nokta(x, y, BEYAZ);
+    }
+  }
+}
+const SIYAH = [8, 6, 24];
+function delikCiz(l) {
+  const mx = l.x + l.w / 2, my = l.y + l.b / 2, r = Math.min(8.5, l.t * 0.3) * (l.t > 230 ? Math.max(0.3, 1 - (l.t - 230) / 90) : 1);
+  for (let j = -12; j <= 12; j++) for (let i = -9; i < 9; i++) {
+    const d = Math.hypot(i + 0.5, j + 0.5), a = Math.atan2(j, i);
+    if (d < r * 0.7) nokta(Math.floor(mx + i), Math.floor(my + j), SIYAH);
+    else if (d < r) nokta(Math.floor(mx + i), Math.floor(my + j), Math.sin(a * 2 + d - l.t * 0.25) > 0 ? SLIME[1][0] : SIYAH);
+  }
+}
+// Uzun süre dokunulmazsa O'nun içinde bir göz açılır.
+const oHarfi = () => harfler.liste[3];
+function gozCiz() {
+  const l = oHarfi(), ac = performance.now() - sonGirdi > 11000 && !l.eylem && !basis;
+  goz = Math.max(0, Math.min(1, goz + (ac ? 0.03 : -0.12)));
+  if (!goz) return;
+  const mx = l.x + l.w / 2, my = l.y + l.b * 0.45, kirp = dunya.zaman % 210 < 8 ? 0.1 : 1, b = 7 * goz * kirp;
+  const im = dunya.imlec, a = im ? Math.atan2(im.y - my, im.x - mx) : dunya.zaman * 0.02, ix = Math.cos(a) * 3, iy = Math.sin(a) * 2;
+  for (let j = -8; j <= 8; j++) for (let i = -9; i < 9; i++) {
+    const x = i + 0.5, y = j + 0.5, k = (x / 9) ** 2 + (y / Math.max(b, 0.8)) ** 2;
+    if (k > 1) continue;
+    const d = Math.hypot(x - ix, y - iy);
+    nokta(Math.floor(mx + i), Math.floor(my + j), k > 0.72 ? LACIVERT : d < 1.6 ? LACIVERT : d < 3.6 ? BOYA.G : BEYAZ);
+  }
+}
 const isikRengi = {};
 function ciz() {
   const p = resim.data, g = dunya.izgara;
+  const sus = harfler.altin || harfler.aktif;
+  if (sus) susle();
   for (let n = 0; n < g.length; n++) {
-    const t = g[n], c = t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : ZEMIN;
+    const t = g[n], c = t === HARF && sus ? harfRengi(n) : t === SU && (n < W || g[n - W] === 0) ? SU_YUZU : t ? HUCRE[t] : ZEMIN;
     p[n * 4] = c[0]; p[n * 4 + 1] = c[1]; p[n * 4 + 2] = c[2]; p[n * 4 + 3] = 255;
   }
   gokCiz();
@@ -360,6 +422,9 @@ function ciz() {
     if (a.omur > 20) nokta(x + 1, y, r, 0.7);
   }
   dunya.simsekler.forEach(simsekCiz);
+  for (const u of harfler.ucanlar) nokta(Math.floor(u.x), Math.floor(u.y), HUCRE[HARF]);
+  for (const l of harfler.liste) { if (l.isin) isinCiz(l.isin); if (l.eylem === "delik") delikCiz(l); }
+  gozCiz();
   balonlar.forEach(balonCiz);
   for (const i of dunya.isiklar) nokta(Math.floor(i.x), Math.floor(i.y), (isikRengi[i.renk] ??= rgb(i.renk)));
   if (gecis) {
@@ -374,22 +439,30 @@ function ciz() {
 }
 
 // ---- Döngü ----
-let son = 0, birikim = 0;
+let son = 0, birikim = 0, gozSayaci = 0;
+let pencere = [screenX, screenY];
 function kare(t) {
   dongu = 0;
+  const px = screenX - pencere[0], py = screenY - pencere[1];
+  pencere = [screenX, screenY];
+  if (Math.abs(px) + Math.abs(py) > 12 && Math.abs(px) + Math.abs(py) < 400) harfler.calkala(px, py);
   birikim += Math.min(t - son, 50);
   son = t;
   for (; birikim >= 1000 / 60; birikim -= 1000 / 60) {
     if (akan) dunya.dok(dunya.imlec.x, dunya.imlec.y, akan, renk);
+    harfler.adim();
     dunya.adim();
   }
   for (const [ad, veri] of dunya.olaylar) {
+    if (ad === "patla") harfler.bozuldu();
     cal(ad === "marifet" ? veri : ad, veri);
     kesfet(ad === "canavar" ? veri : ad);
   }
   dunya.olaylar.length = 0;
   ciz();
-  if (gorunur && (akan || gecis || !dunya.duruyor)) dongu = requestAnimationFrame(kare);
+  clearTimeout(gozSayaci);
+  if (gorunur) gozSayaci = setTimeout(uyandir, 11500);
+  if (gorunur && (akan || gecis || goz || harfler.aktif || (harfler.altin && !azHareket.matches) || !dunya.duruyor)) dongu = requestAnimationFrame(kare);
 }
 function uyandir() {
   if (dongu || !gorunur) return;
@@ -406,12 +479,21 @@ const konum = (e) => {
 };
 tuval.addEventListener("pointerdown", (e) => {
   if (e.button || basis) return;
-  const k = konum(e);
+  const k = konum(e), o = oHarfi();
+  const acikGoz = goz > 0.5 && Math.abs(k.x - o.x - o.w / 2) < 10 && Math.abs(k.y - o.y - o.b * 0.45) < 9;
+  sonGirdi = performance.now();
+  if (acikGoz) { // Göze parmak sokulmaz.
+    dunya.olay("goz");
+    for (const l of harfler.liste) { l.hop = l.eylem ? 0 : 10; harfler.silk(l, 1.8); }
+    return uyandir();
+  }
   dunya.imlec = k;
   tuval.setPointerCapture(e.pointerId);
   let c = dunya.bul(k.x, k.y);
   const g = gokYeri();
   if (!c && Math.hypot(k.x - g.x, k.y - g.y) < 13) { gunuDegistir(); return uyandir(); }
+  const harf = !c && harfler.bul(k.x, k.y);
+  if (harf) { harfler.vur(harf); return uyandir(); }
   basis = { id: e.pointerId, t: e.timeStamp, ...k, yeni: !c, iz: [] };
   if (!c && DOKULEN.includes(arac)) {
     akan = arac;
@@ -425,6 +507,7 @@ tuval.addEventListener("pointerdown", (e) => {
 });
 tuval.addEventListener("pointermove", (e) => {
   if (basis && e.pointerId !== basis.id) return;
+  if (basis) sonGirdi = performance.now();
   dunya.imlec = konum(e);
   if (basis) basis.iz = [...basis.iz.filter((i) => e.timeStamp - i.t < 90), { t: e.timeStamp, ...dunya.imlec }];
   if (!basis) tuval.style.cursor = dunya.bul(dunya.imlec.x, dunya.imlec.y) ? "grab" : Math.hypot(dunya.imlec.x - gokYeri().x, dunya.imlec.y - gokYeri().y) < 13 ? "pointer" : "crosshair";
@@ -446,6 +529,7 @@ tuval.addEventListener("pointerleave", () => { if (!basis) dunya.imlec = null; }
 // ---- Araç çubuğu: seçilen araçtan bir tane de yukarıdan düşer. ----
 for (const d of araclar) d.addEventListener("click", () => {
   arac = d.dataset.arac;
+  sonGirdi = performance.now();
   for (const o of araclar) o.setAttribute("aria-pressed", o === d);
   const x = W * (0.15 + Math.random() * 0.7);
   if (arac === "ates") for (let i = 0; i < 60; i++) dunya.alev(x + (Math.random() - 0.5) * 10, 4 + Math.random() * 6, 0, 1 + Math.random() * 3);
@@ -455,7 +539,14 @@ for (const d of araclar) d.addEventListener("click", () => {
   } else dunya.ekle(arac, x, -12, (Math.random() - 0.5) * 2);
   uyandir();
 });
-document.getElementById("sifirla").addEventListener("click", () => { dunya.sifirla(); sahne(); uyandir(); });
+document.getElementById("sifirla").addEventListener("click", () => { dunya.sifirla(); harfler.sifirla(); sahne(); uyandir(); });
+
+// Klavyede X, A, L, O, B harflere dokunur.
+addEventListener("keydown", (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !gorunur || document.querySelector("dialog[open]")) return;
+  sonGirdi = performance.now();
+  if (harfler.tus(e.key.toLocaleUpperCase("en"))) uyandir();
+});
 
 let eskiGenislik = innerWidth;
 addEventListener("resize", () => { // Mobilde adres çubuğu gizlenince sıfırlama.
@@ -465,5 +556,6 @@ addEventListener("resize", () => { // Mobilde adres çubuğu gizlenince sıfırl
   uyandir();
 });
 kur();
+sonGirdi = performance.now();
 ciz();
 uyandir();

@@ -23,6 +23,7 @@ export class Dunya {
     this.izgara = new Uint8Array(W * H);
     this.maske = new Uint8Array(W * H); // Cismin sırası + 1
     this.hareketAz = false;
+    this.g = this.YER = YER; // Harfler yerçekimini geçici olarak değiştirebilir.
     this.sifirla();
   }
 
@@ -324,14 +325,14 @@ export class Dunya {
       }
       c.vx *= 0.975; c.vy *= 0.965;
     } else {
-      c.vy += YER;
+      c.vy += this.g;
       if (c.yerde) {
         if (serbest && --c.karar <= 0) { c.yuru = Math.floor(rast(0, 3)) - 1; c.karar = rast(50, 160); }
         c.vx += (c.yuru * (c.cins === "tas" ? 0.25 : 0.5) - c.vx) * 0.2;
         if (c.yuru && c.cins !== "tas") c.vy = -0.9; // Küçük adımlarla sekerek gider.
       }
       const su = this.suOrani(c.x, c.y, c.r);
-      if (su) { c.vy -= su * YER * (c.cins === "tas" ? 0.5 : 2); c.vx *= 0.97; c.vy *= 0.95; if (su > 0.4 && c.cins !== "tas") c.yerde = 3; }
+      if (su) { c.vy -= su * this.g * (c.cins === "tas" ? 0.5 : 2); c.vx *= 0.97; c.vy *= 0.95; if (su > 0.4 && c.cins !== "tas") c.yerde = 3; }
     }
     if (Math.abs(c.vx) > 0.15) c.bakis = Math.sign(c.vx);
     c.vx = sinirla(c.vx * 0.998, -HIZ_SINIRI, HIZ_SINIRI);
@@ -452,6 +453,7 @@ export class Dunya {
     const once = this.cisimler.slice();
     for (const c of once) if (c.n) this.slimeAdim(c); else if (c.tur === "adam") this.adamAdim(c); else if (c.tur === "canavar") this.canavarAdim(c); else this.daireAdim(c);
     this.carpismalar();
+    if (this.g < 0) this.tavan();
     this.maskele();
     this.parcacikAdim();
     this.alevAdim();
@@ -461,6 +463,13 @@ export class Dunya {
     this.isiklar = this.isiklar.filter((i) => i.omur > 0);
     for (const i of this.simsekler) i.omur--;
     this.simsekler = this.simsekler.filter((i) => i.omur > 0);
+  }
+  tavan() { // Ağırlıksızken kimse ekrandan çıkmasın.
+    for (const c of this.cisimler) {
+      if (c.n) { for (const p of c.n) if (p.y < 1) { p.y = 1; p.vy = Math.abs(p.vy) * 0.3; } this.merkezle(c); continue; }
+      const u = c.tur === "adam" ? 32 : c.r;
+      if (c.y < u) { c.y = u; c.vy = Math.abs(c.vy) * 0.4; }
+    }
   }
   get duruyor() {
     return !this.oynadi && !this.parcaciklar.length && !this.isiklar.length && !this.alevler.length && !this.simsekler.length && !this.sarsinti && !this.tutulan &&
@@ -520,10 +529,10 @@ export class Dunya {
     if (c === this.tutulan) {
       this.cek(c);
       c.w *= 0.95;
-    } else c.vy += YER;
+    } else c.vy += this.g;
     const su = this.suOrani(c.x, c.y, c.r);
     if (su > 0) {
-      c.vy -= su * YER * (c.tur === "top" ? 2.1 : 0.7);
+      c.vy -= su * this.g * (c.tur === "top" ? 2.1 : 0.7);
       const surtme = 1 - su * 0.055;
       c.vx *= surtme; c.vy *= surtme; c.w *= surtme;
       if (!c.islak && Math.hypot(c.vx, c.vy) > 2) {
@@ -598,7 +607,7 @@ export class Dunya {
       c.w *= 0.86;
       c.yuru = 0;
     } else {
-      c.vy += YER;
+      c.vy += this.g;
       if (c.bayilma) {
         c.vx *= c.yerde ? 0.9 : 1;
         c.w += (c.yikil * 1.5 - c.aci) * 0.02;
@@ -617,7 +626,7 @@ export class Dunya {
     }
     const su = this.suOrani(c.x, c.y - 4, c.r + 3);
     if (su > 0) {
-      c.vy -= su * YER * 1.7;
+      c.vy -= su * this.g * 1.7;
       c.vx *= 1 - su * 0.05; c.vy *= 1 - su * 0.06;
       c.w -= Math.sin(c.aci) * 0.02;
     }
@@ -746,9 +755,9 @@ export class Dunya {
       p.vy += (hy - p.y) * yay + ((p.y - s.y) / s.r) * basinc * 0.35;
       p.vx += (s.vx - p.vx) * sonum;
       p.vy += (s.vy - p.vy) * sonum;
-      p.vy += YER;
+      p.vy += this.g;
       if (p.y >= 0 && this.hucre(Math.floor(p.x), Math.floor(p.y)) === SU) {
-        p.vy -= YER * (sert >= 1 ? 0.5 : 2.2);
+        p.vy -= this.g * (sert >= 1 ? 0.5 : 2.2);
         p.vx *= 0.95; p.vy *= 0.94;
         s.yerde = Math.max(s.yerde, 2);
       }
@@ -983,7 +992,8 @@ export class Dunya {
   parcacikAdim() {
     const { W, H, izgara, maske } = this, kalan = [];
     for (const p of this.parcaciklar) {
-      p.vy = Math.min(p.vy + YER, HIZ_SINIRI);
+      if (p.serbest) { p.x += p.vx; p.y += p.vy; kalan.push(p); continue; }
+      p.vy = Math.min(p.vy + this.g, HIZ_SINIRI);
       p.vx *= 0.995;
       const ad = Math.max(1, Math.ceil(Math.max(Math.abs(p.vx), Math.abs(p.vy))));
       let kondu = false;
@@ -991,7 +1001,10 @@ export class Dunya {
         const x = p.x + p.vx / ad, y = p.y + p.vy / ad;
         const cx = Math.floor(x), cy = Math.floor(y);
         if (cx < 0 || cx >= W) { p.vx *= -0.4; continue; }
-        if (cy < 0) { p.x = x; p.y = y; continue; }
+        if (cy < 0) {
+          if (this.g < 0) { p.y = 0.5; p.vy = 0; break; }
+          p.x = x; p.y = y; continue;
+        }
         const n = cy * W + cx, engel = cy >= H ? HARF : bitkiMi(izgara[n]) && p.t !== SU ? BOS : izgara[n], cisim = cy < H ? maske[n] : 0;
         if (!engel && !cisim) { p.x = x; p.y = y; continue; }
         if (cisim) { // Dökülen tane çarptığı cismi iter.
@@ -999,6 +1012,7 @@ export class Dunya {
           if (c?.n && !c.emme && this.em(c, p.t)) { kondu = true; break; }
           if (c) this.it(c, (p.vx * 0.006) / c.m, (p.vy * 0.006) / c.m);
         }
+        if (this.g < 0) { p.vy = 0; p.vx = rast(-0.5, 0.5); break; }
         if (Math.hypot(p.vx, p.vy) > 1.6 && Math.random() < 0.55 && engel <= HARF) {
           const yatay = Math.floor(p.y) === cy;
           if (yatay) p.vx *= -0.35; else { p.vy *= -rast(0.15, 0.4); p.vx += rast(-0.6, 0.6); }
@@ -1026,6 +1040,15 @@ export class Dunya {
 
   izgaraAdim() {
     const { W, H, izgara: g, maske } = this;
+    if (this.g < 0) { // Ağırlık yok: taneler yavaş yavaş yerden kopar.
+      for (let i = 0; i < W * 4; i++) {
+        const n = Math.floor(Math.random() * g.length), t = g[n];
+        if (t <= HARF || bitkiMi(t) || this.parcaciklar.length >= PARCACIK_SINIRI) continue;
+        g[n] = BOS;
+        this.tane((n % W) + 0.5, Math.floor(n / W) + 0.5, t, rast(-0.3, 0.3), rast(-0.5, -0.1));
+      }
+      return;
+    }
     const soldan = Math.random() < 0.5;
     for (let y = H - 1; y >= 0; y--) for (let k = 0; k < W; k++) {
       const x = soldan ? k : W - 1 - k, n = y * W + x, t = g[n];

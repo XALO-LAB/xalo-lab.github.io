@@ -13,6 +13,17 @@ const KESIFLER = [
   ["buhar", "Buhar", "Ateşin üstüne su dök.", "İkisi de yok olur."],
   ["zincir", "Zincirleme", "İki bombayı yan yana koy.", "Biri patlayınca öteki beklemez."],
   ["nakavt", "Nakavt", "Adama tıkla. Durma.", "Ayılınca bunu yanına bırakmaz."],
+  ["pervane", "Pervane", "X yerinde duramaz.", "Yanındakileri savurur."],
+  ["roket", "Roket", "İlk A'nın bacakları ısınıyor.", "Giden geri gelir."],
+  ["mancinik", "Mancınık", "İlk L'nin ayağına bir şey koy.", "Ne koyarsan fırlatır."],
+  ["delik", "Kara delik", "O'nun içi boş mu sandın?", "Yuttuğunu geri verir."],
+  ["lazer", "Lazer", "İkinci L parlamak istiyor.", "Sekerek ilerler."],
+  ["ucus", "Ağırlıksız", "İkinci A dünyayı ters görür.", "Sıkı tutun."],
+  ["parti", "Parti", "B'nin ritmi var.", "Sesi açarsan daha iyi."],
+  ["goz", "Göz", "Bir süre hiçbir şeye dokunma.", "O seni izliyordu."],
+  ["onarim", "Onarım", "Harfleri patlat ve bekle.", "Yazı kendini toplar."],
+  ["salla", "Çalkantı", "Tarayıcı penceresini sürükle.", "İçerisi de sallanır."],
+  ["final", "XALO LAB", "Adını baştan sona, harf harf söyle.", "Harfler artık altın."],
   ["gece", "Gece", "Güneşe tıkla.", "Aya tıklarsan sabah olur."],
 ];
 const oku = (k, v) => { try { return JSON.parse(localStorage.getItem(k)) ?? v; } catch { return v; } };
@@ -38,10 +49,10 @@ export function kesfet(id) {
   bulunan.add(id);
   yaz("xalo.kesif", [...bulunan]);
   yenile();
-  haber.textContent = `Yeni keşif: ${k[1]}. ${k[3]}`;
+  haber.textContent = k[1];
   haber.classList.add("acik");
   clearTimeout(zaman);
-  zaman = setTimeout(() => haber.classList.remove("acik"), 4500);
+  zaman = setTimeout(() => haber.classList.remove("acik"), 2600);
   cal("kesif");
 }
 dugme.addEventListener("click", () => defter.showModal());
@@ -95,6 +106,17 @@ const SESLER = {
   nakavt: () => [500, 420, 340, 200].forEach((f, i) => ton(f, f * 0.9, 0.16, "square", 0.04, i * 0.15)),
   volt: () => ton(1800, 200, 0.18, "sawtooth", 0.05),
   puhu: () => ton(300, 700, 0.6, "sine", 0.06),
+  nota: (i) => { ton([262, 294, 330, 392, 440, 523, 587][i], [262, 294, 330, 392, 440, 523, 587][i], 0.35, "triangle", 0.12); },
+  bas: (i) => { ton(120, 45, 0.18, "sine", 0.3); const f = [262, 330, 392, 523, 440, 392, 330, 294][i % 8]; ton(f, f, 0.2, "square", 0.035); if (i % 2) hisirti(0.05, 7000, 0.08); },
+  pervane: () => ton(90, 420, 2.6, "sawtooth", 0.03),
+  roket: () => { hisirti(2.4, 900, 0.35); ton(60, 400, 2.4, "sawtooth", 0.03); },
+  mancinik: () => ton(120, 700, 0.5, "triangle", 0.12),
+  delik: () => ton(220, 32, 3.6, "sine", 0.2),
+  lazer: () => ton(1400, 500, 0.6, "sawtooth", 0.03),
+  ucus: () => ton(200, 900, 1.6, "sine", 0.08),
+  fisek: () => { hisirti(0.35, 2200, 0.18); },
+  goz: () => ton(500, 160, 0.25, "sine", 0.1),
+  final: () => [262, 330, 392, 523, 659, 784].forEach((f, i) => ton(f, f, 0.3, "square", 0.04, i * 0.1)),
   kesif: () => [523, 659, 784].forEach((f, i) => ton(f, f, 0.12, "square", 0.035, i * 0.08)),
 };
 export function cal(ad, veri) {
