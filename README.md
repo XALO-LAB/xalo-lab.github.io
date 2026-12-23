@@ -32,6 +32,23 @@ Dosya yolları göreli olmalı: `oyun.js` çalışır, `/oyun.js` çalışmaz.
 
 Kapak 16:10 oranında PNG, JPG, WebP veya GIF olabilir.
 
+Telefon ekranındaki simge `assets/ikonlar/uzay-kacisi.png` dosyasından gelir. Yoksa kapak kullanılır.
+
+## Sürüm ve güncelleme notları
+
+`_data/notlar.yml` dosyasının en üstüne kayıt ekle. Simgenin yanındaki sürüm, o uygulamanın en üstteki kaydından gelir.
+
+## Sohbet
+
+Mesajlar ücretsiz bir Firebase Realtime Database'de durur.
+
+1. https://console.firebase.google.com adresinde proje aç.
+2. **Realtime Database** bölümünde veritabanı oluştur.
+3. **Rules** sekmesine `_sohbet/kurallar.json` içeriğini yapıştır, **Publish** düğmesine bas.
+4. **Data** sekmesindeki adresi `_config.yml` içindeki `sohbet_adresi` alanına yaz.
+
+Kurallar yalnızca yeni mesaj eklemeye izin verir. Mesaj silmek için **Data** sekmesini kullan.
+
 ## Güncelleme ve silme
 
 Aynı adla tekrar yüklenen dosya eskisinin yerine geçer. Silmek için dosyayı GitHub'da aç, sağ üstteki menüden **Delete file** seç.

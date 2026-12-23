@@ -1,4 +1,5 @@
 // Sitenin sahibi: olaylara tepkisi, şapkası ve savrulan kolları bacakları.
+import { otur } from "./koltuk.js";
 const rast = (a, b) => a + Math.random() * (b - a);
 const sec = (l) => l[Math.floor(Math.random() * l.length)];
 const UZUV = [ // [gövdedeki yer: yan, yukarı], bogum sayısı, bogum boyu
@@ -6,7 +7,7 @@ const UZUV = [ // [gövdedeki yer: yan, yukarı], bogum sayısı, bogum boyu
   { x: -3, y: 1, n: 5, boy: 1.7 }, { x: 3, y: 1, n: 5, boy: 1.7 },
 ];
 
-export const savruluyor = (d, c) => !c.buz && !(c.erime > 0.25) && (c === d.tutulan || c.askida || c.bayilma > 0 || c.sarsil > 16 || (!c.yerde && Math.hypot(c.vx, c.vy) > 1.6));
+export const savruluyor = (d, c) => !c.buz && !c.otur && !(c.erime > 0.25) && (c === d.tutulan || c.askida || c.bayilma > 0 || c.sarsil > 16 || (!c.yerde && Math.hypot(c.vx, c.vy) > 1.6));
 // Kollar ve bacaklar gövdeye asılı iptir: gövde dönünce, durunca, çarpınca geriden gelir.
 export function uzuvAdim(d, c) {
   const cs = Math.cos(c.aci), sn = Math.sin(c.aci);
@@ -64,12 +65,48 @@ function sapkaAra(d, c) {
   c.karar = 20;
   return true;
 }
+// Yanına vardığı şeye ne yapar?
+function vardi(d, c, is, o, yon) {
+  if (is === "otur") return otur(d, c, o, rast(700, 1300));
+  if (is === "sev" && !o.kavga && !o.tirnak) {
+    d.soyle(c, sec(["PİSİ PİSİ!", "CANIM!", "TATLIM!"]), 100);
+    c.bak = { x: o.x, y: o.y, son: d.zaman + 110 };
+    c.karar = 110;
+    o.plan = null; o.durum = "otur"; o.sure = o.oksar = 110; o.bakis = -yon;
+    d.parilti(o.x, o.y - 14, 12, "#ff9ec4", 1.3);
+    d.olay("mir");
+  } else if (is === "kov") {
+    d.soyle(c, "HAH!", 70);
+    c.vurus = 50; c.yon = yon;
+    d.it(o, yon * 3.4, -3.8);
+    if (o.tur === "kedi") { o.plan = o.tirnak = null; o.durum = "kos"; o.sure = 120; o.bakis = yon; o.kabar = 90; o.yerde = 0; }
+    d.olay("miyav");
+  } else if (is === "kurtar") {
+    c.vurus = 50; c.yon = yon;
+    if (o.yut?.t > 60) { d.tukur(o); d.soyle(c, "BIRAK ONU!", 90); }
+    d.it(o, yon * 1.5, -2);
+  }
+}
+// Arada bir kedilerden birini sevmeye gider.
+export function kediSev(d, c) {
+  if (Math.random() > 0.35 || c.erime > 0.3) return false;
+  const l = d.cisimler.filter((o) => o.tur === "kedi" && !o.askida && !o.plan && !o.kavga && !o.tirnak && !o.buz && Math.abs(o.y - c.y) < 20);
+  if (!l.length) return false;
+  c.git = { o: sec(l), t: 260, is: "sev" };
+  return true;
+}
 // Gidecek yeri varsa oraya yürür.
 export function adamIsi(d, c) {
   if (c.sapkasiz && sapkaAra(d, c)) return true;
   if (!c.git) return false;
   const dx = (c.git.o ? c.git.o.x : c.git.x) - c.x;
-  if (--c.git.t <= 0 || Math.abs(dx) < 14) { c.git = null; c.yuru = 0; c.karar = 50; return true; }
+  const { is, o } = c.git, yakin = Math.abs(dx) < (o?.n ? 26 : 16);
+  if (o && !d.cisimler.includes(o)) c.git.t = 0;
+  if (--c.git.t <= 0 || yakin) {
+    c.git = null; c.yuru = 0; c.karar = 50;
+    if (yakin && Math.abs((o?.y ?? c.y) - c.y) < 34) vardi(d, c, is, o, Math.sign(dx) || 1);
+    return true;
+  }
   c.yuru = c.yon = Math.sign(dx);
   c.karar = 20;
   return true;
@@ -77,6 +114,7 @@ export function adamIsi(d, c) {
 
 export function adamTepki(d, c, ad, x, y, o) {
   if (c.bayilma) return;
+  if (c.otur && ["kavga", "cicek", "gece"].includes(ad)) { c.bak = { x, y, son: d.zaman + 110 }; return ad === "kavga" ? d.soyle(c, "DURUN!", 90) : undefined; } // Koltuğundan izler.
   const u = Math.hypot(x - c.x, y - c.y), yon = Math.sign(x - c.x) || 1;
   c.bak = { x, y, son: d.zaman + 110 }; // Olay yerine bakar.
   const kac = (t) => { c.git = null; c.yuru = c.yon = -yon; c.karar = t; };
@@ -85,6 +123,7 @@ export function adamTepki(d, c, ad, x, y, o) {
     kac(110);
     if (u < 75) sapkaUc(d, c, -yon * 2, -3.4);
   } else if (ad === "kir") { d.soyle(c, sec(["YAZIM!", "OHA!", "HAYIR!"]), 90); c.git = { x, t: 160 }; }
+  else if (ad === "yutma") { d.soyle(c, o.tur === "kedi" ? "KEDİM!" : "OHA!", 90); c.git = { o: o.yutan, t: 300, is: "kurtar" }; }
   else if (ad === "cekim") { d.soyle(c, o?.tur === "kedi" ? "KEDİM!" : "YAKALA!", 90); c.git = { x, t: 140 }; }
   else if (ad === "canavar" && u < 120) { d.soyle(c, "O NE?", 80); kac(60); }
   else if (ad === "kavga") { d.soyle(c, "DURUN!", 90); c.git = { o, t: 260 }; }

@@ -1,0 +1,15 @@
+{
+  "rules": {
+    "sohbet": {
+      ".read": true,
+      "$mesaj": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['ad', 'metin', 'zaman'])",
+        "ad": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 24" },
+        "metin": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+        "zaman": { ".validate": "newData.val() === now" },
+        "$diger": { ".validate": false }
+      }
+    }
+  }
+}

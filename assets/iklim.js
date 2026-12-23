@@ -3,6 +3,7 @@
 import { BOS, HARF, SU, KUM, BITKI, KAR, BUZ, CAM, bitkiMi } from "./fizik.js";
 import { sapkaUc } from "./adam.js";
 import { urk } from "./kedi.js";
+import { kutuAdim } from "./koltuk.js";
 
 const rast = (a, b) => a + Math.random() * (b - a);
 const sinirla = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -201,10 +202,11 @@ function canliHavasi(d, c, s, k) {
     if (k > 0 && Math.random() < 0.003) d.soyle(c, sec(["BRRR!", "KAR!", "ÜŞÜDÜM!"]), 90);
   }
   if (c.buz) return;
+  if (c.uykuda && c.donuk > 0.4) c.donuk = 0.4; // Yan yana uyuyanlar donmaz.
   c.donuk = usu(d, c, k);
   if (c.donuk >= 1 && c.yerde && !c.bayilma && c !== d.tutulan) {
     c.buz = 1400;
-    c.plan = c.kavga = c.tirnak = c.git = c.soz = null;
+    c.plan = c.kavga = c.tirnak = c.git = c.soz = c.otur = null;
     c.aci = c.w = 0;
     d.parilti(c.x, c.y - 8, 24, "#c4e6ff", 2);
     d.olay("dondu");
@@ -222,34 +224,8 @@ export function buzKir(d, c) {
 export function buzAdim(d, c) {
   if (c.soz && --c.soz.omur <= 0) c.soz = null;
   if (c.atildi) c.atildi--;
-  if (c.yerde) c.yerde--;
   if (--c.buz <= 0 || d.isi > -0.3) return buzKir(d, c);
-  if (c === d.tutulan) d.cek(c); else c.vy += d.g;
-  const su = d.suOrani(c.x, c.y, c.r);
-  if (su) { c.vy -= su * d.g * 2; c.vy *= 0.94; }
-  if (c.yerde) c.vx *= 0.994;
-  c.aci = c.w = 0;
-  const L = d.enHizli(c);
-  c.vx = sinirla(c.vx, -L, L); c.vy = sinirla(c.vy, -L, L);
-  const alt = Math.max(1, Math.ceil(Math.hypot(c.vx, c.vy) / 2.5));
-  for (let i = 0; i < alt; i++) {
-    c.x += c.vx / alt; c.y += c.vy / alt;
-    for (let j = 0; j < 4; j++) {
-      let degdi = false;
-      for (const q of d.daireler(c)) {
-        const t = d.temas(q.x, q.y, q.r);
-        if (!t) continue;
-        degdi = true;
-        c.x += t.nx * t.derin; c.y += t.ny * t.derin;
-        if (t.ny < -0.5) c.yerde = 6;
-        const vn = c.vx * t.nx + c.vy * t.ny;
-        if (vn >= 0) continue;
-        c.vx -= t.nx * vn * 1.25; c.vy -= t.ny * vn * 1.25;
-        if (vn < -3.6) return buzKir(d, c);
-      }
-      if (!degdi) break;
-    }
-  }
+  if (kutuAdim(d, c, 0.994) > 3.6) buzKir(d, c);
 }
 
 // ---- Kartopu ve kardan adam ----

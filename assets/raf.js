@@ -1,4 +1,4 @@
-// Kartların adını ve açıklamasını oyunun kendi <title> ve description etiketlerinden okur.
+// Telefon ekranı: uygulamaların adını ve açıklamasını oyunun kendi <title> ve description etiketlerinden okur.
 const renkler = [["#ffcf33", "#1b1f5e"], ["#1b1f5e", "#ffcf33"], ["#ee3f73", "#ffffff"], ["#2c6bed", "#ffcf33"]];
 
 // Kapak görseli olmayan oyun için addan üretilen simetrik desen.
@@ -35,15 +35,33 @@ async function basiniOku(yol) {
   return metin;
 }
 
+const vitrin = document.querySelector(".vitrin");
 for (const oge of document.querySelectorAll(".oge")) {
-  const yol = oge.dataset.yol;
-  const kapak = oge.querySelector(".kapak");
-  if (!kapak.firstElementChild) kapak.innerHTML = desen(yol);
+  const yol = oge.dataset.yol, ikon = oge.querySelector(".ikon"), adYeri = oge.querySelector(".ad");
+  if (!ikon.firstElementChild) ikon.innerHTML = desen(yol);
+  let yazi = null;
+  if (oge.dataset.kapak && !vitrin.firstElementChild) { // Kapağı olan ilk uygulama büyük pencerede de durur.
+    const a = document.createElement("a"), resim = document.createElement("img");
+    a.href = oge.href;
+    resim.src = oge.dataset.kapak;
+    resim.alt = "";
+    yazi = document.createElement("span");
+    yazi.textContent = adYeri.textContent;
+    a.append(resim, yazi);
+    vitrin.append(a);
+  }
   basiniOku(yol).then((html) => {
     const belge = new DOMParser().parseFromString(html, "text/html");
-    const ad = belge.title.trim();
-    if (ad && !/^(document|untitled)$/i.test(ad)) oge.querySelector(".ad").textContent = ad;
-    const aciklama = belge.querySelector('meta[name="description" i]');
-    if (aciklama) oge.querySelector(".aciklama").textContent = aciklama.content;
+    const ad = belge.title.trim(), aciklama = belge.querySelector('meta[name="description" i]')?.content;
+    if (ad && !/^(document|untitled)$/i.test(ad)) {
+      adYeri.textContent = ad.split(/ [—–|-] /)[0]; // Simge altına kısa ad sığar.
+      oge.title = ad;
+    }
+    if (yazi) yazi.textContent = aciklama || ad || yazi.textContent;
   }).catch(() => {}); // Okunamazsa dosya adı kalır.
 }
+
+const saat = document.getElementById("saat");
+const saatYaz = () => { saat.textContent = new Date().toLocaleTimeString("tr", { hour: "2-digit", minute: "2-digit" }); };
+saatYaz();
+setInterval(saatYaz, 5000);
