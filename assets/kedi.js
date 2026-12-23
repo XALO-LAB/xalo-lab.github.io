@@ -38,7 +38,7 @@ export function urk(d, c, vx, vy) { // Yandı, ıslandı, patladı.
 }
 
 // ---- Planlar: birkaç saniye süren işler ----
-const oteki = (d, c) => d.cisimler.find((o) => o !== c && o.tur === "kedi" && !o.askida && o !== d.tutulan && !o.kavga && !o.tirnak);
+const oteki = (d, c) => d.cisimler.find((o) => o !== c && o.tur === "kedi" && !o.askida && o !== d.tutulan && !o.kavga && !o.tirnak && !o.buz);
 const basY = (o) => (o.tur === "adam" ? o.y - 15 : o.y);
 function sicra(c, dx, dy) { // Hedefe varacak kadar zıplar.
   c.vy = -sinirla(3.2 + Math.max(0, -dy) * 0.045, 3.2, 6);
@@ -63,7 +63,7 @@ function planAdim(d, c) {
     gec(c, uyku ? "uyu" : "otur", 420); gec(o, uyku ? "uyu" : "otur", 420);
     o.bakis = c.bakis = uyku ? c.bakis : c.bakis;
     d.parilti((c.x + o.x) / 2, c.y - 16, 10, "#ff9ec4", 1);
-    d.olay("sev");
+    d.olay("mir");
   } else if (p.tur === "kovala") {
     c.durum = "kos";
     if (o.tur === "kedi" && o.yerde && !o.plan) { o.bakis = Math.sign(o.x - c.x) || 1; if (o.x < 16 || o.x > d.W - 16) { o.vy = -4.4; o.vx = -o.bakis * 3; } gec(o, "kos", 30); }
@@ -153,7 +153,7 @@ export function kediTepki(d, c, ad, x, y, o) {
 function planSec(d, c) {
   const o = oteki(d, c), serbest = o && !o.plan && o.yerde && Math.abs(o.x - c.x) < 170 && Math.abs(o.y - c.y) < 40 && d.kediSon < d.zaman, z = Math.random();
   const adam = d.cisimler.find((a) => a.tur === "adam" && !a.bayilma && !a.askida && a !== d.tutulan && Math.abs(a.y - c.y) < 30);
-  if (serbest && z < 0.2) { gec(o, "otur", 300); planla(d, c, "takil", o, 400); }
+  if (serbest && z < (d.isi < -0.6 ? 0.55 : 0.2)) { gec(o, "otur", 300); planla(d, c, "takil", o, 400); }
   else if (serbest && z < 0.3) { gec(o, "otur", 260); planla(d, c, "kavga", o, 300); }
   else if (serbest && z < 0.42) planla(d, c, "kovala", o, 260);
   else if (adam && z < 0.52 && d.saldiriSon < d.zaman) { d.saldiriSon = d.zaman + 2100; planla(d, c, "saldir", adam, 420); }
@@ -223,9 +223,11 @@ export function kediAdim(d, c) {
   } else {
     c.vy += d.g;
     if (c.yerde) {
-      if (!d.hareketAz) dusun(d, c);
-      const hiz = c.durum === "yuru" ? 0.55 : c.durum === "kos" ? 1.9 : 0;
-      if (c.yerde) c.vx += (c.bakis * hiz - c.vx) * 0.16;
+      const erimis = c.erime || 0;
+      if (!d.hareketAz && erimis < 0.55) dusun(d, c); else if (erimis) gec(c, "otur", 40);
+      const hiz = (c.durum === "yuru" ? 0.55 : c.durum === "kos" ? 1.9 : 0) * (1 - erimis);
+      if (c.yerde) c.vx += (c.bakis * hiz - c.vx) * (c.buzda ? 0.02 : 0.16);
+      if (c.buzda) c.buzda--;
       c.adimlar += Math.abs(c.vx) * 0.32;
       c.w += -c.aci * 0.12; c.w *= 0.6;
     } else { // Havada ayaklarının üstüne döner.
@@ -248,6 +250,7 @@ export function kediAdim(d, c) {
       if (!t) break;
       c.x += t.nx * t.derin; c.y += t.ny * t.derin;
       const vn = c.vx * t.nx + c.vy * t.ny;
+      if (t.t === 17) c.buzda = 8; // Buz
       if (t.ny < -0.5) c.yerde = 6;
       else if (Math.abs(t.nx) > 0.8 && t.nx * c.bakis < 0 && (c.durum === "yuru" || c.durum === "kos")) {
         c.bakis *= -1;
@@ -284,7 +287,7 @@ export function kuyrukAdim(d, c) {
     const [ax, ay] = c.durum === "tisla" || c.kabar ? [geri * 0.12 + Math.sin(z * 6 + i) * 0.1, -0.5]
       : c.durum === "uyu" || c.durum === "otur" ? [geri * (0.2 - o * 0.1) + Math.sin(z + i * 0.5) * 0.1, 0.06 - o * 0.16]
       : [geri * 0.22 + Math.sin(z * 2 + i * 0.7) * 0.12, 0.05 - o * 0.4];
-    p.x += vx + ax; p.y += vy + ay + 0.04;
+    p.x += vx + ax + d.ruzgar * 0.3; p.y += vy + ay + 0.04;
   });
   for (let k = 0; k < 4; k++) for (let i = 1; i < l.length; i++) {
     const a = l[i - 1], b = l[i], dx = b.x - a.x, dy = b.y - a.y, u = Math.hypot(dx, dy) || 1, f = ((u - 2.1) / u) * (i === 1 ? 1 : 0.5);

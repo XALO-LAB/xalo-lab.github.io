@@ -6,7 +6,7 @@ const UZUV = [ // [gövdedeki yer: yan, yukarı], bogum sayısı, bogum boyu
   { x: -3, y: 1, n: 5, boy: 1.7 }, { x: 3, y: 1, n: 5, boy: 1.7 },
 ];
 
-export const savruluyor = (d, c) => c === d.tutulan || c.askida || c.bayilma > 0 || c.sarsil > 16 || (!c.yerde && Math.hypot(c.vx, c.vy) > 1.6);
+export const savruluyor = (d, c) => !c.buz && !(c.erime > 0.25) && (c === d.tutulan || c.askida || c.bayilma > 0 || c.sarsil > 16 || (!c.yerde && Math.hypot(c.vx, c.vy) > 1.6));
 // Kollar ve bacaklar gövdeye asılı iptir: gövde dönünce, durunca, çarpınca geriden gelir.
 export function uzuvAdim(d, c) {
   const cs = Math.cos(c.aci), sn = Math.sin(c.aci);
@@ -19,7 +19,7 @@ export function uzuvAdim(d, c) {
       const vx = (p.x - p.ox) * 0.94, vy = (p.y - p.oy) * 0.94;
       p.ox = p.x; p.oy = p.y;
       const cirp = c.bayilma || c.askida ? 0 : Math.sin(d.zaman * 0.45 + k * 1.9) * (u.kol ? 0.32 : 0.2); // Ayıkken çırpınır.
-      p.x += vx + cirp + u.x * 0.012; p.y += vy + d.g * 0.8;
+      p.x += vx + cirp + u.x * 0.012 + d.ruzgar * 0.05; p.y += vy + d.g * 0.8;
       if (d.kati(p.x, p.y)) { p.y = p.oy; if (d.kati(p.x, p.y)) p.x = p.ox; }
     });
     for (let t = 0; t < 4; t++) for (let i = 1; i < l.length; i++) {
