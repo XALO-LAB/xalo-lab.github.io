@@ -4,11 +4,12 @@ import { generateKeyPairSync, sign } from 'node:crypto';
 import { WebSocket } from 'ws';
 
 const ORIGIN = 'https://xalo-lab.github.io';
-const { sunucuKur } = await import('../sunucu.js');
+const { sunucuKur } = await import('../cekirdek.js');
 const { fark } = await import('../fark.js');
 const { Oda } = await import('../oda.js');
 const { gmMi, ozet } = await import('../gm.js');
 const { temizMac } = await import('../metin.js');
+const { indir } = await import('../sunucu.js');
 
 let http, wss, adres;
 before(async () => { ({ http, wss } = sunucuKur({ gmKontrol: async (j) => j === 'gm-jetonu' })); await new Promise((r) => http.listen(0, r)); adres = 'localhost:' + http.address().port; });
@@ -26,8 +27,9 @@ async function istemci() {
   const ws = new WebSocket(`ws://${adres}/ws`, { origin: ORIGIN });
   await new Promise((r, h) => { ws.on('open', r); ws.on('error', h); });
   let i = 0;
-  const durum = {};
-  const c = { ws, token: undefined, iste: (b, r = 'room') => new Promise((tamam) => {
+  const durum = {}, olaylar = [];
+  ws.on('message', (ham) => { const m = JSON.parse(ham); if (m.o) olaylar.push(...m.o); });
+  const c = { ws, olaylar, token: undefined, iste: (b, r = 'room') => new Promise((tamam) => {
     const no = ++i;
     ws.on('message', function dinle(ham) {
       const m = JSON.parse(ham);
@@ -241,4 +243,73 @@ test('bozuk ileti sunucuyu düşürmez', async () => {
   c.ws.send('null');
   await new Promise((r) => c.ws.on('close', r));
   assert.equal((await a.esitle()).s, 200);
+});
+
+test('silah: atış herkese, hasar vurulana gider; can yalnızca vurulan bildirince düşer', async () => {
+  const [a, b] = await ikili(), G = { 8: 1 };
+  await a.esitle(G); await b.esitle({ ...G, 0: 20 });
+  const y = await a.iste({ l: [{ k: 'ates', s: 'g_a1', a: [0, 1, 0], b: [20, 1, 0], h: [[b.pid, 34, 1], ['p99', 50], [a.pid, 50]] }] }, 'olay');
+  assert.deepEqual([y.s, y.d], [200, { hp: 100 }]);
+  await b.esitle(G);
+  assert.deepEqual(b.olaylar.map((o) => o.k), ['ates', 'hasar']);
+  assert.deepEqual([b.olaylar[1].n, b.olaylar[1].kafa, b.olaylar[1].kim, b.olaylar[1].y], [34, 1, a.pid, [20, 0]]);
+  assert.equal(a.olaylar.length, 0);
+  assert.equal((await b.iste({ l: [{ k: 'yara', n: 30, kim: a.pid }] }, 'olay')).d.hp, 70);
+  const { d } = await a.esitle(G);
+  assert.deepEqual([d.players[1].hp, d.players[1].hurt], [70, 1]);
+  assert.deepEqual(a.olaylar, [{ k: 'sonuc', pid: b.pid, n: 30, hp: 70 }]);
+  await b.iste({ l: [{ k: 'yara', n: 240, kim: a.pid }] }, 'olay');
+  await a.iste({ l: [{ k: 'vur', s: 'sopa', h: [[b.pid, 20]] }] }, 'olay');        // düşene vurulmaz
+  await b.esitle(G);
+  assert.equal(b.olaylar.length, 2);
+  await a.esitle({}); await a.iste({ l: [{ k: 'at', s: 'terlik', a: [0, 1, 0], b: [1, 1, 1] }] }, 'olay');   // başka haritaya geçmez
+  await b.esitle(G);
+  assert.equal(b.olaylar.length, 2);
+  assert.equal((await a.iste({}, 'olay')).s, 400);
+});
+
+test('yumruk: yuvarlanan kaçar, savunan az yara alır', () => {
+  const o = new Oda('K', [], null, 0), p = poz({ 2: 1 }), q = poz({ 3: Math.PI });
+  const a = o.katil({ name: 'A', pose: p }, 0), b = o.katil({ name: 'B', pose: q }, 0);
+  o.esitle(b, { pose: q, canli: { roll: 0.4 } }, 0); o.esitle(a, { pose: p, attack: true }, 0);
+  assert.equal(b.can, 100);
+  o.esitle(b, { pose: q, canli: { block: 1 } }, 0); o.esitle(a, { pose: p, attack: true }, 500);
+  assert.equal(b.can, 95);
+});
+
+test('Alice: tek oyuncu yürütür, susarsa ya da çıkarsa son haliyle başkasına geçer', () => {
+  const o = new Oda('K', [], null, 0), G = poz({ 8: 1 });
+  const a = o.katil({ name: 'A', pose: G }, 0), b = o.katil({ name: 'B', pose: G }, 0), c = o.katil({ name: 'C', pose: poz() }, 0);
+  o.esitle(a, { pose: G, alice: { x: 1, m: 1 } }, 0);
+  assert.deepEqual(o.esitle(b, { pose: G, alice: { x: 9 } }, 100).alice, { sahip: a.pid, d: { x: 1, m: 1 } });
+  assert.equal(o.esitle(c, { pose: poz() }, 100).alice, null);
+  const ilet = (p, l) => [...o.olay(p, { l }, 200).giden];
+  assert.equal(ilet(b, [{ k: 'alice', is: 'hit', g: 2, y: [1, 0] }])[0][0], a);
+  assert.equal(ilet(b, [{ k: 'vur', s: 'alice', h: [[a.pid, 18]] }]).length, 0);
+  assert.equal(ilet(a, [{ k: 'vur', s: 'alice', h: [[b.pid, 18]] }])[0][1][0].s, 'alice');
+  assert.deepEqual(o.esitle(b, { pose: G }, 2000).alice, { sahip: b.pid, d: { x: 1, m: 1 } });
+});
+
+test('takım maçı: kurulum odaya ortak, maç sürerken kilitli; rakip arayan odada görünür', () => {
+  const o = new Oda('K', [], null, 0);
+  const a = o.katil({ name: 'A', pose: poz() }, 0), b = o.katil({ name: 'B', pose: poz() }, 0);
+  assert.deepEqual(o.macEsle(a, { d: { team: 0 }, ayar: { size: 9, len: 7, diff: 2, bot: 1 } }, 0).ayar, { size: 4, len: 7, diff: 2, bot: 1 });
+  assert.deepEqual(o.esitle(b, { pose: poz() }, 0).futbol, { m: 0, b: [a.pid] });
+  o.macEsle(a, { d: { team: 0, host: { st: 'play', mid: '1' } } }, 100);
+  assert.equal(o.macEsle(b, { d: {}, ayar: { size: 1 } }, 100).ayar.size, 4);
+  assert.deepEqual(o.esitle(b, { pose: poz() }, 100).futbol, { m: 1, b: [] });
+});
+
+test('kendini güncelleme: surum.json depodaki dosyalarla aynı; inen sürüm çalışır, bozuk dosya reddedilir', async () => {
+  const { createServer } = await import('node:http'), { readFileSync } = await import('node:fs'), { createHash } = await import('node:crypto');
+  const oku = (ad) => readFileSync(new URL('../' + ad, import.meta.url)), { dosyalar } = JSON.parse(oku('surum.json'));
+  for (const [ad, o] of Object.entries(dosyalar)) assert.equal(createHash('sha256').update(oku(ad)).digest('hex'), o, ad + ' değişmiş: guncelle.mjs --sunucu çalıştır');
+  let boz = '';
+  const s = createServer((i, y) => y.end(i.url.slice(1) === boz ? 'x' : oku(i.url.slice(1))));
+  await new Promise((r) => s.listen(0, r));
+  const kaynak = `http://localhost:${s.address().port}/`, klasor = new URL('../guncel/', import.meta.url);
+  assert.equal(typeof (await import(await indir(kaynak, klasor))).sunucuKur, 'function');
+  boz = 'oda.js';
+  await assert.rejects(indir(kaynak, klasor), /özet/);
+  s.close();
 });

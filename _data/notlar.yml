@@ -2,6 +2,16 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "18.2"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Odada herkes birbirini vurabiliyor. Ateşli silahlar, sopa, tava, sapan, terlik ve öbür atılanlar hasar veriyor, kafadan vuruş iki kat.
+    - Arkadaşının atışı, sesi ve fırlattığı eşya senin ekranında da görünüyor.
+    - Alice odada tek. Aynı anda canavara dönüşüyor, herkes aynı Alice'le dövüşüyor.
+    - Futbolda geri sayım kalktı. Takımlar dolunca maç hemen başlıyor, herkes aynı maça giriyor, geç kalan süren maça katılıyor.
+    - Boş yerlere bot koymak isteğe bağlı. Maçı kuran çıkarsa maç kalanlarla sürüyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "18.1"
   tarih: 23 Aralık 2026
   notlar:

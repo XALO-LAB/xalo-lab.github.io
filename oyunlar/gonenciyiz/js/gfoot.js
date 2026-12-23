@@ -83,12 +83,12 @@ place:()=>place(state.ball,CX,CZ),
   world(on){hud.className='';state.charging=false;state.tap=state.down=0;if(!on){match.abort();ctx.kit?.(null);match.M.kitT=null}},
   noKick:q=>q===state.ball&&(state.ctrl||state.charging||!!state.tap||match.on),
   // sol tık: true dönerse yumruk yerine top oynanır
-  press(P,held){if(!/^(fist|gear)$/.test(held))return false;if(!near(P)||match.on&&!match.may()){if(!match.on)return false;match.tackle();return true}
+  press(P,held){if(!/^(fist|gear)$/.test(held))return false;if(!near(P)||match.on&&!match.may()){if(!match.icinde)return false;match.tackle();return true}
    if(match.holding()){hit('pas',.5);return true}if(state.ball.pos.y-P.y>.42){hit('sut',.6);return true}
    if(state.tap&&now()-state.tap<DBL){hit('sut',.72);return true}
    state.down=now();state.charge=0;return true},
   release(P){if(!state.down)return false;const t=now()-state.down;state.down=0;if(state.charging){if(near(P))hit('sut',min(1,state.charge));state.charging=false;return true}if(t<HOLD+60)state.tap=now();return true},
-  candidates(x,z,P){const out=[];if(!state.run&&!match.on&&hypot(x-CX,z-CZ)<1.8)out.push({key:'foot',label:'Takım maçı kur',d:hypot(x-CX,z-CZ)-1.1,act:()=>match.open(),ic:'trophy',at:[CX,.2,CZ]});return out},
+  candidates(x,z,P){const out=[];const kenar=match.kosuyor&&!match.icinde&&inPitch(x,z);if(!state.run&&(!match.on&&hypot(x-CX,z-CZ)<1.8||kenar))out.push({key:'foot',label:kenar?'Maça katıl':'Takım maçı kur',d:kenar?.2:hypot(x-CX,z-CZ)-1.1,act:()=>match.open(),ic:'trophy',at:[CX,.2,CZ]});return out},
   update(dt,c){const q=state.ball&&!state.ball.dead?state.ball:(state.ball=spawnBall(),state.ball),P=c.P,on=inPitch(c.x,c.z)||state.run
    if(state.tap&&now()-state.tap>=DBL){if(near(P))hit('pas',.4);else state.tap=0}
    if(state.down&&!state.charging&&now()-state.down>HOLD){if(near(P)){state.charging=true;state.charge=0}else state.down=0}

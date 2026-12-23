@@ -257,6 +257,6 @@ export function party($,hooks){
  if(fragment()&&!location.search.includes('profil'))requestAnimationFrame(open)
  return {open,launch,nearby,give,refresh,flush(n){flush=n;refresh()},roster:()=>players.map(p=>({pid:p.pid,name:p.name+(p.pid===lobby?.pid?' (sen)':'')})),
   identity(prof){if(lobby)return;nick.value=prof.name;palette=prof.appearance.coat;drawColors()},
-  dress(a){if(lobby)outfit=a},punch(){if(!lobby)return;attack=true;if(!syncing){clearTimeout(timer);sync()}},headers,render,sendLamp,active:()=>!!lobby,isOpen:()=>panel.open,positions:()=>Array.from(peers.values(),q=>q.pose)}
+  dress(a){if(lobby)outfit=a},punch(){if(!lobby)return;attack=true;if(!syncing){clearTimeout(timer);sync()}},headers,render,sendLamp,active:()=>!!lobby,isOpen:()=>panel.open,arkadaslar:()=>peers,positions:()=>Array.from(peers.values(),q=>q.pose)}
 }
 

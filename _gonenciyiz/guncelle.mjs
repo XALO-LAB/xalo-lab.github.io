@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 // Gönenciyiz'in tek dosyalık çevrimdışı sürümünü siteye kurar:
 //   node _gonenciyiz/guncelle.mjs <gonenciyiz-offline-vNN.html>
+// Yalnızca sunucu/ altı değiştiyse: node _gonenciyiz/guncelle.mjs --sunucu
 // Kod ve varlıkları ayrı dosyalara böler, sunucunun oyundan bilmesi gerekenleri çıkarır.
 // Beklenen bir parça bulunamazsa hiçbir şey yazmadan durur.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { YAMALAR, EKLER } from './yamalar.mjs';
 
 const burasi = dirname(fileURLToPath(import.meta.url));
 const hedef = process.env.HEDEF || join(burasi, '..', 'oyunlar', 'gonenciyiz');
@@ -15,6 +17,14 @@ const GITHUB_SINIRI = 95 * 1024 * 1024;
 
 const dur = (m) => { console.error('DURDU: ' + m); process.exit(1); };
 const ozet = (v) => createHash('sha256').update(v).digest('hex').slice(0, 10);
+
+// Oda sunucusu açılışta bu listeyle kendini günceller (sunucu/sunucu.js).
+function sunucuSurumu() {
+  const k = join(burasi, 'sunucu'), adlar = ['cekirdek.js', 'fark.js', 'gm.js', 'metin.js', 'oda.js', 'oyun-bilgisi.json'];
+  const dosyalar = Object.fromEntries(adlar.map((ad) => [ad, createHash('sha256').update(readFileSync(join(k, ad))).digest('hex')]));
+  writeFileSync(join(k, 'surum.json'), JSON.stringify({ dosyalar }, null, 2) + '\n');
+}
+if (process.argv[2] === '--sunucu') { sunucuSurumu(); console.log('sunucu/surum.json yazıldı.'); process.exit(); }
 
 const kaynak = process.argv[2] || dur('Oyun dosyasını ver: node _gonenciyiz/guncelle.mjs <dosya.html>');
 const html = readFileSync(kaynak, 'utf8');
@@ -81,33 +91,24 @@ const yeniSozlesme = Object.fromEntries(Object.entries(sozlesme).map(([ad, k]) =
 const sozlesmeYolu = join(burasi, 'sozlesme.json');
 const eskiSozlesme = existsSync(sozlesmeYolu) ? JSON.parse(readFileSync(sozlesmeYolu, 'utf8')) : {};
 
-// ----- Yamalar: oyunun odaya yollamadığı görünüm ve hareketler canli.js'e bağlanır -----
-const YAMALAR = {
-  'game.js': [
-    ['avatarV2=av;playerMotion=av.animate', 'avatarV2=av;playerMotion=GONENCIYIZ_CANLI.sar(av.animate,look)'],
-    ['makeAvatar(object,mapLook(look),{holdModel:(kind,g)=>itemModel({group,tube,bulb,box,mesh},kind,g)})', "makeAvatar(object,mapLook(look),{holdModel:(kind,g)=>heldModel(kind,g,look?.v2?.skins?.[kind]||'')})"],
-  ],
-  'party.js': [
-    ["const look=data.style?data.style.join(','):styleKeys.map(k=>data.appearance[k]).join(',')", "const look=(data.style?data.style.join(','):styleKeys.map(k=>data.appearance[k]).join(','))+(data.bak?JSON.stringify(data.bak):'')"],
-    ['data.appearance=styleFrom(data.style)', 'data.appearance={...styleFrom(data.style),...(data.bak?{v2:data.bak}:{})}'],
-    ['lerp(5),a.position.y>.02,lerp(6)', 'lerp(5),GONENCIYIZ_CANLI.havada(q,a.position.y),lerp(6)'],
-    ['lie:B[11]===7,gear:B[13]?0:q.combat.gear})', 'lie:B[11]===7,gear:B[13]?0:q.combat.gear,...GONENCIYIZ_CANLI.uygula(q,dt)});GONENCIYIZ_CANLI.arac(q,dt)'],
-  ],
-};
-for (const [ad, liste] of Object.entries(YAMALAR)) {
+// ----- Yamalar (yamalar.mjs) -----
+const yamali = new Set(Object.keys(YAMALAR));
+for (const ad of yamali) {
   let k = kod(ad);
-  for (const [eski, yeni] of liste) {
-    if (k.split(eski).length !== 2) dur(`${ad} içinde yamanacak satır bulunamadı: ${eski}`);
-    k = k.replace(eski, () => yeni);
+  const tek = (m) => { if (k.split(m).length !== 2) dur(`${ad} içinde yamanacak parça bulunamadı: ${m}`); return k.indexOf(m); };
+  for (const y of YAMALAR[ad]) {
+    const yeni = y.at(-1), i = tek(y[0]), son = y.length === 3 ? k.indexOf(y[1], i) : i + y[0].length;
+    if (son < 0) dur(`${ad} içinde yamanacak bölümün sonu yok: ${y[1]}`);
+    k = k.slice(0, i) + yeni + k.slice(son);
   }
-  if (ad === 'game.js') k += '\nGONENCIYIZ_CANLI.oyun={skins:()=>GS.skins,skate,heldModel,T}\n';
+  k += EKLER[ad] ?? '';
   dosyalar.set('js/' + ad, Buffer.from(k));
   moduller.set(ad, ozet(k));
 }
 
 // ----- index.html -----
 // Adresteki ?v= özeti sayesinde değişmeyen dosya önbellekten, değişen dosya sunucudan gelir.
-const baglanti = readFileSync(join(burasi, 'baglanti.js')), hesap = readFileSync(join(burasi, 'hesap.js')), canli = readFileSync(join(burasi, 'canli.js'));
+const baglanti = readFileSync(join(burasi, 'baglanti.js')), hesap = readFileSync(join(burasi, 'hesap.js')), canli = readFileSync(join(burasi, 'canli.js')), pvp = readFileSync(join(burasi, 'pvp.js'));
 const adres = readFileSync(join(hedef, 'sunucu-adresi.js'));
 const js = (ad) => `./js/${ad}`, surumlu = (ad) => `${js(ad)}?v=${moduller.get(ad)}`;
 const harita = JSON.stringify({ imports: Object.fromEntries([...moduller.keys()].map((ad) => [js(ad), surumlu(ad)])) });
@@ -123,6 +124,7 @@ const basla = `<script>
 <script src="sunucu-adresi.js?v=${ozet(adres)}"></script>
 <script src="hesap.js?v=${ozet(hesap)}"></script>
 <script src="canli.js?v=${ozet(canli)}"></script>
+<script src="pvp.js?v=${ozet(pvp)}"></script>
 <script src="baglanti.js?v=${ozet(baglanti)}"></script>
 <script type="module" src="${surumlu('game.js')}"></script>`;
 govde = govde.replace(taklit[0], () => `<script>${temizTaklit}</script>`)
@@ -132,6 +134,7 @@ dosyalar.set('index.html', Buffer.from(govde));
 dosyalar.set('baglanti.js', baglanti);
 dosyalar.set('hesap.js', hesap);
 dosyalar.set('canli.js', canli);
+dosyalar.set('pvp.js', pvp);
 
 // ----- Yaz: yalnızca değişenler, artık olmayanları sil -----
 const KORUNAN = new Set(['sunucu-adresi.js', 'kapak.jpg']);
@@ -150,6 +153,7 @@ for (const g of readdirSync(hedef, { recursive: true, withFileTypes: true })) {
   if (!dosyalar.has(yol) && !KORUNAN.has(yol)) { rmSync(tam); silinen++; }
 }
 writeFileSync(bilgiYolu, bilgi);
+if (!process.env.BILGI) sunucuSurumu();
 if (!process.env.HEDEF) writeFileSync(sozlesmeYolu, JSON.stringify(yeniSozlesme, null, 2) + '\n');
 
 console.log(`${/<title>(.*?)<\/title>/.exec(html)?.[1]}: ${moduller.size} modül, ${varliklar.size} varlık. ${yazilan} dosya yazıldı, ${silinen} dosya silindi.`);

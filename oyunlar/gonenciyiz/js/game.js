@@ -1066,6 +1066,7 @@ function updateNeeds(dt){
 }
 function damage(n,cause){
  if(gmState.god||!fight.hp)return
+ if(cause==='npc')GONENCIYIZ_PVP.yara(n)
  fight.hp=max(0,fight.hp-n)
  if(fight.hp<=0)die(cause)
 }
@@ -1408,7 +1409,7 @@ function matchState(data,victim){
   deathCause=needs.thirst>=100?'thirst':needs.hunger>=100?'hunger':r&&smell[r]>=35?'smell':stuckT>0?'stuck':''
   if(deathCause)die(deathCause)
  }
- if(data.hurt!==fight.hurt&&data.hp<fight.hp){flash=.38;{const q=team.positions().filter(v=>!v[8]).sort((a,b)=>Math.hypot(a[0]-P.x,a[2]-P.z)-Math.hypot(b[0]-P.x,b[2]-P.z))[0];fight.hitDir=q?{x:P.x-q[0],z:P.z-q[2]}:null;fight.hitPow=min(1.8,.7+(fight.hp-data.hp)/20);if(q){const l=Math.hypot(P.x-q[0],P.z-q[2])||1;vx+=(P.x-q[0])/l*3.2;vz+=(P.z-q[2])/l*3.2}}bank.play('hurt',{vol:.5});if(data.hp===0)respawn=performance.now()+3600}
+ if(data.hurt!==fight.hurt&&data.hp<fight.hp){flash=.38;{const q=team.positions().filter(v=>!!v[8]===!!garden).sort((a,b)=>Math.hypot(a[0]-P.x,a[2]-P.z)-Math.hypot(b[0]-P.x,b[2]-P.z))[0];fight.hitDir=q?{x:P.x-q[0],z:P.z-q[2]}:null;fight.hitPow=min(1.8,.7+(fight.hp-data.hp)/20);if(q){const l=Math.hypot(P.x-q[0],P.z-q[2])||1;vx+=(P.x-q[0])/l*3.2;vz+=(P.z-q[2])/l*3.2}}bank.play('hurt',{vol:.5});if(data.hp===0)respawn=performance.now()+3600}
  if(!fight.hp&&data.hp)revive()
  if(victim){crossHit();if(victim.hp===0||victim.dead||victim.ko)scores.stat('kill')}
  Object.assign(fight,{hp:data.hp,gear:data.gear,hurt:data.hurt})
@@ -2144,7 +2145,7 @@ function chargeRelease(){
   v=S.vel.clone().multiplyScalar(1+off*.85+(Math.random()-.5)*run);rot(v,(Math.random()-.5)*((off?.04+abs(off)*.16:.008)*stats.mult.basketSide()+run*2)-S.side*.8)
   const t=!off&&!S.side?'Temiz bırakış':S.side&&abs(S.side)>.04?(S.side>0?'Sağa kaçtı':'Sola kaçtı'):off<-.02?'Kısa':off>.02?'Uzun':'';if(t)chaos.floatText(t,P.x,P.y+2.3,P.z);if(t==='Temiz bırakış')bank.play('ui_select_003',{vol:.3})}
  v.x+=(Math.random()-.5)*drunk*1.2;v.z+=(Math.random()-.5)*drunk*1.2
- arcade.freeShot(S.from,v,P);bag.consume();bank.play('swing2',{vol:.35});chaos.event('shot',0);scores.stat('throw')
+ arcade.freeShot(S.from,v,P);GONENCIYIZ_PVP.sut(S.from,v);bag.consume();bank.play('swing2',{vol:.35});chaos.event('shot',0);scores.stat('throw')
  shotRel=.75;fight.swing=0;nextPunch=performance.now()+450
 }
 // ── smaç: potanın önünde çift zıpla, havada çift tıkla
@@ -2212,7 +2213,7 @@ function hunt(e){
  if(reloadT)return false
  if(magOf(e.kind)<=0){if(t-shotAt>260||!g.auto)bank.play('dryfire',{vol:.5});reload();return true}
  ammo[e.kind]--;hero.rotation.y=yaw;const f=yaw,L=/[tr]/.test(g.cat)?.62:.95,d=new T.Vector3();cam.getWorldDirection(d);const q=cos(Math.asin(clamp(d.y,-1,1))),m=avatarV2?.muzzle?.()||new T.Vector3(P.x-sin(f)*L*q+cos(f)*.16,P.y+1.42+d.y*L,P.z-cos(f)*L*q-sin(f)*.16)
- G.range.fire(e,m,g);shotAt=fight.strike=t;fight.combo=2;fight.dur=.32;nextPunch=t+60000/g.rpm;fovKick=max(fovKick,g.kick*1.3);crossKick()
+ G.range.fire(e,m,g);GONENCIYIZ_PVP.ates(e.kind,m);shotAt=fight.strike=t;fight.combo=2;fight.dur=.32;nextPunch=t+60000/g.rpm;fovKick=max(fovKick,g.kick*1.3);crossKick()
  if(g.geo.p)bank.play('pump',{vol:.62,delay:.16});else if(g.cat==='k'&&g.rpm<60)bank.play('bolta',{vol:.6,delay:.26})
  return true
 }
@@ -2229,7 +2230,7 @@ function fire(e){
  cam.getWorldDirection(aimDir)
  const pitch=clamp(Math.asin(clamp(aimDir.y,-1,1))+.06,-.35,.6),f=yaw+(Math.random()-.5)*(.03+drunk*.12*stats.mult.drunkAim())*stats.mult.spread()
  const dir=new T.Vector3(-sin(f)*cos(pitch),sin(pitch),-cos(f)*cos(pitch)),from=new T.Vector3(P.x-sin(yaw)*.45+cos(yaw)*.12,P.y+1.4,P.z-cos(yaw)*.45-sin(yaw)*.12)
- {const to=aimPoint(from),sp=chaos.throwSpeed(dart?'dart':'tas'),v=chaos.solve(from,to,sp),sc=(.012+drunk*.1*stats.mult.drunkAim())*stats.mult.spread();v.x+=(Math.random()-.5)*sp*sc;v.y+=(Math.random()-.5)*sp*sc;v.z+=(Math.random()-.5)*sp*sc;chaos.throwItem(dart?'dart':'tas',from,dir,v)}bag.consume()
+ {const to=aimPoint(from),sp=chaos.throwSpeed(dart?'dart':'tas'),v=chaos.solve(from,to,sp),sc=(.012+drunk*.1*stats.mult.drunkAim())*stats.mult.spread();v.x+=(Math.random()-.5)*sp*sc;v.y+=(Math.random()-.5)*sp*sc;v.z+=(Math.random()-.5)*sp*sc;GONENCIYIZ_PVP.firlat(dart?'dart':'tas',from,dir,v)}bag.consume()
  // namlu ağzı: parlama, kıvılcım, duman, geri tepme
  if(dart){const m=from.clone().addScaledVector(dir,.25)
   for(let i=0;i<18;i++)chaos.sparks.emit(m.x,m.y,m.z,dir.x*4+(Math.random()-.5)*2,dir.y*4+(Math.random()-.5)*2,dir.z*4+(Math.random()-.5)*2,{color:i%3?'#ffd27a':'#ffffff',s:.035,life:.12+Math.random()*.08,g:0,d:6})
@@ -2245,13 +2246,13 @@ function hurtPlayer(n,dir,who){
  if(!fight.hp||gmState.god)return
  if(rollT>0){chaos.floatText('Kaçtı!',P.x,2,P.z);chaos.event('dodge',25,P);return}
  const l=Math.hypot(dir.x,dir.z)||1
- n=guardHit(n,dir,who);if(!n)return
- if(garden&&G.riding){fight.hp=max(0,fight.hp-n);flash=max(flash,.5);shake=max(shake,.4);if(fight.hp>0)return;G.wild.dismount(true);fight.hp=1}
+ if(who!=='kurşun')n=guardHit(n,dir,who);if(!n)return
+ if(garden&&G.riding){GONENCIYIZ_PVP.yara(n);fight.hp=max(0,fight.hp-n);flash=max(flash,.5);shake=max(shake,.4);if(fight.hp>0)return;G.wild.dismount(true);fight.hp=1}
  if(skate.on)return skate.bail('Çarptı')
  fight.hitDir={x:dir.x/l,z:dir.z/l};fight.hitPow=clamp(n/12,.4,1.8);if(n>=6){bank.play('hurt',{vol:.6});freeze=max(freeze,.045)}
  n=Math.max(1,Math.round(n*stats.mult.taken()));stats.onEvent('hurt');damage(n,'npc');fight.hurt=performance.now();fight.react=.55;fight.reactKind=1+Math.floor(Math.random()*4)
- vx+=dir.x/l*5.4;vz+=dir.z/l*5.4;shake=max(shake,.42);hitGlow=.6
- if(n>=12&&!fallT&&!seat&&!stats.mult.noKnock()&&Math.random()<.5){knock(2.5);startFall()}
+ vx+=dir.x/l*(who==='kurşun'?1.2:5.4);vz+=dir.z/l*(who==='kurşun'?1.2:5.4);shake=max(shake,.42);hitGlow=.6
+ if(n>=(who==='kurşun'?45:12)&&!fallT&&!seat&&!stats.mult.noKnock()&&Math.random()<.5){knock(2.5);startFall()}
  chaos.floatText('-'+n,P.x,2.1,P.z,n>=12)
 }
 function swing(e){
@@ -2264,13 +2265,13 @@ function swing(e){
  for(let i=0;i<16;i++)setTimeout(()=>{const f=hero.rotation.y+(spin?-i/15*6.28:(swingN===1?1:-1)*(1.1-i/15*2.2)),r=W.reach*.75;chaos.bits.emit(P.x-sin(f)*r,P.y+1.05+(swingN===1?i:15-i)*.025,P.z-cos(f)*r,0,0,0,{color:'#ffffff',s:.05,life:.18,g:0,d:0,fade:1})},dur*1000*(.18+i*.018))
  setTimeout(()=>{if(!fight.hp)return;const n=rivals.melee(P,yaw,(W.reach+(spin?.4:0))*(spin?stats.mult.spinReach():1),W.kind,W.power*(spin?1.45:1)*stats.mult.meleeDmg(),spin),c=chaos.punch(P,yaw,W.reach,W.power*(spin?1.8:1.2),{sopa:23,tava:17,semsiye:15,kilic:14,uskumru:12,yastik:9}[e.kind]||0,pitch)
   if(garden&&G.wild?.melee(P,yaw,W.reach,W.power*30*(spin?1.45:1)*stats.mult.meleeDmg())){shake=max(shake,.3);freeze=.06;crossHit()}
-  const dg=life.hitCone(P,yaw,W.reach,W.power)
+  const dg=[life.hitCone(P,yaw,W.reach,W.power),GONENCIYIZ_PVP.yakin(e.kind,W.reach+(spin?.4:0),W.power*(spin?1.45:1)*stats.mult.meleeDmg(),spin)].some(Boolean)
   if(n||c||dg){crossHit();bank.play({sopa:'bonk',semsiye:'bonk',tava:'impact_plate_light',yastik:'pillow',uskumru:'squelch',kilic:'parry'}[e.kind]||'punchhit',{vol:.7,rate:e.kind==='tava'?.75:spin?.88:1});{const f=yaw,q=W.reach*.8;for(let i=0;i<(spin?20:12);i++)chaos.sparks.emit(P.x-sin(f)*q,P.y+1.1,P.z-cos(f)*q,-sin(f)*2+(Math.random()-.5)*5,Math.random()*3,-cos(f)*2+(Math.random()-.5)*5,{color:i%2?'#fff2c0':'#ffffff',s:.04,life:.16,g:4,d:4})}fovKick=max(fovKick,spin?4:2);shake=max(shake,W.kind==='pan'?.6:.35);freeze=.06;hitGlow=.35}},dur*(spin?700:430))
  return true
 }
 function weaponMenu(){return {title:'Silah dolabı',icon:'swords',items:weaponStock.map(k=>({label:kinds[k].name,icon:kinds[k].icon,img:itemImg(k),sub:{sopa:'Ağır, yere serer',tava:'TANG! En sert',yastik:'Zararsız ama uçurur',uskumru:'Hızlı, kokulu',kilic:'Uzun menzil',semsiye:'En uzun menzil'}[k],act:()=>{if(bag.add(k,true)>=0){bank.play('rpg_beltHandle1',{vol:.5});notify(kinds[k].name+' elinde.',1100);leaveCard()}}}))}}
 function navOk(x,z){const a=[slide,sideSlide,suiteSlide,wcSlide,garden];slide=sideSlide=suiteSlide=wcSlide=1;garden=false;const v=ok(x,z);[slide,sideSlide,suiteSlide,wcSlide,garden]=a;return v}
-window.__life=null;const life=lifeRef=window.__life=makeLife({busyHands:()=>/drink|food|smoke/.test(bag.heldEntry()?.type||''),scene,chaos,sfx:bank,navOk,free:(x,z)=>ok(x,z),notify,getAC,getP:()=>P,getMode:()=>mode,getWeather:()=>weather,mods:{hunger:()=>stats.mult.hunger(),anger:()=>stats.mult.anger()},getRivals:()=>rivalsRef,isDown:()=>!fight.hp,world:()=>garden&&G.ready?G:null,others:()=>team.positions().filter(v=>v[8]).map((v,i)=>({x:v[0],z:v[2],id:i})),onPeerBite:(id,dir)=>team.bitten?.(id,dir),onBite:(n,dir)=>{hurtPlayer(n,dir,'Alice');if(!fight.hp)setTimeout(()=>lifeRef?.sated(),900)},onShake:v=>{shake=max(shake,v)}})
+window.__life=null;const life=lifeRef=window.__life=makeLife({busyHands:()=>/drink|food|smoke/.test(bag.heldEntry()?.type||''),scene,chaos,sfx:bank,navOk,free:(x,z)=>ok(x,z),notify:(m,t)=>GONENCIYIZ_PVP.sessiz||notify(m,t),getAC,getP:()=>P,getMode:()=>mode,getWeather:()=>weather,mods:{hunger:()=>stats.mult.hunger(),anger:()=>stats.mult.anger()},getRivals:()=>rivalsRef,isDown:()=>!fight.hp,world:()=>garden&&G.ready?G:null,others:()=>GONENCIYIZ_PVP.oyuncular(),onPeerBite:id=>GONENCIYIZ_PVP.isir(id),onBite:(n,dir)=>{hurtPlayer(n,dir,'Alice');if(!fight.hp)setTimeout(()=>lifeRef?.sated(),900)},onShake:v=>{shake=max(shake,v)}})
 const streamer=makeStreamer(r,scene,cam)
 let wflash=0,loadDone=false
 // HDRI yansımaları: yalnız parlak/metal yüzeylere (cam, krom, lake, kutular), mat yüzeyler etkilenmez
@@ -2295,7 +2296,7 @@ function toyMenu(){return {title:'Oyuncak sandığı',icon:'swords',items:toySto
 const aimDir=new T.Vector3()
 let gStore=null
 const G=makeGonen({B,renderer:r,cam,bank,chaos,notify,time,parts:gonenParts({aiming:()=>aiming,buildActor,removeActor,team:()=>team,lock:()=>lock(),unlock:()=>unlock(),saveGS:()=>saveGS(),kit:c=>kit(c),pace:()=>pace,lunge:v=>lunge=max(lunge,v),slide:(y,d,v)=>{footS.t=footS.d=d;footS.v=v;footS.y=y;hero.rotation.y=y;chargeEl.hidden=true},face:y=>{hero.rotation.y=Math.atan2(sin(y),cos(y));nextPunch=0},warp:(x,z,y)=>{if(seat)stand();P.set(x,gndAt(x,z),z);yaw=y;hero.rotation.y=y;vx=vz=vy=0;pace=0;pitch=.14;air=false;jump.reset();dunk=null},bank,chaos,notify,icon,scores,kinds,bag,P:()=>P,hero,cam,scene,fight,GS,account:()=>account,hurt:(n,d,w)=>hurtPlayer(n,d,w),knock:p=>{knock(p);startFall()},itemModel:heldModel,openMenu:d=>openMenu(d),itemImg:k=>itemImg(k),leaveCard:()=>leaveCard(),openLoot:t=>openLoot(t),fridge:()=>openFridgeMenu(),keys:()=>keys,time,shake:v=>shake=max(shake,v),kick:(p,y)=>{pitch=clamp(pitch-p,-1.18,1.09);yaw+=y},slow:v=>freeze=max(freeze,v),yaw:()=>yaw,setYaw:v=>yaw=v,mode:()=>mode,state:()=>({page,task,seat,air,swim,fallT,pace,garden}),clear:clearInput,lights:()=>[],store:null,onStore:s=>gStore=s,dirty:()=>!!contact,travel:()=>travel(true),gravity:v=>{jump.g=v||[18.9,3.1,7.2,34][gmState.gravity]},photo:()=>photo,ukulele:()=>ukulele()})})
-G.aliceCast=(o,d,m)=>life.cast(o,d,m)
+G.aliceCast=(o,d,m)=>{const a=life.cast(o,d,m);return GONENCIYIZ_PVP.cast(o,d,a?a.D:m)||a}
 G.others=()=>team.positions().filter(v=>v[8])
 G.onShot=h=>crossHit(!!h)
 G.onReady=E=>{const o=1000,add=(x,z,ry,h,n,t)=>{seats.push([x+o,z+o,ry,h+.0,n,t]);return seats.length-1};for(const q of E.seats)add(q[0],q[1],q[2],q[3]+.21,q[4],q[5]);for(const q of E.screens)tv.addLocal({slot:q.slot,name:q.name,point:[q.point[0]+o,q.point[1],q.point[2]+o],front:q.front,width:q.width,range:q.range,reach:q.slot==='g_mutfak'?2.3:3.6,zone:q.slot==='g_mutfak'?'mutfak':'salon'});tv.addLocal({slot:'g_hoparlor',name:'Balkon hoparlörleri',audio:true,point:[o-.6,1.4,o-5.95],spots:[[o-2.12,1.1,o-5.95],[o+.92,1.1,o-5.95]],front:[0,1],width:.5,range:9});G.speakerLevel=()=>tv.level()
@@ -2320,7 +2321,7 @@ const aimHit=new V()
 function aimPoint(from){
  cam.getWorldDirection(aimDir);const o=cam.position,skip=Math.max(.2,(from.x-o.x)*aimDir.x+(from.y-o.y)*aimDir.y+(from.z-o.z)*aimDir.z),H=arcade.hoop,live=[],rb=chaos.rayBodies(cv1.copy(o).addScaledVector(aimDir,skip),aimDir,garden?90:34),lim=rb?skip+rb.D+.02:1e9;if(!garden){for(const n of rivals.list)live.push([n.pos.x,n.pos.z,.4,1.85]);for(const v of team.positions())if(!v[8])live.push([v[0],v[2],.42,1.85])}
  const inR=(x,z)=>x>-9.1&&x<9.05&&z>0&&z<24.2,start=inR(from.x,from.z)
- if(garden){for(let q=skip;q<140;q+=q<12?.07:q<40?.16:.4){if(q>=lim)return aimHit.copy(o).addScaledVector(aimDir,lim).clone();aimHit.copy(o).addScaledVector(aimDir,q);const {x,y,z}=aimHit;if(y<=G.y(x,z)+.02||G.solidAt(x,y,z)||life.dog&&Math.hypot(x-life.dog.base.position.x,z-life.dog.base.position.z)<(life.dog.monster?1:.4)&&y<life.dog.base.position.y+(life.dog.monster?2.6:.9)||G.parts.some(p=>p.aim?.(x-1000,y,z-1000)))break}return aimHit.clone()}
+ if(garden){for(let q=skip;q<140;q+=q<12?.07:q<40?.16:.4){if(q>=lim)return aimHit.copy(o).addScaledVector(aimDir,lim).clone();aimHit.copy(o).addScaledVector(aimDir,q);const {x,y,z}=aimHit;if(y<=G.y(x,z)+.02||G.solidAt(x,y,z)||GONENCIYIZ_PVP.onunde(x,y,z)||life.dog&&Math.hypot(x-life.dog.base.position.x,z-life.dog.base.position.z)<(life.dog.monster?1:.4)&&y<life.dog.base.position.y+(life.dog.monster?2.6:.9)||G.parts.some(p=>p.aim?.(x-1000,y,z-1000)))break}return aimHit.clone()}
  for(let q=skip;q<46;q+=q<12?.09:.22){if(q>=lim)return aimHit.copy(o).addScaledVector(aimDir,lim).clone();aimHit.copy(o).addScaledVector(aimDir,q);const {x,y,z}=aimHit;if(y<=.02){aimHit.y=.02;break}
   if(live.some(b=>Math.hypot(x-b[0],z-b[1])<b[2]&&y<b[3]))break
   if(H&&abs(z-H.board.z)<.1&&abs(x-H.board.x)<H.board.w&&abs(y-H.board.y)<H.board.h)break
@@ -2361,8 +2362,8 @@ function toss(e){
  const t=performance.now()
  hero.rotation.y=yaw
  const {dir,from,vel}=throwVector()
- if(e.type==='squirt'){bank.play('squirt',{vol:.55});chaos.squirt(from,dir);rivals.spray(from,dir);nextPunch=t+140}
- else{chaos.throwItem(e.kind,from,dir,vel);scores.stat('throw');bank.play('swing2',{vol:.5});fight.strike=t;fight.combo=2;fight.dur=.42;nextPunch=t+430}
+ if(e.type==='squirt'){bank.play('squirt',{vol:.55});chaos.squirt(from,dir);GONENCIYIZ_PVP.su(from,dir);rivals.spray(from,dir);nextPunch=t+140}
+ else{GONENCIYIZ_PVP.firlat(e.kind,from,dir,vel);scores.stat('throw');bank.play('swing2',{vol:.5});fight.strike=t;fight.combo=2;fight.dur=.42;nextPunch=t+430}
  bag.consume()
 }
 let walked=0
@@ -2758,7 +2759,7 @@ function frame(now){
  hall.visible=A.visible&&(!!gl||page==='flight'||cam.position.z>-.5||cam.position.x>6||cam.matrixWorld.elements[10]<.7)
  if(A.visible)updateCoast(time.value,outsideVisible(),cam)
  sky.update(time.value);scene.userData.indoor=garden?G.ready&&G.indoor(P.x,P.z):P.z>0&&P.x<9
- team.render(sim,cam,time.value,garden,page==='play'||page==='tv'||page==='pause');displayMedia()
+ GONENCIYIZ_PVP.kare(sim);team.render(sim,cam,time.value,garden,page==='play'||page==='tv'||page==='pause');displayMedia()
  {
   const inside=garden?G.ready&&G.roofed(cam.position.x,cam.position.z):cam.position.z>0&&cam.position.x<9.1&&cam.position.x> -9.1&&cam.position.z<24.1
   lensWet+=(((weather===1?.75:weather===4?1:0)*(inside?0:1))-lensWet)*min(1,dt*1.5)
@@ -2876,3 +2877,4 @@ window.__dbg={guns:GUNS,ammo,reload,tv,team,queasy(v){queasy=v},gmud:()=>gardenM
 
 
 GONENCIYIZ_CANLI.oyun={skins:()=>GS.skins,skate,heldModel,T}
+GONENCIYIZ_PVP.oyun={T,P,GUNS,chaos,bank,scene,cam,fight,life,scores,heldModel,notify,crossHit,hurtPlayer,yaw:()=>yaw,garden:()=>!!garden,arkadaslar:()=>team.arkadaslar()}
