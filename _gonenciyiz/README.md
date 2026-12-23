@@ -7,6 +7,8 @@
 | Google girişi, skorlar, ilerleme | `_gonenciyiz/hesap.js` ve `assets/uyelik.js` | Firebase, sitenin sohbetiyle aynı proje |
 | Oyunu sunucuya bağlayan kod | `_gonenciyiz/baglanti.js` | Oyunla birlikte |
 | Odada görünüm ve hareketleri paylaşan kod | `_gonenciyiz/canli.js` | Oyunla birlikte |
+| Birbirine vurma, ortak Alice | `_gonenciyiz/pvp.js` | Oyunla birlikte |
+| Oyuna uygulanan yamalar (futbol eşleşmesi dahil) | `_gonenciyiz/yamalar.mjs` | Güncelleme aracı uygular |
 | Güncelleme aracı | `_gonenciyiz/guncelle.mjs` | Güncellemeyi yapan bilgisayar |
 
 ## Yeni sürüm kurma
@@ -35,8 +37,14 @@ iki tarayıcıyla oda kurup dene. "tarayıcı kayıtları" değiştiyse yeni kay
 - Takım maçını oyuncuların tarayıcıları yürütür, sunucu paketleri dağıtır.
 - Skorları oyuncunun tarayıcısı bildirir; hile yapmak isteyen yapabilir.
 - GM paneli yalnızca Salih'in Google hesabına açıktır, hangi odada olursa olsun. Odada sunucu hesabı Google'ın imzalı jetonundan doğrular (`sunucu/gm.js`). E-posta depoda yazmaz; değiştirmek için yeni özeti `gm.js` ve `hesap.js` içindeki `GM_OZETI` satırlarına yaz.
-- Odada can sunucuda tutulur. Yumruk ve GM'in verdiği ekipman arkadaşa vurur; çantadaki silahlar ve hayvanlar vurmaz, çünkü oyun bunları sunucuya bildirmez.
-- Oyunun kendisi v18 kıyafetini ve bazı hareketleri odaya yollamaz. `guncelle.mjs` içindeki `YAMALAR` birkaç satırı `canli.js`'e bağlar; oyun o satırları değiştirirse araç `DURDU` der, yama yeni satıra göre düzeltilir.
-- Hayvanlar, komşular, fırlatılan eşyalar ve havadaki toplar her oyuncuda ayrıdır; oyun bunları odaya yollamaz.
+- Odada can sunucuda tutulur. İsabeti vuranın ekranı bulur, hasarı vurulanın ekranı hesaplar (yuvarlanma, savunma), sunucu canı düşürür. Yumruğu sunucu hesaplar.
+- Alice'i Gönen'deki bir oyuncunun tarayıcısı yürütür, ötekiler onu izler. O oyuncu çıkarsa iş başkasına geçer.
+- Futbol maçını bir oyuncunun tarayıcısı yürütür. Kurulum (kişi, bot, süre, zorluk) odaya ortaktır. Yürüten çıkarsa ya da donarsa maçı başkası sürdürür.
+- Oyunun oda eksikleri `yamalar.mjs` ile kapatılır. Oyun o satırları değiştirirse araç `DURDU` der, yama yeni satıra göre düzeltilir.
+- Kurtlar, komşular ve yerdeki eşyalar her oyuncuda ayrıdır.
+
+## Sunucunun güncellenmesi
+
+`sunucu/sunucu.js` her açılışta `main` dalındaki son sunucu kodunu indirir ve onunla çalışır. Sunucu boşta uyuyup yeniden açıldığı için güncelleme kendiliğinden gelir. `sunucu/` altında bir dosya değişince `node _gonenciyiz/guncelle.mjs --sunucu` çalıştır; `surum.json` eskiyse test uyarır. Yalnızca `sunucu.js` ya da `package.json` değişirse Render'da elle dağıtım gerekir: xalo-gonenciyiz > Manual Deploy > Deploy latest commit. Çalışan sürüm https://xalo-gonenciyiz.onrender.com adresinde `surum` olarak yazar.
 
 Testler: `cd _gonenciyiz/sunucu && npm ci && npm test`

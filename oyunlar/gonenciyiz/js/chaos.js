@@ -270,7 +270,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function sweep(b){
   if(b.dead||b.sleep||b.x0===undefined)return;if(b.trail&&b.airborne>0&&b.vel.lengthSq()>60)bits.emit(b.pos.x,b.pos.y,b.pos.z,0,0,0,{color:b.trail,s:.017,life:.16,g:0,d:0,fade:1});const dx=b.pos.x-b.x0,dy=b.pos.y-b.y0,dz=b.pos.z-b.z0,L=hypot(dx,dy,dz);if(L<b.r*1.2&&L<.12)return
   let best=null,bt=2;for(const o of bodies){if(o===b||o.dead||o.kind===b.kind&&PUNCH[b.kind]||b.lastBody===o&&b.age-b.lastBodyT<.25)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,o.pos.x,o.pos.y+(o.shape==='can'?0:0),o.pos.z,b.r+max(o.r,o.h*.8));if(t>=0&&t<bt){bt=t;best=o}}
-  let T_=null;for(const q of targets){if((q.env==='g')!==!!env||q.live&&!q.live()||q.last&&performance.now()-q.last<350)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,q.x,q.y,q.z,b.r+q.r);if(t>=0&&t<bt){bt=t;T_=q;best=null}}
+  let T_=null;for(const q of targets){if((q.env==='g')!==!!env||q.live&&!q.live(b)||q.last&&performance.now()-q.last<350)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,q.x,q.y,q.z,b.r+q.r);if(t>=0&&t<bt){bt=t;T_=q;best=null}}
   if(!best&&!T_)return
   const sp=b.vel.length(),dir=new T.Vector3(dx/L,dy/L,dz/L),p=new T.Vector3(b.x0+dx*bt,b.y0+dy*bt,b.z0+dz*bt)
   if(T_){T_.last=performance.now();T_.on(b,sp,p,dir);if(!T_.through&&!b.dead){b.pos.copy(p);b.vel.multiplyScalar(-.25);b.vel.y+=1}return}

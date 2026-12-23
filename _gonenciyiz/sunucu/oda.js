@@ -12,6 +12,7 @@ const TEKLIF_SURESI = 15_000;
 const TUM_ISIKLAR = 0xffff;
 const GUN_ADIMI = 120_000;
 const MAC_BITIS = 3000;
+const ALICE_SESSIZLIK = 1500;   // Alice'i yürüten oyuncu bu kadar susarsa (arka plana atılan sekme) iş başkasına geçer.
 const MAC_SESSIZLIK = 5000;     // Maç paketi kesilen oyuncu maçtan düşer.
 
 // pose dizisindeki yerler (game.js → wirePose)
@@ -23,6 +24,8 @@ const GORUNUM = ['gender', 'cut', 'beard', 'style', 'skin', 'hair', 'hat', 'glas
 const ODALAR = { wc: [-2.5, 1.25, 12.6, 17], bath: [-2.5, 1, 17, 24] };
 const MENZIL = [1.75, 2.3, 2.12, 8];
 const HASAR = [16, 23, 34, 12];
+const EN_COK_HASAR = 240;
+const MAC_SURUYOR = /^(kick|play|goal)$/;
 const KOMBO_GUCU = [1, 1.3, 2.2];
 
 export class Hata extends Error {
@@ -75,6 +78,9 @@ export class Oda {
     this.teklif = null;
     this.bitenTeklifler = [];
     this.sonAdim = now;
+    this.alice = null;            // Alice'in son hali; aliceSahibi yollar
+    this.aliceSahibi = null;
+    this.macAyar = { size: 1, len: 6, diff: 1, bot: 0 };
     this.ekranlar = new Map(ekranlar.map((e) => [e.slot, {
       ...e, state: { slot: e.slot, video: '', offset: 0, playing: 0, changed: 0, revision: 0 },
     }]));
@@ -159,6 +165,7 @@ export class Oda {
     if (body.appearance) p.gorunum = gorunumOku(body.appearance);
     if (body.bak) p.bak = temizVeri(body.bak, 4000) ?? p.bak;
     p.canli = temizVeri(body.canli, 1500);
+    if (body.alice && this.aliceyiYuruten(now) === p) this.alice = temizVeri(body.alice, 600) ?? this.alice;
     if (p.paket && body.ack === p.paket.id) p.paket = null;
     if (Number.isInteger(body.toggle) && body.toggle >= 0 && body.toggle < 16) this.isiklar ^= 1 << body.toggle;
     if (body.flush) {
@@ -197,11 +204,64 @@ export class Oda {
       if (d > 0.3 && bakis < (silah === 3 ? 0.94 : 0.48)) continue;
       hedef = q; enYakin = d;
     }
-    if (!hedef) return null;
-    hedef.can = Math.max(0, hedef.can - Math.round(HASAR[silah] * KOMBO_GUCU[kombo - 1]));
+    if (!hedef || hedef.canli?.roll > 0) return null;      // yuvarlanan kaçar
+    const { block } = hedef.canli || {};
+    const karsida = -(hedef.poz[X] - p.poz[X]) * Math.sin(hedef.poz[YON]) - (hedef.poz[Z] - p.poz[Z]) * Math.cos(hedef.poz[YON]) < 0;
+    hedef.can = Math.max(0, hedef.can - Math.round(HASAR[silah] * KOMBO_GUCU[kombo - 1] * (block && karsida ? 0.3 : 1)));
     hedef.yara++;
     if (!hedef.can) this.oldur(hedef, now);
     return { pid: hedef.pid, hp: Math.ceil(hedef.can) };
+  }
+
+  // ----- Anlık olaylar: silah, silahla vuruş, fırlatma, Alice -----
+  // İsabeti vuranın ekranı bulur, hasarı vurulanın ekranı son haline getirir (yuvarlanma, savunma, yetenekler)
+  // ve 'yara' olarak bildirir. Can yalnızca burada düşer.
+  olay(p, body, now) {
+    if (!Array.isArray(body?.l)) throw new Hata(400, 'Olay eksik.');
+    const giden = new Map();
+    const yolla = (q, o) => { if (!giden.has(q)) giden.set(q, []); giden.get(q).push(o); };
+    const nokta = (v) => (Array.isArray(v) && v.length === 3 ? v.map((x) => sayi(x, -1e4, 1e4)) : null);
+    const ad = (v) => (typeof v === 'string' && /^[\w-]{1,24}$/.test(v) ? v : '');
+    const cevre = () => this.liste.filter((q) => q !== p && ayniYerde(p, q));
+    for (const o of body.l.slice(0, 40)) {
+      if (!o || typeof o !== 'object') continue;
+      if (o.k === 'yara') {
+        const n = sayi(o.n, 0, EN_COK_HASAR);
+        if (!p.can || !n) continue;
+        p.can = Math.max(0, p.can - n);
+        p.yara++;
+        if (!p.can) this.oldur(p, now);
+        const vuran = this.oyuncu(o.kim);
+        if (vuran && vuran !== p) yolla(vuran, { k: 'sonuc', pid: p.pid, n: Math.round(n), hp: Math.ceil(p.can) });
+      } else if (o.k === 'alice') {
+        const sahip = this.aliceyiYuruten(now);
+        if (sahip && sahip !== p && ad(o.is)) yolla(sahip, { k: 'alice', kim: p.pid, is: ad(o.is), g: sayi(o.g, 0, 20), y: this.yonOku(o.y) });
+      } else if (p.can && (o.k === 'ates' || o.k === 'at' || o.k === 'vur')) {
+        const s = ad(o.s), a = nokta(o.a), b = nokta(o.b);
+        if (!s) continue;
+        if (o.k !== 'vur') {
+          if (!a || !b) continue;
+          for (const q of cevre()) yolla(q, { k: o.k, kim: p.pid, s, a, b });
+        }
+        for (const h of Array.isArray(o.h) ? o.h.slice(0, 8) : []) {
+          const q = Array.isArray(h) && this.oyuncu(h[0]), n = sayi(h?.[1], 0, EN_COK_HASAR);
+          if (!q || q === p || !q.can || !n || !ayniYerde(p, q)) continue;
+          if (s === 'alice' && this.aliceyiYuruten(now) !== p) continue;
+          yolla(q, { k: 'hasar', kim: s === 'alice' ? '' : p.pid, t: o.k, s, n, kafa: h[2] ? 1 : 0, y: this.yonOku(o.y) ?? [q.poz[X] - p.poz[X], q.poz[Z] - p.poz[Z]] });
+        }
+      }
+    }
+    return { hp: Math.ceil(p.can), giden };
+  }
+
+  yonOku(v) { return Array.isArray(v) && v.length === 2 ? v.map((x) => sayi(x, -100, 100)) : null; }
+
+  // Alice'i Gönen'deki bir oyuncunun tarayıcısı yürütür, ötekiler onun yolladığını gösterir.
+  // Yürüten Gönen'de ve bağlı kaldıkça değişmez.
+  aliceyiYuruten(now) {
+    const uygun = (q) => q && this.oyuncular.get(q.token) === q && q.poz[GONEN] && !q.koptu && now - q.gorulme < ALICE_SESSIZLIK;
+    if (!uygun(this.aliceSahibi)) this.aliceSahibi = this.liste.find(uygun) ?? null;
+    return this.aliceSahibi;
   }
 
   // ----- Hediye ve takas -----
@@ -275,11 +335,24 @@ export class Oda {
     if (d.host?.st === 'end' && d.host.mid !== p.macBitis?.d.host.mid) p.macBitis = { d: { ...d, team: d.team ?? p.mac?.team ?? null }, now };
     p.mac = d.team == null && p.macBitis && now - p.macBitis.now < MAC_BITIS ? p.macBitis.d : d;
     p.macZamani = now;
+    // Kurulum odaya ortaktır: kim değiştirirse herkeste değişir, maç sürerken kilitlidir.
+    if (body.ayar && !this.macVar(now)) {
+      const { size, len, diff, bot } = body.ayar;
+      this.macAyar = { size: tam(size, 1, 4), len: tam(len, 1, 10), diff: tam(diff, 0, 2), bot: bot ? 1 : 0 };
+    }
     const canli = this.liste.filter((q) => q.mac && now - q.macZamani < MAC_SESSIZLIK);
-    return { me: p.pid, all: canli.map((q) => ({ pid: q.pid, name: q.ad, d: q.mac })) };
+    return { me: p.pid, ayar: this.macAyar, all: canli.map((q) => ({ pid: q.pid, name: q.ad, d: q.mac })) };
   }
 
-  // ----- GM işlemleri (p.gm, sunucu.js'te doğrulanır) -----
+  macVar(now) { return this.liste.some((q) => q.mac && now - q.macZamani < MAC_SESSIZLIK && MAC_SURUYOR.test(q.mac.host?.st)); }
+
+  // Sahada olmayanlar da rakip arandığını görsün.
+  futbolDurumu(now) {
+    const m = this.macVar(now) ? 1 : 0;
+    return { m, b: m ? [] : this.liste.filter((q) => q.mac?.team != null && q.mac.host?.st !== 'end' && now - q.macZamani < MAC_SESSIZLIK).map((q) => q.pid) };
+  }
+
+  // ----- GM işlemleri (p.gm, cekirdek.js'te doğrulanır) -----
   yalnizGm(p) {
     if (!p.gm) throw new Hata(403, 'GM izni bu hesapta yok.');
   }
@@ -349,6 +422,8 @@ export class Oda {
       parcel: p.paket,
       victim: kurban,
       owner: this.yonetici.pid,
+      futbol: this.futbolDurumu(now),
+      alice: p.poz[GONEN] ? { sahip: this.aliceyiYuruten(now)?.pid ?? '', d: this.alice } : null,
       players: this.liste.map((q) => ({
         pid: q.pid, name: q.ad, coat: q.gorunum[8], style: q.gorunum, pose: q.poz, seen: q.gorulme,
         hp: Math.ceil(q.can), gear: q.ekipman, strike: q.vurus, hurt: q.yara, dirty: q.kirli, bak: q.bak, canli: q.canli,
