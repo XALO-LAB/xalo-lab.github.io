@@ -3,7 +3,8 @@
 // Taneler (kum, su, enkaz) ızgarada durur, havadayken serbest parçacıktır.
 // Top ve bomba dönen katı daire, slime ise kıvamlı sıvıdır.
 
-import { kediYap, kediAdim, kuyrukAdim, miyavla, urk } from "./kedi.js";
+import { kediYap, kediAdim, kuyrukAdim, kediTepki, miyavla, urk } from "./kedi.js";
+import { adamIsi, adamTepki, sapkaUc, uzuvAdim } from "./adam.js";
 
 export const BOS = 0, HARF = 1, ENKAZ = 2, SU = 3, KUM = 4; // KUM ve üstü: kum renkleri
 export const BITKI = 10, CICEK = 11, TOHUM = 15; // 11-14: çiçek renkleri
@@ -12,9 +13,9 @@ export const CINSLER = ["kor", "damla", "filiz", "volt", "tas", "puhu"];
 const kumMu = (t) => t === ENKAZ || (t >= KUM && t < BITKI);
 export const KUM_RENGI = 3, KUM_TONU = 2;
 const YER = 0.16, HIZ_SINIRI = 8, SAPAN_SINIRI = 12, ETKI = 7.5, ARALIK = 3.6, PARCACIK_SINIRI = 7000;
-const SINIR = { top: 12, slime: 6, bomba: 5, adam: 1, canavar: 6, kedi: 1 };
+const SINIR = { top: 12, slime: 6, bomba: 5, adam: 1, canavar: 6, kedi: 2, sapka: 1 };
 // Topun tuttuğunu kaçırmama olasılığı.
-const SANS = { slime: 0.75, kedi: 0.4, kor: 0.6, damla: 0.65, filiz: 0.7, volt: 0.5, tas: 0.4, puhu: 0.45 };
+const SANS = { slime: 0.75, kedi: 0.4, adam: 0.35, kor: 0.6, damla: 0.65, filiz: 0.7, volt: 0.5, tas: 0.4, puhu: 0.45 };
 
 const sinirla = (v, a, b) => (v < a ? a : v > b ? b : v);
 const rast = (a, b) => a + Math.random() * (b - a);
@@ -44,6 +45,10 @@ export class Dunya {
     this.imlec = null;
     this.tutulan = null;
     this.sapan = null;
+    this.dalgalar = []; // Şok dalgaları: {x, y, r, son}
+    this.imlecHizi = 0;
+    this.kediSon = 600; // Bu andan önce kediler takılmaz, kavga etmez.
+    this.saldiriSon = 900;
     this.donma = 0; // Sert vuruşta birkaç karelik duraksama.
     this.zaman = 0;
     this.oynadi = true;
@@ -73,6 +78,15 @@ export class Dunya {
     if (this.parcaciklar.length < PARCACIK_SINIRI) this.parcaciklar.push({ x, y, vx, vy, t });
   }
   olay(ad, veri) { this.olaylar.push([ad, veri]); }
+  duyur(ad, x, y, o) { // Çevredekiler olayı görür ve tepki verir.
+    if (this.hareketAz) return;
+    for (const c of this.cisimler.slice()) {
+      if (c.askida || c === this.tutulan) continue;
+      if (c.tur === "kedi") kediTepki(this, c, ad, x, y, o);
+      else if (c.tur === "adam") adamTepki(this, c, ad, x, y, o);
+      else if (c.tur === "canavar" && ad === "patla" && Math.abs(c.x - x) < 110) { c.yuru = Math.sign(c.x - x) || 1; c.karar = 120; if (c.yerde) c.vy = -2; }
+    }
+  }
   dok(x, y, tur, renk = 0, adet = 6) {
     for (let i = 0; i < adet; i++) {
       const px = x + rast(-3, 3), py = y + rast(-3, 3);
@@ -95,13 +109,13 @@ export class Dunya {
     const c = tur === "slime" ? this.slimeYap(x, y, ek.r) : tur === "canavar" ? {
       tur, x, y, vx, vy, aci: 0, w: 0, r: 7, m: ek.cins === "tas" ? 3 : 0.9, cins: ek.cins, bakis: vx < 0 ? -1 : 1,
       yuru: 0, karar: 50, yetenek: 110, yerde: 0, kirp: 100, hayalet: ek.cins === "puhu", hamle: 0,
-    } : tur === "kedi" ? kediYap(x, y, vx, vy) : tur === "adam" ? {
+    } : tur === "kedi" ? kediYap(x, y, vx, vy, ek.renk) : tur === "adam" ? {
       tur, x, y, vx, vy, aci: 0, w: 0, r: 7.5, kap: 30, m: 2, yon: 1, yuru: 0, karar: 60, adimlar: 0,
       yerde: 0, vurus: 0, sapka: 0, sapkaHiz: 0, kirp: 120,
       kayip: 0, morluk: 0, iyiles: 0, bayilma: 0, sarsil: 0, soz: null,
     } : {
-      tur, x, y, vx, vy, aci: rast(-0.4, 0.4), w: 0, r: tur === "top" ? 9 : 7.5,
-      m: tur === "top" ? 1 : 1.6, fitil: 150, icinde: null, yakala: 0, atildi: 0, firlat: 0, acik: 0,
+      tur, x, y, vx, vy, aci: rast(-0.4, 0.4), w: 0, r: tur === "top" ? 9 : tur === "sapka" ? 5 : 7.5,
+      m: tur === "top" ? 1 : tur === "sapka" ? 0.2 : 1.6, fitil: 150, icinde: null, yakala: 0, atildi: 0, firlat: 0, acik: 0,
     };
     if (ek.renk !== undefined) c.renk = ek.renk;
     if (tur === "slime") for (const p of c.n) { p.vx = vx; p.vy = vy; }
@@ -201,11 +215,12 @@ export class Dunya {
     top.vx *= 0.3;
     top.vy = -1.8;
     this.parilti(top.x, top.y, 44, "#ffffff", 3.2);
-    if (i) { this.cikar(top, i); return this.olay("ac"); }
+    if (i) { this.cikar(top, i); if (i.tur === "adam") this.soyle(i, "ÇIKTIM!", 100); return this.olay("ac"); }
     const vx = rast(-1.2, 1.2), y = top.y - top.r - 10, cins = (this.gece && Math.random() < 0.4 ? "puhu" : CINSLER[Math.floor(Math.random() * CINSLER.length)]);
     this.ekle("canavar", top.x, y, vx, -2.6, { cins });
     this.olay("ac");
     this.olay("canavar", cins);
+    this.duyur("canavar", top.x, y);
   }
 
   cikar(top, c) { // Yakalanan, topun üstünden dışarı fırlar.
@@ -216,6 +231,8 @@ export class Dunya {
     this.it(c, rast(-1.2, 1.2), -2.6);
     c.askida = false;
     c.bagisik = this.zaman + 150;
+    c.kavga = c.plan = c.tirnak = c.git = null;
+    c.aci = c.w = 0;
     c.hucreler = null;
     this.cisimler.push(c);
   }
@@ -239,6 +256,7 @@ export class Dunya {
     c.morluk++;
     c.iyiles = 0;
     this.olay("vur");
+    if (c.morluk % 3 === 0) sapkaUc(this, c, rast(-1.5, 1.5), -3.2);
     if (c.morluk < 9) return;
     c.morluk = 8;
     c.bayilma = 260;
@@ -437,6 +455,7 @@ export class Dunya {
         if (a >= 0 && a < this.W && b >= 0 && this.hucre(a, b) !== HARF) this.izgara[b * this.W + a] = t;
       }
       this.olay("cicek");
+      if (Math.random() < 0.3) this.duyur("cicek", x, y);
       return true;
     }
     const k = Math.random() < 0.3 ? (Math.random() < 0.5 ? -1 : 1) : 0;
@@ -497,7 +516,12 @@ export class Dunya {
     for (const c of once) if (c.askida) continue; else if (c.n) this.slimeAdim(c); else if (c.tur === "kedi") kediAdim(this, c); else if (c.tur === "adam") this.adamAdim(c); else if (c.tur === "canavar") this.canavarAdim(c); else this.daireAdim(c);
     this.carpismalar();
     this.sapan?.adim();
-    for (const c of this.cisimler) if (c.tur === "kedi") kuyrukAdim(this, c);
+    for (const c of this.cisimler) if (c.tur === "kedi") kuyrukAdim(this, c); else if (c.tur === "adam") uzuvAdim(this, c);
+    for (const w of this.dalgalar) w.r += 4.5;
+    this.dalgalar = this.dalgalar.filter((w) => w.r < w.son);
+    const im = this.imlec, es = this.eskiImlec; // İmlecin hızı: kediler hızlı geçene atılır.
+    this.imlecHizi = im && es ? this.imlecHizi * 0.8 + Math.hypot(im.x - es.x, im.y - es.y) * 0.2 : 0;
+    this.eskiImlec = im;
     if (this.g < 0) this.tavan();
     for (const c of this.cisimler) if (c.n) { this.merkezle(c); c.hucreler = null; }
     this.maskele();
@@ -518,8 +542,8 @@ export class Dunya {
     }
   }
   get duruyor() {
-    return !this.oynadi && !this.parcaciklar.length && !this.isiklar.length && !this.alevler.length && !this.simsekler.length && !this.sarsinti && !this.tutulan && !this.sapan?.aktif &&
-      this.cisimler.every((c) => (c.askida || c.tur === "top" || ((c.tur === "adam" || c.tur === "kedi") && this.hareketAz && !c.soz && !c.bayilma) || (c.tur === "adam" && this.hareketAz && !c.bayilma && !c.soz)) && !c.yakala && !c.acik && Math.abs(c.vx) + Math.abs(c.vy) < 0.25 && Math.abs(c.w) < 0.02);
+    return !this.oynadi && !this.parcaciklar.length && !this.isiklar.length && !this.alevler.length && !this.simsekler.length && !this.sarsinti && !this.tutulan && !this.sapan?.aktif && !this.dalgalar.length &&
+      this.cisimler.every((c) => (c.askida || c.tur === "top" || c.tur === "sapka" || ((c.tur === "adam" || c.tur === "kedi") && this.hareketAz && !c.soz && !c.bayilma) || (c.tur === "adam" && this.hareketAz && !c.bayilma && !c.soz)) && !c.yakala && !c.acik && Math.abs(c.vx) + Math.abs(c.vy) < 0.25 && Math.abs(c.w) < 0.02);
   }
 
   // Dairenin en derin ızgara teması. Kum yalnızca alttan taşır, yandan ve üstten itilir.
@@ -581,6 +605,8 @@ export class Dunya {
     this.donma = this.hareketAz ? 0 : 5;
     this.sarsinti = this.hareketAz ? 0 : 3;
     this.olay("kir");
+    this.dalgalar.push({ x, y, r: 2, son: 34 });
+    this.duyur("kir", x, y);
     return true;
   }
 
@@ -595,7 +621,7 @@ export class Dunya {
     } else c.vy += this.g;
     const su = this.suOrani(c.x, c.y, c.r);
     if (su > 0) {
-      c.vy -= su * this.g * (c.tur === "top" ? 2.1 : 0.7);
+      c.vy -= su * this.g * (c.tur === "bomba" ? 0.7 : 2.1);
       const surtme = 1 - su * 0.055;
       c.vx *= surtme; c.vy *= surtme; c.w *= surtme;
       if (!c.islak && Math.hypot(c.vx, c.vy) > 2) {
@@ -604,6 +630,11 @@ export class Dunya {
       }
     }
     c.islak = su > 0;
+    if (c.tur === "sapka") { c.vx *= 0.985; if (c.vy > 0.8) { c.vy *= 0.9; c.vx += Math.sin(this.zaman * 0.09) * 0.09; c.w += Math.sin(this.zaman * 0.09) * 0.006; } } // Süzülerek iner.
+    else if (!c.hizli && c !== this.tutulan && !c.yakala) { // Falso: dönen top havada kıvrılır.
+      const vx = c.vx;
+      c.vx -= c.w * c.vy * 0.012; c.vy += c.w * vx * 0.012;
+    }
     const L = this.enHizli(c);
     c.vx = sinirla(c.vx * 0.999, -L, L);
     c.vy = sinirla(c.vy, -L, L);
@@ -624,6 +655,7 @@ export class Dunya {
         if (vn >= 0) continue;
         const kum = t.t !== HARF;
         if (vn < -1.5) this.olay("sek", -vn);
+        if (vn < -4 && !kum) this.parilti(c.x - t.nx * c.r, c.y - t.ny * c.r, Math.round(-vn * 1.5), "#ffffff", -vn * 0.35); // Kıvılcım
         if (vn < -1.2) { c.ez = Math.min(0.42, -vn * 0.06); c.ezHiz = 0; c.ezX = t.nx; c.ezY = t.ny; } // Çarpınca yassılır.
         if (c.darbe && vn < -1.5) c.fitil = 1;
         if (vn < -6.5 && !kum && this.del(c.x - t.nx * c.r, c.y - t.ny * c.r, Math.min(9, -vn * 0.75), c.vx, c.vy)) { c.vx *= 0.72; c.vy *= 0.72; if (c.firlat) c.acilacak = true; break; }
@@ -707,7 +739,10 @@ export class Dunya {
       c.vy -= su * this.g * 1.7;
       c.vx *= 1 - su * 0.05; c.vy *= 1 - su * 0.06;
       c.w -= Math.sin(c.aci) * 0.02;
+      if (su > 0.25 && !c.soz && !c.bayilma && !c.islakti) { c.islakti = 700; this.soyle(c, "ISLANDIM!", 90); }
     }
+    if (c.islakti) c.islakti--;
+    if (c.bak && c.bak.son < this.zaman) c.bak = null;
     const L = this.enHizli(c);
     c.vx = sinirla(c.vx * 0.998, -L, L);
     c.vy = sinirla(c.vy, -L, L);
@@ -730,7 +765,7 @@ export class Dunya {
           if (sira) c.w += (t.nx * Math.cos(c.aci) + t.ny * Math.sin(c.aci)) * 0.035; // Gövde teması devirir.
           const vn = c.vx * t.nx + c.vy * t.ny;
           if (t.ny < -0.5) {
-            if (vn < -1.8) { c.sapkaHiz = Math.min(2.4, -vn * 0.45); if (vn < -5.5) this.incit(c); if (t.t !== HARF) this.krater(d.x, d.y + d.r, 6, -vn, t.nx, t.ny); }
+            if (vn < -1.8) { c.sapkaHiz = Math.min(2.4, -vn * 0.45); if (vn < -5.5) { this.incit(c); sapkaUc(this, c, c.vx * 0.5, -2.6); } if (t.t !== HARF) this.krater(d.x, d.y + d.r, 6, -vn, t.nx, t.ny); }
             c.yerde = 6;
           } else if (Math.abs(t.nx) > 0.8 && c.yuru && t.nx * c.yuru < 0) c.yuru *= -1; // Duvarda döner.
           if (vn < 0) { const e = vn < -2 ? 1.3 : 1; c.vx -= t.nx * vn * e; c.vy -= t.ny * vn * e; }
@@ -741,6 +776,11 @@ export class Dunya {
     c.aci = Math.atan2(Math.sin(c.aci), Math.cos(c.aci));
   }
   adamKarar(c) {
+    if (adamIsi(this, c)) {
+      if (c.yuru && Math.abs(c.vx) < 0.12 && c.engel > 12) { c.vy = -4.2; c.vx = c.yuru * 1.6; c.engel = 0; } // Önü kapalıysa üstünden atlar.
+      c.engel = c.yuru && Math.abs(c.vx) < 0.25 ? (c.engel || 0) + 1 : 0;
+      return;
+    }
     let hedef = null;
     for (const t of this.cisimler) {
       if (t.tur !== "top" || t === this.tutulan || t.yakala || Math.abs(t.y - c.y) > 14) continue;
@@ -792,11 +832,13 @@ export class Dunya {
       this.parilti(c.x, c.y, 50, "#ffffff", 3.6);
       this.cikar(c, a.c);
       if (a.c.tur === "kedi") miyavla(this, a.c);
+      if (a.c.tur === "adam") this.soyle(a.c, "OLMAZ!", 100);
       return this.olay("kacti");
     }
     if (a.n === 3) {
       c.av = null; c.yakala = 0; c.icinde = a.c; a.c.deneme = 0;
       for (const k of [-1, 0, 1]) for (let i = 0; i < 7; i++) this.isiklar.push({ x: c.x + k * 3, y: c.y - c.r, vx: k * 0.9 + rast(-0.25, 0.25), vy: -1.7 + Math.abs(k) * 0.4 + rast(-0.25, 0.25), omur: rast(26, 44), renk: "#ffffff" });
+      if (a.c.tur === "adam") this.olay("adamtop");
       return this.olay("yakala");
     }
     a.n++;
@@ -1105,9 +1147,9 @@ export class Dunya {
       if (a.askida || b.askida) continue;
       if (!a.n && !b.n && Math.hypot(a.x - b.x, a.y - b.y) > (a.kap || a.r * 2.4) + (b.kap || b.r * 2.4)) continue;
       const slime = a.n ? a : b.n ? b : null, diger = slime === a ? b : a;
-      const av = slime || [a, b].find((c) => c.tur === "canavar" || c.tur === "kedi");
+      const av = slime || [a, b].find((c) => c.tur === "canavar" || c.tur === "kedi" || c.tur === "adam");
       if (av && this.yakaladiMi(av === a ? b : a, av)) return;
-      if (a.hayalet || b.hayalet) continue;
+      if (a.hayalet || b.hayalet || a.kavga?.o === b || a.tirnak?.o === b || b.tirnak?.o === a) continue;
       if (a.n && b.n) { if (this.slimeSlime(a, b)) return; continue; }
       if (slime) { this.yumusakCarp(slime, diger); continue; }
       let g = 0, nx = 0, ny = 0, d = 1;
@@ -1128,7 +1170,7 @@ export class Dunya {
       this.it(b, (nx * jn) / b.m, (ny * jn) / b.m);
       for (const c of [a, b]) if (c.tur === "adam" && vn < -2) {
         c.sapkaHiz = Math.min(2.6, -vn * 0.5);
-        if (vn < -3.2) this.incit(c);
+        if (vn < -3.2) { this.incit(c); sapkaUc(this, c, c.vx * 0.4, -3); }
       }
       if (!a.kap && !b.kap) { // Sürtünme dönmeyi birbirine aktarır.
         const tx = -ny, ty = nx;
@@ -1190,8 +1232,11 @@ export class Dunya {
     s.soz = null;
     this.donma = this.hareketAz ? 0 : 4;
     this.olay("cekim");
+    this.dalgalar.push({ x: top.x, y: top.y, r: 2, son: 26 });
+    if (s.tur === "adam" || s.tur === "kedi") { s.kavga = s.plan = s.tirnak = null; s.sarsil = s.bayilma = 0; }
     this.parilti(top.x, top.y, 20, "#ffffff", 3);
     this.cisimler = this.cisimler.filter((c) => c !== s);
+    this.duyur("cekim", top.x, top.y, s);
     return true;
   }
 
@@ -1234,6 +1279,12 @@ export class Dunya {
     this.sarsinti = this.hareketAz ? 0 : 4;
     this.parilti(b.x, b.y, 50, "#ffffff", 5);
     this.parilti(b.x, b.y, 40, "#ff7a1a", 4);
+    this.dalgalar.push({ x: b.x, y: b.y, r: 4, son: 95 });
+    for (const p of this.parcaciklar) { // Dalga havadaki taneleri de iter.
+      const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1;
+      if (d > R && d < R * 2.6) { const g = (1 - d / (R * 2.6)) * 4; p.vx += (dx / d) * g; p.vy += (dy / d) * g; }
+    }
+    this.duyur("patla", b.x, b.y);
   }
 
   // Cisimlerin kapladığı hücreler; içinde kalan taneler dışarı itilir.
