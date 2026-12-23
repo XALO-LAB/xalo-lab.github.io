@@ -7,7 +7,7 @@ const {sin,cos,abs,min,max,hypot,PI:pi,random:rnd,atan2,floor}=Math
 const wrap=a=>atan2(sin(a),cos(a))
 const SP={ // h: omuz-baş yüksekliği; w/g: yürüme ve koşu klibinin doğal hızı
  Deer:{h:1.45,w:1.15,g:7.6,run:9.2,hp:50,flee:19,r:.45,L:.62,n:'Karaca'},Stag:{h:2.05,w:1.25,g:8.4,run:9.6,hp:75,flee:21,r:.5,L:.72,n:'Geyik'},Fox:{h:.62,w:.75,g:5.2,run:7.8,hp:28,flee:14,r:.3,L:.36,n:'Tilki'},Wolf:{h:.98,w:1.05,g:6.8,run:7.3,hp:56,flee:0,r:.42,L:.5,n:'Kurt'},
- Horse:{h:2.15,w:1.45,g:9.4,run:11.6,hp:1e9,flee:0,r:.62,L:.85,n:'At',tame:true,snd:'snort'},Cow:{h:1.62,w:1.0,g:6,run:5.6,hp:1e9,flee:0,r:.68,L:.9,n:'İnek',tame:true,snd:'moo'},Donkey:{h:1.6,w:1.05,g:6.4,run:6.2,hp:1e9,flee:0,r:.52,L:.65,n:'Eşek',tame:true,snd:'snort'}}
+ Cow:{h:1.62,w:1.0,g:6,run:5.6,hp:1e9,flee:0,r:.68,L:.9,n:'İnek',tame:true,snd:'moo'},Donkey:{h:1.6,w:1.05,g:6.4,run:6.2,hp:1e9,flee:0,r:.52,L:.65,n:'Eşek',tame:true,snd:'snort'}}
 // kürk: köşe renginin üstüne ince kıl dokusu ve kenar ışığı
 function fur(m,k){const c=m.clone();c.roughness=.93;c.metalness=0;c.envMapIntensity=.35;c.onBeforeCompile=s=>{
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvO=position*100.;')
@@ -37,16 +37,15 @@ export async function wild(ctx,{W,F,H,B,O}){
   play(a,'Idle');all.push(a);return a})}
  function play(a,n,fade=.28,rate=1){if(!a.A[n])n='Idle';const q=a.A[n];if(a.cur===n){q.timeScale=rate;return}const o=a.A[a.cur];q.reset();q.timeScale=rate;q.enabled=true;q.setEffectiveWeight(1).play();if(o)o.crossFadeTo(q,fade,false);a.cur=n}
  const inMera=(x,z,m=0)=>hypot(x-F.MERA.x,z-F.MERA.z)<MR-m
- const blocked=(a,x,z)=>{if(abs(x)>236||abs(z)>236)return true;if(a.S.tame&&a.pen)return !inMera(x,z,2)||!!F.nearSolid(x,z,a.S.r)||x>F.MERA.x+7.2&&x<F.MERA.x+10.8&&abs(z-F.MERA.z+14)<1.2;if(F.lakeQ(x,z)<1.05||inMera(x,z,-1))return true;if(F.rd(x,z,F.PLOT)<2.5||F.rd(x,z,F.PARK)<1||F.rd(x,z,F.RANGE)<1)return true;return a.gh>0?false:!!F.nearSolid(x,z,a.S.r*.8)}
+ const blocked=(a,x,z)=>{if(x<F.LIM.x0+9||x>F.LIM.x1-9||abs(z)>F.LIM.z1-9)return true;if(a.S.tame&&a.pen)return !inMera(x,z,2)||!!F.nearSolid(x,z,a.S.r)||x>F.MERA.x+7.2&&x<F.MERA.x+10.8&&abs(z-F.MERA.z+14)<1.2;if(F.lakeQ(x,z)<1.05||inMera(x,z,-1))return true;if(F.rd(x,z,F.OUT)<2.5||F.rd(x,z,F.RANGE)<1)return true;return a.gh>0?false:!!F.nearSolid(x,z,a.S.r*.8)}
  // sürüler
  const jobs=[];const herd=(x,z,n,id)=>{jobs.push(make('Stag',x,z,{herd:id,range:26}));for(let i=0;i<n;i++)jobs.push(make('Deer',x+cos(i*1.7)*5,z+sin(i*1.7)*5,{herd:id,range:26,h:SP.Deer.h*(.86+.2*rnd())}))}
- herd(-70,92,4,'a');herd(120,-120,4,'b');herd(-108,-40,3,'c')
- jobs.push(make('Fox',30,96,{range:30}),make('Fox',-44,-70,{range:34}),make('Fox',150,40,{range:30}))
+ herd(-70,92,4,'a');herd(-210,-150,4,'b');herd(-108,-40,3,'c');herd(-330,20,3,'d')
+ jobs.push(make('Fox',-30,96,{range:30}),make('Fox',-44,-70,{range:34}),make('Fox',-170,20,{range:30}))
  for(let i=0;i<3;i++)jobs.push(make('Wolf',F.POI.in.x+cos(i*2.1)*4.5,F.POI.in.z+4+sin(i*2.1)*4.5,{pack:i,range:16,h:SP.Wolf.h*(i?1:1.13)}))
- const M=F.MERA;jobs.push(make('Horse',M.x-6,M.z-12,{pen:true,range:24,name:'Rüzgâr'}),make('Horse',M.x+14,M.z+4,{pen:true,range:24,name:'Duman',h:2.04}),make('Donkey',M.x-14,M.z+2,{pen:true,range:22,name:'Karakaçan'}))
+ const M=F.MERA;jobs.push(make('Donkey',M.x-14,M.z+2,{pen:true,range:22,name:'Karakaçan'}))
  for(let i=0;i<4;i++)jobs.push(make('Cow',M.x+cos(i*1.6+.4)*12,M.z+5+sin(i*1.6)*10,{pen:true,range:24,name:['Sarıkız','Benekli','Pamuk','Fındık'][i]}))
  await Promise.all(jobs)
- {const tint=(a,c)=>a&&(a.sk.material.color=new T.Color(c));tint(all.find(a=>a.name==='Duman'),'#8d8a8c');tint(all.find(a=>a.name==='Rüzgâr'),'#ffe0c4')}
  // ── karar
  const target=(a,x,z)=>{a.tx=x;a.tz=z}
  function wander(a,r=a.range){for(let i=0;i<12;i++){const q=rnd()*6.283,d=4+rnd()*r*.8,x=a.home.x+cos(q)*d,z=a.home.z+sin(q)*d;if(!blocked(a,x,z)){target(a,x,z);return true}}return false}
@@ -99,16 +98,18 @@ export async function wild(ctx,{W,F,H,B,O}){
  function hunting(dt,c){
   const L=all.filter(a=>a.k==='Wolf'&&a.st!=='dead'),P=c.P,night=c.night,x=c.x,z=c.z;if(!L.length){pack.st='den';return}
   const lead=L[0],d=min(...L.map(a=>hypot(a.x-x,a.z-z))),den=hypot(x-F.POI.in.x,z-F.POI.in.z)
-  safe=F.rd(x,z,F.PLOT)<5||F.rd(x,z,F.PARK)<3||W.roofed(P.x,P.z)||(W.fires||[]).some(f=>f.on&&hypot(f.x-x,f.z-z)<12)||GSt().swim||P.y-W.y(P.x,P.z)<-.5||P.y-F.ground(x,z)>1.6&&!GSt().air||!fight.hp||c.page!=='play'?1:0
+  safe=F.rd(x,z,F.OUT)<4||x>F.forestEdge(z)+22||W.roofed(P.x,P.z)||(W.fires||[]).some(f=>f.on&&hypot(f.x-x,f.z-z)<12)||GSt().swim||P.y-W.y(P.x,P.z)<-.5||P.y-F.ground(x,z)>1.6&&!GSt().air||!fight.hp||c.page!=='play'?1:0
   pack.t-=dt
   if(pack.st!=='hunt'){if(!safe&&(den<17&&d<22||night&&d<52&&pack.t<0)){pack.st='hunt';pack.t=26;pack.off=rnd()*6;pack.biter=L[floor(rnd()*L.length)].id;for(const a of L)a.cd=rnd()*1.5+.8;say(lead,'howl',.95,130);notify(night?'Sürü seni buldu.':'İne çok yaklaştın.',1800)}
-   else if(night){pack.nt=(pack.nt||0)-dt;if(pack.nt<0){pack.nt=16+rnd()*16;if(!safe||rnd()<.5){const an=rnd()*6.28;for(let i=0;i<9;i++){const gx=max(-225,min(225,x+cos(an+i)*48)),gz=max(-225,min(225,z+sin(an+i)*48));if(!blocked(lead,gx,gz)&&F.rd(gx,gz,F.PLOT)>22){pack.gx=gx;pack.gz=gz;break}}for(const a of L){a.st='walk';a.t=30;target(a,pack.gx+rnd()*6-3,pack.gz+rnd()*6-3)}}}
+   else if(night){pack.nt=(pack.nt||0)-dt;if(pack.nt<0){pack.nt=16+rnd()*16;if(!safe||rnd()<.5){const an=rnd()*6.28;for(let i=0;i<9;i++){const gx=max(F.LIM.x0+20,min(40,x+cos(an+i)*48)),gz=max(-225,min(225,z+sin(an+i)*48));if(!blocked(lead,gx,gz)&&F.rd(gx,gz,F.OUT)>22){pack.gx=gx;pack.gz=gz;break}}for(const a of L){a.st='walk';a.t=30;target(a,pack.gx+rnd()*6-3,pack.gz+rnd()*6-3)}}}
     pack.howl-=dt;if(pack.howl<0){pack.howl=38+rnd()*40;say(lead,'howl',.55,240,{lowpass:2600})}}
    else{pack.gx=pack.gz=undefined}}
   else if(safe||d>62||pack.t<0&&L.every(a=>a.cd>0)&&!night&&den>30){pack.st='den';pack.t=safe?18:12;if(safe)for(const a of L)flee(a,x,z,2)}
  }
  // ── isabet: atış ve yakın dövüş
  const seg=new T.Vector3(),fw=new T.Vector3()
+ // Alice havlar: yakındaki kurtlar kaçar
+ function shoo(p,r){let n=0;for(const a of all)if(a.k==='Wolf'&&a.st!=='dead'&&a.st!=='flee'&&hypot(a.x+O.x-p.x,a.z+O.z-p.z)<r){flee(a,p.x-O.x,p.z-O.z,3);n++}if(n)bank.play('bark',{vol:.7,rate:1.05});return n}
  function cast(o,d,maxD){let best=null;for(const a of all){if(a.st==='dead'||a.d>150)continue;const s=a.h;for(const [k,y,r] of [[-.42,.58,.24],[0,.58,.26],[.42,.62,.24],[.72,.85,.13]]){seg.set(a.x+O.x+sin(a.yaw)*k*a.S.L*1.25*s/a.S.h-o.x,a.y+y*s-o.y,a.z+O.z+cos(a.yaw)*k*a.S.L*1.25*s/a.S.h-o.z);const t=seg.dot(d);if(t<0||t>maxD)continue;const q=seg.lengthSq()-t*t,R=r*s;if(q<R*R&&(!best||t<best.D))best={D:t-Math.sqrt(R*R-q),a}}}
   return best&&{D:best.D,hit:(n,dir)=>damage(best.a,n,dir)}}
  function damage(a,n,dir){const c={Deer:'#9a6b42',Stag:'#7d5636',Fox:'#c8662b',Wolf:'#7c7f86',Horse:'#6d4228',Cow:'#d8d0c4',Donkey:'#837a72'}[a.k];for(let i=0;i<16;i++)chaos.bits.emit(a.x+O.x,a.y+a.h*.6,a.z+O.z,dir.x*2+(rnd()-.5)*2,1+rnd()*1.8,dir.z*2+(rnd()-.5)*2,{color:c,s:.035,life:.8,g:4,d:1.6,flutter:1})
@@ -122,7 +123,7 @@ export async function wild(ctx,{W,F,H,B,O}){
  function mount(a){const P=ctx.P();W.riding=a;a.pen=false;R.v=0;R.vy=0;R.air=false;R.hd=a.yaw;P.x=a.x+O.x;P.z=a.z+O.z;P.y=a.y;ctx.setYaw(a.yaw+pi);bank.play('rpg_cloth1',{vol:.5});say(a,'neigh',.6,50);notify('W/S gaz, A/D yön, Shift dörtnal, Boşluk zıpla, E in.',3200);fight.horse=1}
  function dismount(quiet){const a=W.riding;if(!a)return;const P=ctx.P();W.riding=null;fight.horse=0;a.v=a.vt=0;a.st='idle';a.t=6;a.home={x:a.x,z:a.z};a.range=8;a.x=P.x-O.x;a.z=P.z-O.z;a.pen=inMera(a.x,a.z,2);if(a.pen){a.home={x:M.x,z:M.z};a.range=24}
   if(!quiet){for(const s of [1,-1,.5,-.5,2,0]){const q=a.yaw+pi/2*s,x=P.x+sin(q)*1.15,z=P.z+cos(q)*1.15;if(W.ok(x,z,P.y)){P.x=x;P.z=z;break}}P.y=W.y(P.x,P.z);bank.play('rpg_cloth3',{vol:.5})}}
- const can=(x,z,y)=>{if(abs(x)>243||abs(z)>243)return false;if(F.lakeQ(x,z)<.97||W.roofed(x+O.x,z+O.z))return false;const p=H.POOL_L;if(x>p.x0-.9&&x<p.x1+.9&&z>p.z0-.9&&z<p.z1+.9)return false;if(!H.walkable(x,z,y,.5))return false;for(const q of W.parts)if(q.blocks?.(x,z,y))return false;return W.y(x+O.x,z+O.z)<y+.55}
+ const can=(x,z,y)=>{if(x<F.LIM.x0||x>F.LIM.x1||abs(z)>F.LIM.z1)return false;if(F.lakeQ(x,z)<.97||W.roofed(x+O.x,z+O.z))return false;const p=H.POOL_L;if(x>p.x0-.9&&x<p.x1+.9&&z>p.z0-.9&&z<p.z1+.9)return false;if(!H.walkable(x,z,y,.5))return false;for(const q of W.parts)if(q.blocks?.(x,z,y))return false;return W.y(x+O.x,z+O.z)<y+.55}
  // çağıran: oyun adımı. x yön, z gaz
  function ride(dt,x,z,run,jumpQ){const a=W.riding,P=ctx.P();let lx=P.x-O.x,lz=P.z-O.z;const back=z<0&&R.v<.6,want=z>0?(run?a.S.run:3.4):back?-1.3:0
   R.v+=(want-R.v)*min(1,dt*(want>R.v?1.25:z<0?3.4:1.3));if(abs(R.v)<.04)R.v=0
@@ -139,7 +140,7 @@ export async function wild(ctx,{W,F,H,B,O}){
   return {pace:abs(R.v),air:R.air}}
  // ── çizim
  const pj=new T.Matrix4(),fr=new T.Frustum(),sp=new T.Sphere(),v3=new T.Vector3()
- W.wild={cast,melee,all,mount,dismount,ride,R,pack,get hunted(){return pack.st==='hunt'}}
+ W.wild={cast,shoo,melee,all,mount,dismount,ride,R,pack,get hunted(){return pack.st==='hunt'}}
  const petN=a=>a.k==='Horse'?a.name:a.name
  return {name:'hayvan',
   world(on){if(!on&&W.riding){dismount(true)}},

@@ -1,0 +1,318 @@
+// Google ile giriş ve kalıcı kayıt. Üyelik sitenin sohbetiyle ortaktır (assets/uyelik.js): aynı hesap, aynı ad, aynı yüz.
+// guncelle.mjs bu dosyayı oyun klasörüne kopyalar; oyunun modüllerinden önce çalışır.
+//   gonenciyiz/oyuncular/{uid}  skorlar ve istatistikler, herkes okur
+//   gonenciyiz/kayitlar/{uid}   yetenek, jeton, görünüm, çanta, bölüm ilerlemesi; yalnızca sahibi okur
+// Misafirin skorları bu tarayıcıda birikir, giriş yapınca hesabına eklenir.
+(() => {
+  const { adres = '', anahtar = '' } = window.XALO_UYELIK || {};
+  const TABAN = adres.replace(/\/+$/, ''), AZ_IYI = window.GONENCIYIZ_AZ_IYI || [];
+  // Oyunun tarayıcıda tuttuğu, oyuncuya ait kayıtlar. Cihaz ayarları ve lekeler bilerek dışarıda.
+  const KAYITLAR = ['gz-offline', 'gonenciyiz.stats', 'gonenciyiz.v6', 'gonenciyiz.gonen', 'gz-needs', 'gz-bag-v1'];
+  const SKORLAR = 'gonenciyiz.scores', HESAP = 'gz-hesap', KAYIT_SINIRI = 200_000, TABLO_OMRU = 120_000;
+
+  const oku = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  const hamYaz = Storage.prototype.setItem;
+  const yaz = (k, v) => { try { hamYaz.call(localStorage, k, typeof v === 'string' ? v : JSON.stringify(v)); } catch {} };
+  const yuvarla = (n) => Math.round(n * 10) / 10;
+  const arti = (n) => (Number.isFinite(+n) ? Math.max(0, +n) : 0);
+  const iyisi = (oyun, a, b) => (AZ_IYI.includes(oyun) ? Math.min(a, b) : Math.max(a, b));
+  const kucukAd = (k) => /^[a-z0-9_]{1,24}$/i.test(k);
+
+  let hesap = oku(HESAP);                      // {uid, ad, yuz, zaman}: bu tarayıcıdaki ilerlemenin sahibi
+  const api = window.GONENCIYIZ_HESAP = { get ad() { return hesap?.ad; }, odada: () => false, skorEkle, skorTablosu };
+
+  // ----- Bekleyen skorlar: hesaba yazılana kadar tarayıcıda durur -----
+  const kuyruk = (uid = hesap?.uid) => 'gz-bekleyen:' + (uid || 'misafir');
+  const bekleyen = (k = kuyruk()) => ({ oyunlar: {}, sayac: {}, ...oku(k) });
+  const bos = (b) => !Object.keys(b.oyunlar).length && !Object.keys(b.sayac).length;
+  function ekle(b, oyunlar, sayac) {
+    for (const [o, v] of Object.entries(oyunlar || {})) {
+      if (!kucukAd(o) || !Number.isFinite(v?.best)) continue;
+      const a = b.oyunlar[o];
+      b.oyunlar[o] = { best: a ? iyisi(o, a.best, v.best) : v.best, total: yuvarla(arti(a?.total) + arti(v.total)), plays: arti(a?.plays) + arti(v.plays) };
+    }
+    for (const [k, n] of Object.entries(sayac || {})) if (kucukAd(k) && arti(n)) b.sayac[k] = yuvarla(arti(b.sayac[k]) + arti(n));
+    return b;
+  }
+  function skorEkle({ game, score, total, stats }) {
+    yaz(kuyruk(), ekle(bekleyen(), game ? { [game]: { best: score, total: total ?? score, plays: 1 } } : {}, stats));
+    if (game) tabloZamani = 0;
+    clearTimeout(gonderim);
+    gonderim = setTimeout(gonder, game ? 1500 : 10_000);
+  }
+
+  // Oyun başlamadan: kendi adımız dışındaki satırlar buluttan gelir, eski kopyaları at.
+  {
+    const s = oku(SKORLAR), profil = oku('gz-offline');
+    if (hesap && profil?.profile && profil.profile.name !== hesap.ad) { profil.profile.name = hesap.ad; yaz('gz-offline', profil); }
+    const ben = hesap?.ad ?? profil?.profile?.name;
+    if (s && !localStorage.getItem('gz-eski-skorlar')) yaz('gz-eski-skorlar', s);   // v16 tablosunun yedeği
+    // İlk kez: v16'da bu tarayıcıda biriken skorlar misafir kuyruğuna girer.
+    if (!hesap && !localStorage.getItem(kuyruk())) {
+      yaz(kuyruk(), ekle(bekleyen(), Object.fromEntries(Object.entries(s?.games || {}).map(([o, t]) => [o, t?.[ben]])), s?.stats?.[ben]));
+    }
+    if (s) {
+      const benim = (t) => (t?.[ben] ? { [ben]: t[ben] } : {});
+      yaz(SKORLAR, { users: ben ? [ben] : [], games: Object.fromEntries(Object.entries(s.games || {}).map(([o, t]) => [o, benim(t)])), stats: benim(s.stats), queue: [] });
+    }
+  }
+
+  // ----- Ortak tablo -----
+  let tablo = null, tabloZamani = 0;
+  async function skorTablosu() {
+    if (!TABAN) throw new TypeError('Skor deposu yok');
+    if (!tablo || Date.now() - tabloZamani > TABLO_OMRU) {
+      const y = await fetch(`${TABAN}/gonenciyiz/oyuncular.json`, { cache: 'no-store' });
+      if (!y.ok) throw new TypeError('Skorlara ulaşılamadı');
+      tablo = (await y.json()) || {};
+      tabloZamani = Date.now();
+    }
+    const t = { users: [], games: {}, stats: {} };
+    for (const [uid, k] of Object.entries(tablo)) {
+      if (typeof k?.ad !== 'string') continue;
+      const ben = uid === hesap?.uid, ad = ben ? hesap.ad : k.ad;
+      t.users.push(ad);
+      const oyunlar = {}, sayac = {};
+      for (const [o, v] of Object.entries(k.oyunlar || {})) if (Number.isFinite(v?.best)) oyunlar[o] = { best: v.best, total: yuvarla(arti(v.total)), plays: arti(v.plays), at: arti(v.at) };
+      for (const [s, n] of Object.entries(k.sayac || {})) sayac[s] = yuvarla(arti(n));
+      if (ben) {                               // henüz yazılmamış olanlar da görünsün
+        const b = ekle({ oyunlar, sayac }, bekleyen().oyunlar, bekleyen().sayac);
+        for (const o in b.oyunlar) b.oyunlar[o].at ??= Date.now();
+      }
+      for (const o in oyunlar) (t.games[o] ??= {})[ad] = oyunlar[o];
+      t.stats[ad] = sayac;
+    }
+    if (acik) delete window.assetList;         // oyun bunu görürse "skorlar bu cihazda" yazar
+    return t;
+  }
+
+  // ----- Hesaba yazma -----
+  let U = null, acik = false, bayat = false, gonderim = 0, sonKayit = '', kapali = false;   // U: uyelik.js, acik: girişli ve hesap bu tarayıcıya bağlı, kapali: son yazma başarısız
+  const yol = (alt) => `gonenciyiz/${alt}/${hesap.uid}`;
+  // Aynı anda açık iki sekme aynı kuyruğu iki kez yazmasın.
+  const gonder = () => (acik ? navigator.locks.request('gz-skor', async () => {
+    const k = kuyruk(), b = bekleyen(k);
+    if (bos(b)) return true;
+    const kok = yol('oyuncular'), artir = (n) => ({ '.sv': { increment: n } }), veri = { [kok + '/ad']: hesap.ad };
+    for (const [o, v] of Object.entries(b.oyunlar)) {
+      const eski = await U.istek(TABAN, `${kok}/oyunlar/${o}/best`);
+      Object.assign(veri, {
+        [`${kok}/oyunlar/${o}/best`]: eski === null ? v.best : iyisi(o, eski, v.best), [`${kok}/oyunlar/${o}/total`]: artir(v.total),
+        [`${kok}/oyunlar/${o}/plays`]: artir(v.plays), [`${kok}/oyunlar/${o}/at`]: { '.sv': 'timestamp' },
+      });
+    }
+    for (const [s, n] of Object.entries(b.sayac)) veri[`${kok}/sayac/${s}`] = artir(n);
+    await U.istek(TABAN, '', veri);
+    const simdi = bekleyen(k);                 // yazma sürerken eklenenler kalsın
+    for (const o in b.oyunlar) {
+      const s = simdi.oyunlar[o];
+      s.plays -= b.oyunlar[o].plays; s.total = yuvarla(s.total - b.oyunlar[o].total);
+      if (!s.plays) delete simdi.oyunlar[o];
+    }
+    for (const s in b.sayac) if (!(simdi.sayac[s] = yuvarla(simdi.sayac[s] - b.sayac[s]))) delete simdi.sayac[s];
+    yaz(k, simdi);
+    tabloZamani = 0;
+    kapali = false;
+    return true;
+  }).catch((e) => { kapali = true; console.warn('Skor yazılamadı, tarayıcıda bekliyor.', e); return e instanceof U.Red ? 'red' : false; }) : Promise.resolve(false));
+
+  const paket = () => JSON.stringify(Object.fromEntries(KAYITLAR.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null)));
+  async function kaydet() {
+    if (!acik || bayat) return false;
+    const veri = paket();
+    if (veri === sonKayit) return true;
+    if (veri.length > KAYIT_SINIRI) { console.warn('Kayıt çok büyük, hesaba yazılamadı.'); return false; }
+    hesap.zaman = Math.max(Date.now(), hesap.zaman + 1);
+    yaz(HESAP, hesap);                         // yanıt gelmeden sayfa kapanırsa bu tarayıcı geride sayılmasın
+    try {
+      await U.istek(TABAN, '', { [yol('kayitlar')]: { zaman: hesap.zaman, veri } });
+      sonKayit = veri;
+      kapali = false;
+      return true;
+    } catch (e) { kapali = true; return e instanceof U.Red ? 'red' : false; }
+  }
+  setInterval(() => { if (!document.hidden) { kaydet(); gonder(); } }, 60_000);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { gonder(); kaydet(); } });
+
+  // Oyunun açık modülleri eski veriyi geri yazmasın diye önce kayıtları kilitle, sonra sayfayı yenile.
+  function yenile(kayitlar) {
+    acik = false;
+    if (kayitlar) for (const k of KAYITLAR) typeof kayitlar[k] === 'string' ? yaz(k, kayitlar[k]) : localStorage.removeItem(k);
+    Storage.prototype.setItem = function (k, v) { if (this !== localStorage || ![...KAYITLAR, SKORLAR].includes(k)) hamYaz.call(this, k, v); };
+    location.reload();
+  }
+  const kayitOku = async (uid) => {
+    try { return await U.istek(TABAN, `gonenciyiz/kayitlar/${uid}`); } catch (e) { if (e instanceof U.Red) return null; throw e; }
+  };
+
+  async function bagla(uye) {
+    const uid = U.kimlik();
+    if (hesap?.uid !== uid) {                  // bu tarayıcıda ilk giriş ya da başka biri
+      const kayit = await kayitOku(uid), misafirdi = !hesap;
+      if (misafirdi) {
+        const m = bekleyen(kuyruk(null)), h = kuyruk(uid);
+        yaz(h, ekle(bekleyen(h), m.oyunlar, m.sayac));
+        yaz(kuyruk(null), {});
+      }
+      hesap = { uid, ad: uye.ad, yuz: uye.yuz, zaman: kayit?.zaman || 0 };
+      yaz(HESAP, hesap);
+      // Hesapta kayıt varsa o geçerli; yoksa misafirin ilerlemesi hesabın olur, başkasınınki silinir.
+      return yenile(kayit ? JSON.parse(kayit.veri) : misafirdi ? null : {});
+    }
+    const adDegisti = uye.ad !== hesap.ad;
+    Object.assign(hesap, { ad: uye.ad, yuz: uye.yuz });
+    yaz(HESAP, hesap);
+    if (adDegisti) {
+      await U.istek(TABAN, '', { [yol('oyuncular') + '/ad']: hesap.ad }).catch(() => {});
+      if (!api.odada()) return yenile();
+    }
+    const bulut = await U.istek(TABAN, yol('kayitlar') + '/zaman').catch((e) => { if (e instanceof U.Red) return 0; throw e; });
+    if (bulut > hesap.zaman) {                 // başka cihazda daha yeni oynanmış
+      if (api.odada()) bayat = true;
+      else {
+        const kayit = await kayitOku(uid);
+        hesap.zaman = kayit.zaman;
+        yaz(HESAP, hesap);
+        return yenile(JSON.parse(kayit.veri));
+      }
+    }
+    acik = true;
+    if (tablo) delete window.assetList;
+    ciz();
+    gonder();
+    kaydet();
+  }
+
+  // ----- Arayüz -----
+  const G = '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>';
+  const stil = document.createElement('style');
+  stil.textContent = `#gzGiris{cursor:pointer;color:inherit;font-family:inherit}#gzGiris svg{width:22px;height:22px;flex:none}#gzGiris svg,#gzHesap svg{stroke:none}
+#gzHesap{margin:auto;width:min(440px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;padding:26px;border:1px solid #fff3;border-radius:22px;background:#141a2b;color:#fff;font:500 15px/1.5 Outfit,system-ui,sans-serif}
+#gzHesap::backdrop{background:#070a14b8}#gzHesap h2{margin:0 0 8px;font:700 24px/1.2 Outfit,system-ui,sans-serif!important;letter-spacing:0;text-transform:none}#gzHesap p{margin:0 0 16px;color:#c9cee0}
+#gzHesap [hidden]{display:none!important}#gzHesap button{min-height:46px;padding:0 18px;border:1px solid #fff4;border-radius:24px;background:none;color:#fff;font:600 15px Outfit,system-ui,sans-serif;cursor:pointer}
+#gzHesap button.ana{background:#fff;color:#141a2b;border-color:#fff}#gzHesap button:disabled{opacity:.5;cursor:default}#gzHesap button svg{width:20px;height:20px;vertical-align:-5px;margin-right:9px}
+#gzHesap :focus-visible{outline:3px solid #ffb13d;outline-offset:2px}#gzHesap .sira{display:flex;flex-wrap:wrap;gap:10px}
+#gzHesap input[name=ad]{display:block;box-sizing:border-box;width:100%;height:46px;margin:5px 0 16px;padding:0 14px;border:1px solid #fff4;border-radius:12px;background:#0c101d;color:#fff;font:600 16px Outfit,system-ui,sans-serif}
+#gzYuzler{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 18px}#gzYuzler label{position:relative;display:grid;place-items:center;padding:8px;border:2px solid #fff2;border-radius:12px;cursor:pointer}
+#gzYuzler input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}#gzYuzler label:has(:checked){border-color:#ffb13d;background:#ffb13d2b}#gzYuzler label:has(:focus-visible){outline:3px solid #fff}
+#gzHesap .yuz{width:44px;height:44px}#gzKim{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-size:20px;font-weight:700}#gzHesap #gzDurum{margin:14px 0 0;color:#ffcf8f}#gzHesap #gzDurum:empty{display:none}`;
+  document.head.append(stil);
+  const dugme = document.createElement('button');
+  Object.assign(dugme, { id: 'gzGiris', className: 'login', type: 'button', hidden: !anahtar });
+  document.getElementById('roster').before(dugme);
+  const d = document.createElement('dialog');
+  d.id = 'gzHesap';
+  d.setAttribute('aria-labelledby', 'gzBaslik');
+  d.innerHTML = `<h2 id="gzBaslik"></h2>
+<div id="gzKapi"><p>Skorların, istatistiklerin ve ilerlemen hesabında kalıcı durur. Sitedeki sohbetle aynı hesap. Google adın ve e-postan kimseye görünmez.</p><div class="sira"><button type="button" class="ana" id="gzGoogle">${G}Google ile giriş yap</button><button type="button" data-kapat>Misafir devam et</button></div></div>
+<form id="gzKayit"><p>Bu ad ve yüz hem oyunda hem sitenin sohbetinde görünür.</p><label>Adın <input name="ad" minlength="2" maxlength="16" required autocomplete="off" spellcheck="false"></label><div id="gzYuzler" role="radiogroup" aria-label="Yüz"></div><div class="sira"><button class="ana" name="kaydet"></button><button type="button" name="vazgec">Vazgeç</button></div></form>
+<div id="gzUye"><div id="gzKim"></div><p>Skorların, istatistiklerin ve ilerlemen bu hesaba kaydediliyor.</p><div class="sira"><button type="button" class="ana" data-kapat>Oyuna dön</button><button type="button" id="gzDegistir">Adı ve yüzü değiştir</button><button type="button" id="gzCikis">Çıkış yap</button></div></div>
+<p id="gzDurum" role="status"></p>`;
+  document.body.append(d);
+  const al = (id) => document.getElementById(id), kayit = al('gzKayit'), durum = al('gzDurum');
+  let yuzler = null, uye = null, girisli = false;
+
+  function goster(bolum) {
+    al('gzKapi').hidden = bolum !== 'kapi'; kayit.hidden = bolum !== 'kayit'; al('gzUye').hidden = bolum !== 'uye';
+    al('gzBaslik').textContent = bolum === 'kapi' ? 'Kayıt ol ya da giriş yap' : bolum === 'uye' ? 'Hesabın' : uye ? 'Adını ve yüzünü değiştir' : 'Adını ve yüzünü seç';
+    durum.textContent = '';
+  }
+  function ciz() {
+    dugme.replaceChildren(document.createTextNode(acik ? hesap.ad : 'Kayıt ol / Giriş'));
+    if (acik && yuzler) { const y = yuzler.yuz(hesap.yuz); dugme.prepend(y); al('gzKim').replaceChildren(yuzler.yuz(hesap.yuz), hesap.ad); }
+    dugme.title = acik ? 'Hesabın' : 'Google ile kayıt ol ya da giriş yap';
+  }
+  function kayitAc() {
+    goster('kayit');
+    const oyundaki = oku('gz-offline')?.profile?.name || '';
+    kayit.ad.value = uye?.ad || (U.AD_KALIBI.test(oyundaki) && !/^Oyuncu-\d+$/.test(oyundaki) ? oyundaki : '');
+    kayit.yuz.value = uye?.yuz || yuzler.YUZLER[Math.floor(Math.random() * yuzler.YUZLER.length)].id;
+    kayit.kaydet.textContent = uye ? 'Kaydet' : 'Kaydol';
+    if (!d.open) d.showModal();
+  }
+  async function girisDegisti(k) {
+    girisli = !!k; acik = false; uye = null;
+    ciz();
+    if (!k) return goster('kapi');
+    try {
+      uye = await U.uyeOku(TABAN);
+      if (U.kimlik() !== k.uid) return;
+      if (!uye) return kayitAc();
+      await bagla(uye);
+      goster('uye');
+    } catch (e) {
+      console.warn(e);
+      goster('kapi');
+      durum.textContent = 'Hesabına ulaşılamadı. Bağlantını kontrol edip sayfayı yenile.';
+    }
+  }
+  async function yukle() {
+    [U, yuzler] = await Promise.all([import('/assets/uyelik.js'), import('/assets/yuzler.js')]);
+    if (!al('gzYuzler').children.length) al('gzYuzler').append(...yuzler.YUZLER.map(({ id, ad }) => {
+      const l = document.createElement('label'), r = document.createElement('input');
+      Object.assign(r, { type: 'radio', name: 'yuz', value: id, required: true });
+      r.setAttribute('aria-label', ad);
+      l.title = ad;
+      l.append(r, yuzler.yuz(id));
+      return l;
+    }));
+    await U.hazirla(anahtar, TABAN, girisDegisti);
+    al('gzGoogle').disabled = false;
+  }
+  const basla = () => yukle().catch((e) => { console.warn(e); durum.textContent = 'Giriş bölümü yüklenemedi. Bağlantını kontrol edip sayfayı yenile.'; });
+  const HATA = {
+    'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '',
+    'auth/popup-blocked': 'Tarayıcı giriş penceresini engelledi. Bu site için açılır pencereye izin ver, yeniden dene.',
+    'auth/network-request-failed': "Google'a ulaşılamadı. Bağlantını kontrol et, yeniden dene.",
+  };
+  const odadaMi = () => { if (api.odada()) durum.textContent = 'Önce odadan çık. Hesap değişince sayfa yenilenir.'; return api.odada(); };
+
+  goster('kapi');
+  ciz();
+  al('gzGoogle').disabled = true;
+  dugme.onclick = () => { if (girisli && U && !uye) return kayitAc(); goster(acik ? 'uye' : 'kapi'); if (acik && kapali) durum.textContent = 'Hesap deposuna şu an yazılamıyor. Skorların ve ilerlemen bu tarayıcıda bekliyor, açılınca kendiliğinden gönderilir.'; d.showModal(); };
+  for (const b of d.querySelectorAll('[data-kapat]')) b.onclick = () => d.close();
+  al('gzGoogle').onclick = async () => {
+    durum.textContent = '';
+    if (odadaMi()) return;
+    try { await U.girisYap(); } catch (e) { durum.textContent = HATA[e.code] ?? `Giriş yapılamadı (${e.code || 'bilinmeyen hata'}).`; }
+  };
+  al('gzDegistir').onclick = () => { if (!odadaMi()) kayitAc(); };
+  kayit.vazgec.onclick = async () => { d.close(); if (!uye) await U.cikisYap(); else goster('uye'); };
+  kayit.onsubmit = async (e) => {
+    e.preventDefault();
+    const ad = kayit.ad.value.trim();
+    durum.textContent = '';
+    if (!U.AD_KALIBI.test(ad)) { durum.textContent = 'Ad 2-16 karakter olmalı. Harf, rakam, tire ve alt çizgi kullan, boşluk bırakma.'; return; }
+    kayit.kaydet.disabled = true;
+    try {
+      const y = await U.uyeYaz(TABAN, uye, ad, kayit.yuz.value);
+      if (y) { uye = y; await bagla(y); goster('uye'); } else durum.textContent = `${ad} alınmış. Başka bir ad seç.`;
+    } catch (h) { console.warn(h); durum.textContent = 'Kaydedilemedi. Bağlantını kontrol edip yeniden dene.'; }
+    kayit.kaydet.disabled = false;
+  };
+  // Çıkışta ilerleme önce hesaba yazılır, sonra tarayıcıdan silinir; yazılamazsa çıkılmaz.
+  al('gzCikis').onclick = async () => {
+    if (odadaMi()) return;
+    durum.textContent = 'Kaydediliyor…';
+    const sonuc = [await gonder(), bayat || await kaydet()];
+    if (sonuc.includes(false)) { durum.textContent = 'İlerlemen hesabına yazılamadı, çıkış yapılmadı. Bağlantını kontrol edip yeniden dene.'; return; }
+    acik = false;
+    await U.cikisYap();
+    if (sonuc.includes('red')) return location.reload();   // depo yazmaya kapalı: ilerleme tarayıcıda kalsın
+    hesap = null;
+    localStorage.removeItem(HESAP);
+    localStorage.removeItem(SKORLAR);
+    yenile({});
+  };
+  // Pencere açıkken basılan tuşlar oyuna geçmesin.
+  for (const tur of ['keydown', 'keyup']) addEventListener(tur, (e) => { if (d.open) e.stopImmediatePropagation(); }, true);
+  // Girişliyken ad yalnızca bu pencereden değişir; oyunun kendi ad kutuları kilitlenir.
+  addEventListener('focusin', (e) => {
+    if (hesap && e.target.matches?.('#playerName,input[data-name]')) { e.target.readOnly = true; e.target.title = 'Adını sağ üstteki hesap düğmesinden değiştir.'; }
+  }, true);
+  // Oyun misafire de "hesabına kayıtlı" yazıyor; doğrusunu göster.
+  const satir = al('accountStatus');
+  new MutationObserver(() => { if (!hesap && satir.textContent === 'Karakterin hesabına kayıtlı.') satir.textContent = 'Karakterin bu tarayıcıda kayıtlı. Kalıcı olması için giriş yap.'; }).observe(satir, { childList: true });
+  if (anahtar && TABAN) basla();
+})();

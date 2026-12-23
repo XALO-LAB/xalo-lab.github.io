@@ -38,7 +38,7 @@ Telefon ekranındaki simge `assets/ikonlar/uzay-kacisi.png` dosyasından gelir. 
 
 `_data/notlar.yml` dosyasının en üstüne kayıt ekle. Simgenin yanındaki sürüm, o uygulamanın en üstteki kaydından gelir.
 
-## Sohbet
+## Sohbet ve üyelik
 
 Mesajlar ve üyelikler ücretsiz bir Firebase projesinde durur. Okumak herkese açık, yazmak için Google girişi gerekir.
 

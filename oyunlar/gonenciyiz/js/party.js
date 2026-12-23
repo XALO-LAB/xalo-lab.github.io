@@ -219,7 +219,7 @@ export function party($,hooks){
    const phase=A[14]||0,end=B[14]||0
    const flip=phase||end?Math.min(1,phase+((end||1)-phase)*t):0
    if(q.combat.hurt&&q.combat.hurt!==q.hurtAt){const first=q.hurtAt===undefined;q.hurtAt=q.combat.hurt;if(!first){const me=hooks.pose(),dx=a.position.x-me[0],dz=a.position.z-me[2],d=Math.hypot(dx,dz);q.hitDir=d<3.4&&d>.01?{x:dx/d,z:dz/d}:null;q.hitPow=Math.min(1.8,.8+(q.hpWas-q.combat.hp||10)/22)}}q.hpWas=q.combat.hp
-   q.actor.animate(dt,time,lerp(4),lerp(5),a.position.y>.02,lerp(6),0,B[7],{...q.combat,hitDir:q.hitDir,hitPow:q.hitPow,seat:B[9],gesture:B[10],task:B[11],elapsed:A[11]===B[11]?lerp(12):B[12],held:unpackItem(B),passAngle:B[23],combo:q.combat.pose[18],dur:q.combat.pose[19],fall:B[20],lie:B[11]===7,gear:B[13]?0:q.combat.gear})
+   q.actor.animate(dt,time,lerp(4),lerp(5),a.position.y>.02,lerp(6),0,B[7],{...q.combat,flip,hitDir:q.hitDir,hitPow:q.hitPow,seat:B[9],gesture:B[10],task:B[11],elapsed:A[11]===B[11]?lerp(12):B[12],held:unpackItem(B),passAngle:B[23],combo:q.combat.pose[18],dur:q.combat.pose[19],fall:B[20],lie:B[11]===7,gear:B[13]?0:q.combat.gear})
    let v=a.position.clone();v.y+=2.22*(B[24]||1)
    if(v.distanceTo(cam.position)>23||hooks.blocked(cam.position,v,garden))continue
    v.project(cam)

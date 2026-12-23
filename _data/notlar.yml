@@ -1,5 +1,13 @@
 # Güncelleme notları. En yeni en üstte. Uygulamanın sitede görünen sürümü, buradaki ilk kaydından gelir.
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "18"
+  tarih: 23 Aralık 2026
+  notlar:
+    - Google ile kayıt ve giriş geldi. Sohbetteki hesapla aynı.
+    - Skorlar, istatistikler ve ilerleme hesapta kalıcı duruyor, başka cihazda da açılıyor.
+    - Arkadaşlarla takım maçı oynanabiliyor.
 - uygulama: site
   ad: XALO LAB
   surum: "2.1"

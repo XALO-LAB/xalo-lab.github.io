@@ -1,7 +1,7 @@
 // Bir odanın bütün kuralları. Ağdan ve saatten habersizdir: zaman dışarıdan `now` olarak gelir.
 // Beklenen alanlar oyunun party.js, game.js ve cast.js dosyalarındaki kullanımdan çıkarıldı.
 import { randomBytes, randomInt } from 'node:crypto';
-import { temizAd } from './metin.js';
+import { temizAd, temizMac } from './metin.js';
 
 export const KISI_SINIRI = 8;
 const SESSIZLIK = 90_000;      // Arka plandaki sekmenin zamanlayıcısı dakikada bire düşer.
@@ -11,6 +11,8 @@ const KIR_SURESI = 16_000;
 const TEKLIF_SURESI = 15_000;
 const TUM_ISIKLAR = 0xffff;
 const GUN_ADIMI = 120_000;
+const MAC_BITIS = 3000;
+const MAC_SESSIZLIK = 5000;     // Maç paketi kesilen oyuncu maçtan düşer.
 
 // pose dizisindeki yerler (game.js → wirePose)
 const X = 0, Y = 1, Z = 2, YON = 3, GONEN = 8, KOLTUK = 9, GOREV = 11, ELDE_ESYA = 13,
@@ -97,7 +99,7 @@ export class Oda {
     const p = {
       token: randomBytes(18).toString('base64url'), pid: 'p' + ++this.sonNo, ad, gorunum,
       poz: pozOku(body.pose), can: 100, ekipman: 0, vurus: 0, yara: 0, kirli: 0, olum: 0,
-      gorulme: now, koptu: 0, paket: null, sonPatlama: '', sonVurus: 0, aclik: 0,
+      gorulme: now, koptu: 0, paket: null, sonPatlama: '', sonVurus: 0, aclik: 0, mac: null, macZamani: 0, macBitis: null,
     };
     this.oyuncular.set(p.token, p);
     return p;
@@ -256,6 +258,22 @@ export class Oda {
   vazgec(p, body) {
     if (this.teklif?.id === body.id && (this.teklif.from === p.pid || this.teklif.to === p.pid)) this.teklif = null;
     return {};
+  }
+
+  // ----- Takım maçı -----
+  // Maçı oyuncuların tarayıcıları yürütür (oyundaki gmatch.js). Sunucu her oyuncunun son paketini saklar ve dağıtır.
+  macEsle(p, body, now) {
+    const d = temizMac(body?.d);
+    if (!d) throw new Hata(400, 'Maç bilgisi eksik.');
+    // Kadroda oyuncunun odadaki adı görünsün; oyun misafirin profil adını yolluyor.
+    if (Array.isArray(d.host?.pl)) for (const o of d.host.pl) if (Array.isArray(o)) o[2] = this.oyuncu(o[0])?.ad ?? o[2];
+    // Maçı yöneten, bitiş düdüğünü tek pakette ve takımından çıkmış olarak yolluyor (gmatch.js → finish).
+    // Ötekiler kaçırırsa maçları hiç bitmez; o paketi takımıyla birlikte kısa süre ayakta tut.
+    if (d.host?.st === 'end' && d.host.mid !== p.macBitis?.d.host.mid) p.macBitis = { d: { ...d, team: d.team ?? p.mac?.team ?? null }, now };
+    p.mac = d.team == null && p.macBitis && now - p.macBitis.now < MAC_BITIS ? p.macBitis.d : d;
+    p.macZamani = now;
+    const canli = this.liste.filter((q) => q.mac && now - q.macZamani < MAC_SESSIZLIK);
+    return { me: p.pid, all: canli.map((q) => ({ pid: q.pid, name: q.ad, d: q.mac })) };
   }
 
   // ----- Yönetici (odayı kuran) işlemleri -----

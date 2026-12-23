@@ -11,11 +11,13 @@ export function makeBag({notify,gearName,locked=()=>false}){
  try{const d=JSON.parse(localStorage.getItem(KEY));slots=d.slots.length===SIZE?d.slots:defaults();held=d.held||0;receipt=d.receipt||'';lastBurn=d.lastBurn||Date.now()}catch{slots=defaults()}
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({slots,held,receipt,lastBurn}))}catch{}}
  const fistAt=()=>Math.max(0,slots.findIndex(e=>e?.kind==='fist'))
+ slots=slots.map(e=>e&&kinds[e.kind]?e:null)
  if(!slots[held])held=fistAt()
  for(const e of slots)if(e?.left!=null&&!e.serial)e.serial=serial()
  const empty=()=>slots.findIndex(e=>!e)
  const info=i=>{const e=slots[i];return e?{...kinds[e.kind],...e,name:e.kind==='gear'?gearName():kinds[e.kind].name}:null}
  function add(kind,hold=false){
+  if(!kinds[kind])return -1
   let i=empty()
   if(i<0){notify('Çanta dolu. Bir şeyi bitir ya da at.');return -1}
   slots[i]={kind,left:1,serial:serial()}
@@ -28,7 +30,7 @@ export function makeBag({notify,gearName,locked=()=>false}){
   if(!e){if(!quiet)notify('Bu yuva boş.',900);return false}
   if(e.kind==='gear'&&!gearName(true)){notify('Ekipmanın yok.',900);return false}
   const prev=slots[held]
-  if(prev&&held!==i&&prev.kind==='joint'&&prev.lit){prev.lit=false;notify('Sarmayı söndürüp cebine koydun.',1400)}
+  if(prev&&held!==i&&prev.kind==='joint'&&prev.lit){prev.lit=false;notify('Ciguranziyi söndürüp cebine koydun.',1400)}
   held=i;save();key=''
   if(!quiet)notify(info(i).name+(e.left!=null&&e.left<1?' · %'+Math.round(e.left*100):''),900)
   return true
@@ -48,7 +50,7 @@ export function makeBag({notify,gearName,locked=()=>false}){
   const e=slots[held]
   if(e?.kind!=='joint'||!e.lit)return
   e.left-=dt*.0045
-  if(e.left<=0){slots[held]=null;held=fistAt();notify('Sarma kendi kendine bitti.',1500);save()}
+  if(e.left<=0){slots[held]=null;held=fistAt();notify('Ciguranzi kendi kendine bitti.',1500);save()}
   else if(Math.floor(now/2000)!==Math.floor((now-dt*1000)/2000))save()
  }
  burn()

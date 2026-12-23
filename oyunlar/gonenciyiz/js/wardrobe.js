@@ -2,7 +2,7 @@
 import * as T from './three.js'
 import {bodyOf,shell,loft,mergeG,geom,Cloth,ss,mix,g2,rnd} from './tailor.js'
 // ═══════════════ v15 gardırop: modern kıyafet, ayakkabı ve aksesuar kataloğu ═══════════════
-const V=T.Vector3,{abs,min,max,sin,cos,PI:pi,hypot}=Math
+const V=T.Vector3,{abs,min,max,sin,cos,PI:pi,hypot,atan2}=Math
 // [kimlik, ad, varsayılan renk, ikinci renk]
 export const TOPS=[['','Yok'],['tisort','Tişört','#f2f0ea','#1c1c20'],['baskili','Kartal 34 tişört','#17171a','#d4ff1e'],['simsek','Şimşek tişört','#e8e4da','#e5383b'],['cizgili','Çizgili tişört','#f1ece0','#1f3a5f'],['oversize','Oversize tişört','#5b6f63','#f2f0ea'],['polo','Polo','#1f3d36','#f2f0ea'],['uzunkol','Uzun kollu','#8f3b34','#f2f0ea'],['bogazli','Boğazlı kazak','#26262b','#44444c'],['kapsonlu','Kapüşonlu','#6f7278','#f2f0ea'],['kolej','Kolej sweatshirt','#24406b','#f3e9d2'],['gomlek','Gömlek','#dfe8f2','#ffffff'],['oduncu','Oduncu gömleği','#a3322b','#1a1a1d'],['forma','Basket forması','#d4451f','#fff4dd'],['futbol','Çubuklu forma','#7a1430','#173a7a'],['atlet','Atlet','#f4f4f2','#d8d8d4'],['crop','Crop top','#1b1b1f','#ff5c8a']]
 export const OUTERS=[['','Yok'],['bomber','Bomber ceket','#2f3a2c','#c9762b'],['deri','Deri ceket','#151315','#8d9096'],['kot_ceket','Kot ceket','#4c6f94','#c98a3c'],['sisme','Şişme mont','#1d1d21','#d4ff1e'],['blazer','Blazer','#2b2f3a','#14161c'],['yelek','Şişme yelek','#7c4a2b','#2b2b30']]
@@ -34,10 +34,10 @@ const shade=(c,k)=>{const a=new T.Color(c);k<0?a.lerp(new T.Color('#000'),-k):a.
 const cache=new Map(),memo=(k,fn)=>{if(!cache.has(k))cache.set(k,fn());return cache.get(k)}
 const std=(o)=>new T.MeshStandardMaterial({roughness:.85,side:T.DoubleSide,...o})
 // üstlerin alan fonksiyonu: etek boyu, kol boyu, yaka
-const topField=({hem=.90,sleeve=.42,neck=.083,neckY=1.50,v=0,open=0,strap=0,tall=0})=>q=>{
+const topField=({hem=.90,sleeve=.42,neck=.083,neckY=1.50,v=0,open=0,strap=0,tall=0,up=0})=>q=>{
  const ax=abs(q.x);let f=min(q.y-hem-(q.y<1.1?0:0),sleeve-ax)
  if(q.y<1.2&&ax>.62)return -1
- const back=q.z<-.03?.028:0;f=min(f,tall?1.578-q.y-(q.z>.03?.02:0):1.553+(ax>.095?.07:0)-q.y,max(neckR(q,neck),neckY+back-q.y))
+ const back=(q.z<-.03?.028:0)+up*ss(.0,-.045,q.z);f=min(f,tall?1.578-q.y-(q.z>.03?.02:0):1.553+(ax>.095?.07:0)+up*ss(.0,-.045,q.z)-q.y,max(neckR(q,neck),neckY+back-q.y))
  if(v&&q.z>0)f=min(f,(ax-(q.y-v)*.36)*.94)
  if(open&&q.z>(q.y>1.42?.028:-.02))f=min(f,ax-open-(q.y>1.36?(q.y-1.36)*.42:0))
  if(strap){const w=strap;f=min(f,max(w-ax,1.33-q.y-(ax>.12?0:0)));f=min(f,max(ax-.062,(q.z>0?1.36:1.42)-q.y))}
@@ -58,12 +58,12 @@ const TOPDEF={ // [alan, pay, dökümler, yumuşatma]
  crop:{f:{sleeve:.36,hem:1.135},o:.008,d:{torso:[.99,.002],sleeve:[1,.004]},s:8}
 }
 const OUTDEF={
- bomber:{f:{sleeve:.672,hem:.90,open:.045,neck:.09},o:.029,d:{torso:[.988,.012],sleeve:[.972,.012]},s:24,cuff:.016,rib:.022},
- deri:{f:{sleeve:.672,hem:.92,open:.055,neck:.092},o:.027,d:{torso:[.978,.006],sleeve:[.962,.006]},s:20,cuff:.017},
- kot_ceket:{f:{sleeve:.672,hem:.905,open:.05,neck:.09},o:.028,d:{torso:[.982,.007],sleeve:[.965,.008]},s:20,cuff:.017},
- sisme:{f:{sleeve:.672,hem:.86,open:.02,neck:.092},o:.040,d:{torso:[.99,.014],sleeve:[.975,.014]},s:26,puff:1,cuff:.020,rib:.030},
- blazer:{f:{sleeve:.672,hem:.80,open:.05,neck:.09},o:.028,d:{torso:[.978,.006],sleeve:[.962,.006]},s:24,cuff:.020},
- yelek:{f:{sleeve:.245,hem:.88,open:.03,neck:.09},o:.036,d:{torso:[.985,.012]},s:22,puff:1,rib:.028}
+ bomber:{f:{sleeve:.672,hem:.90,open:.045,neck:.09,up:.020},o:.029,d:{torso:[.988,.012],sleeve:[.972,.012]},s:24,cuff:.016,rib:.022},
+ deri:{f:{sleeve:.672,hem:.92,open:.055,neck:.092,up:.020},o:.027,d:{torso:[.978,.006],sleeve:[.962,.006]},s:20,cuff:.017},
+ kot_ceket:{f:{sleeve:.672,hem:.905,open:.05,neck:.09,up:.020},o:.028,d:{torso:[.982,.007],sleeve:[.965,.008]},s:20,cuff:.017},
+ sisme:{f:{sleeve:.672,hem:.86,open:.02,neck:.092,up:.020},o:.040,d:{torso:[.99,.014],sleeve:[.975,.014]},s:26,puff:1,cuff:.020,rib:.030},
+ blazer:{f:{sleeve:.672,hem:.80,open:.05,neck:.09,up:.020},o:.028,d:{torso:[.978,.006],sleeve:[.962,.006]},s:24,cuff:.020},
+ yelek:{f:{sleeve:.245,hem:.88,open:.03,neck:.09,up:.020},o:.036,d:{torso:[.985,.012]},s:22,puff:1,rib:.028}
 }
 const BOTDEF={
  kot:{hem:.040,o:.008,d:[.962,.004],s:10},dar_kot:{hem:.070,o:.005,d:[.90,0],s:6},bol_kot:{hem:.018,o:.012,d:[.990,.014],s:18},yirtik:{hem:.050,o:.007,d:[.945,.002],s:8},
@@ -141,26 +141,44 @@ function drawBottom(id,c1,c2,D){
  C.wrinkles();C.shade();return C.textures()
 }
 // ── parça üreticileri → [{geo,mat,cull}]
-const surf={deri:{roughness:.38,metalness:.05},sisme:{roughness:.42},yelek:{roughness:.45},bomber:{roughness:.5},forma:{roughness:.6},futbol:{roughness:.6},basket_sort:{roughness:.6},tayt:{roughness:.5}}
-const clothMat=(tx,id)=>std({...tx,bumpScale:id==='deri'?3.2:id==='sisme'||id==='yelek'?6:2.6,...(surf[id]||{})})
-function collarRing(B,y,r0,pts,{a0=-pi,a1=pi,n=40,sk}={}){ // pts(a)→[[dr,dy]...]
- const closed=a1-a0>6.2,cz=-.030,R=B.ring(q=>q.y>y-.02&&q.y<y+.025&&abs(q.x)<.13,0,cz),rows=[]
- const m=pts(0).length;for(let k=0;k<m;k++){const row=[];for(let i=0;i<(closed?n:n+1);i++){const a=a0+(a1-a0)*i/n,[dr,dy]=pts(a)[k],r=min(R(a),.105)+r0+dr,yy=B.denorm(0,y,0).y+dy+(cos(a)>0?-.016*cos(a):.012*-cos(a));row.push(new V(sin(a)*r,yy,cz+cos(a)*r*.98))}rows.push(row)}
+const surf_={deri:{roughness:.38,metalness:.05},sisme:{roughness:.42},yelek:{roughness:.45},bomber:{roughness:.5},forma:{roughness:.6},futbol:{roughness:.6},basket_sort:{roughness:.6},tayt:{roughness:.5}}
+const clothMat=(tx,id)=>std({...tx,bumpScale:id==='deri'?3.2:id==='sisme'||id==='yelek'?6:2.6,...(surf_[id]||{})})
+// ceket yüzeyinin yaka çevresindeki yüksekliği: yaka kumaşın üstünde yatar, içine düşmez
+const surfOf=(G,cz=-.030)=>{const A=40,R0=.06,dr=.010,N=16,M=new Float32Array(A*N),K=8,ix=G.index.array,gp=G.attributes.position,a=new V(),b=new V(),c=new V();for(let t=0;t<ix.length;t+=3){a.fromBufferAttribute(gp,ix[t]);b.fromBufferAttribute(gp,ix[t+1]);c.fromBufferAttribute(gp,ix[t+2]);if(max(a.y,b.y,c.y)<1.28||min(abs(a.x),abs(b.x),abs(c.x))>.24)continue;for(let u=0;u<=K;u++)for(let v=0;v<=K-u;v++){const e=u/K,f=v/K,g=1-e-f,x=a.x*g+b.x*e+c.x*f,y=a.y*g+b.y*e+c.y*f,z=a.z*g+b.z*e+c.z*f,h=Math.floor((hypot(x,z-cz)-R0)/dr+.5);if(h<0||h>=N)continue;const k=h*A+Math.floor(((atan2(x,z-cz)/(2*pi)*A)%A+A+.5)%A);M[k]=max(M[k],y)}}
+ const E=new Float32Array(A);for(let k=0;k<A;k++){let h=0;while(h<N-1&&!M[h*A+k])h++;E[k]=R0+h*dr}
+ for(let k=0;k<A;k++)for(let h=N-2;h>=0;h--)if(!M[h*A+k])M[h*A+k]=M[(h+1)*A+k]
+ const fn=(a,r)=>{const u=((a/(2*pi)*A)%A+A)%A,h=max(0,min(N-1.001,(r-R0)/dr)),i=Math.floor(u),f=u-i,j=Math.floor(h),g=h-j,q=(x,y)=>M[y*A+x%A];return mix(mix(q(i,j),q(i+1,j),f),mix(q(i,j+1),q(i+1,j+1),f),g)}
+ fn.edge=a=>{const u=((a/(2*pi)*A)%A+A)%A,i=Math.floor(u);return mix(E[i],E[(i+1)%A],u-i)};return fn}
+function collarRing(B,y,r0,pts,{a0=-pi,a1=pi,n=40,sk,surf,from=1}={}){ // pts(a)→[[dr,dy]...]
+ const closed=a1-a0>6.2,cz=-.030,R=B.ring(q=>q.y>y-.02&&q.y<y+.025&&abs(q.x)<.13,0,cz),rows=[],C=closed?n:n+1,A=Array.from({length:C},(_,i)=>a0+(a1-a0)*i/n),m=pts(0).length
+ const blur=(L,k,lo)=>{for(let s=0;s<k;s++){const c=L.slice();for(let i=0;i<C;i++){const p=closed?(i+C-1)%C:max(0,i-1),q=closed?(i+1)%C:min(C-1,i+1);L[i]=(c[p]+c[i]*2+c[q])/4;if(lo)L[i]=max(L[i],lo[i])}}return L}
+ const rad=A.map(a=>min(R(a),.105)+r0),base=A.map(a=>B.denorm(0,y,0).y+(cos(a)>0?-.016*cos(a):.012*-cos(a))),lift=blur(A.map((a,i)=>surf?max(0,surf(a,rad[i])+.004-base[i]):0),6)
+ for(let k=0;k<m;k++){const P=A.map(a=>pts(a)[k]),r=P.map((q,i)=>surf&&!k?max(rad[i]+q[0],min(.15,surf.edge(A[i])+(from>8?.026:.014))):rad[i]+q[0]);if(surf&&!k)blur(r,3);let Y=P.map((q,i)=>base[i]+lift[i]+q[1]);if(surf&&!k)Y=Y.map((v,i)=>min(v,surf(A[i],r[i])-(from>8?.016:.007)));if(surf&&k>=from){const lo=A.map((a,i)=>surf(a,r[i])+.005);Y=blur(Y.map((v,i)=>max(v,lo[i])),5,lo)}rows.push(A.map((a,i)=>new V(sin(a)*r[i],Y[i],cz+cos(a)*r[i]*.98)))}
  return loft(B,rows,sk||((p,t)=>[['spine_03',1-t*.35],['neck_01',.12+t*.35]]),{closeV:closed})
 }
-function makeTop(B,id,c1,c2,outer){
- const D=outer?OUTDEF[id]:TOPDEF[id==='baskili'||id==='simsek'||id==='cizgili'?'tisort':id],f=topField(D.f),out=[]
- const key=(outer?'o':'t')+B.key+id
- const g=memo(key,()=>shell(B,{f,off:q=>{let o=D.o;if(D.puff){const u=((q.x*q.x>.06?abs(q.x)-.27:q.y-D.f.hem-.055)/.075);o+=.016*abs(sin(u*pi))**.6}if(/kapsonlu|kolej|bogazli|bomber|jogger/.test(id)){o-=.010*(1-ss(D.f.hem,D.f.hem+.06,q.y));o-=.008*ss(D.f.sleeve-.05,D.f.sleeve-.01,abs(q.x))}return o},smooth:D.s,drape:D.d,uv:Cloth.uv('top'),rim:outer?.010:.004,gather:gatherTop(D),drop:D.f.hem<.95?[.935,1.12,D.f.hem]:null}))
- const tx=memo('x'+key+c1+c2,()=>(outer?drawOuter:drawTop)(id,c1,c2,D));out.push({geo:g,mat:clothMat(tx,id),f,skin:outer?.05:.03})
- const plain=(c,o)=>std({color:c,...(surf[id]||{}),...o})
+// yaka ceketle birlikte bükülsün: her yaka noktası ceketteki en yakın noktanın kemik ağırlığını alır
+function skinFrom(G,S){const p=G.attributes.position,q=S.attributes.position,SI=S.attributes.skinIndex,SW=S.attributes.skinWeight,GI=G.attributes.skinIndex,GW=G.attributes.skinWeight,id=[];for(let j=0;j<q.count;j++)if(q.getY(j)>1.40&&abs(q.getX(j))<.2)id.push(j)
+ for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),w=new Map();let m=9;const D=id.map(j=>{const d=(q.getX(j)-x)**2+(q.getY(j)-y)**2*.25+(q.getZ(j)-z)**2;m=min(m,d);return d}),s=max(.0006,m*.35)
+  D.forEach((d,n)=>{if(d>m+s*5)return;const k=Math.exp(-(d-m)/s),j=id[n];for(let c=0;c<4;c++){const v=SW.getComponent(j,c)*k;if(v)w.set(SI.getComponent(j,c),(w.get(SI.getComponent(j,c))||0)+v)}})
+  const L=[...w].sort((a,b)=>b[1]-a[1]).slice(0,4),t=L.reduce((a,b)=>a+b[1],0);if(!t)continue;for(let c=0;c<4;c++){GI.setComponent(i,c,L[c]?L[c][0]:0);GW.setComponent(i,c,L[c]?L[c][1]/t:0)}}return G}
+function makeTop(B,id,c1,c2,outer,inner,covered){
+ const D=outer?OUTDEF[id]:TOPDEF[id==='baskili'||id==='simsek'||id==='cizgili'?'tisort':id],cv=covered&&!outer&&!/bogazli|kapsonlu/.test(id),f0=topField(D.f),f=cv?q=>min(f0(q),q.z<-.03&&abs(q.x)<.13?1.500+.075*ss(-.055,-.03,q.z)-q.y:9):f0,out=[]
+ const key=(outer?'o':cv?'c':'t')+B.key+id+(inner?'/'+inner.id:'')
+ const g=memo(key,()=>shell(B,{f,off:q=>{let o=D.o;if(D.puff){const u=((q.x*q.x>.06?abs(q.x)-.27:q.y-D.f.hem-.055)/.075);o+=.016*abs(sin(u*pi))**.6}if(/kapsonlu|kolej|bogazli|bomber|jogger/.test(id)){o-=.010*(1-ss(D.f.hem,D.f.hem+.06,q.y));o-=.008*ss(D.f.sleeve-.05,D.f.sleeve-.01,abs(q.x))}return o},smooth:D.s,drape:D.d,uv:Cloth.uv('top'),rim:outer?.010:.004,gather:gatherTop(D),drop:D.f.hem<.95?[.935,1.12,D.f.hem]:null,over:inner?.geo.userData.S}))
+ const tx=memo('x'+(outer?'o':'t')+id+c1+c2,()=>(outer?drawOuter:drawTop)(id,c1,c2,D));out.push({geo:g,mat:clothMat(tx,id),f,skin:outer?.05:.03,id})
+ const surf=outer?memo(key+'sf',()=>surfOf(g)):null
+ const plain=(c,o)=>std({color:c,...(surf_[id]||{}),...o})
  if(id==='kapsonlu'){ // arkaya düşmüş kapüşon + ipler
-  out.push({geo:memo(key+'h',()=>{const rows=[],n=44,m=14,cz=-.035;for(let j=0;j<=m;j++){const row=[],b=j/m*2*pi;for(let i=0;i<=n;i++){const a=-pi+.0+(i/n)*2*pi,bk=(1-cos(a))/2,w=.017+.040*bk**1.2,h=.022+.050*bk**1.1,r=.090+.012*bk+w*.5,y=B.denorm(0,1.515,0).y-.022*(1-bk)*1.2-.014*bk+.012;const dr=cos(b)*w*(1+.12*sin(a*7)*bk),dy=sin(b)*h-(bk*.02);row.push(new V(sin(a)*(r+dr)*(1+.10*bk),y+dy,cz+cos(a)*(r+dr)))}rows.push(row)}return loft(B,rows,p=>[['spine_03',.8],['neck_01',.2]],{closeV:false})}),mat:std({color:c1,roughness:.95})})
+  const hv=covered&&covered!==''?.020:0;out.push({geo:memo(key+'h'+hv,()=>{const rows=[],n=44,m=14,cz=-.035;for(let j=0;j<=m;j++){const row=[],b=j/m*2*pi;for(let i=0;i<=n;i++){const a=-pi+.0+(i/n)*2*pi,bk=(1-cos(a))/2,w=.017+.040*bk**1.2,h=.022+.050*bk**1.1,r=.090+.012*bk+w*.5+hv*bk,y=B.denorm(0,1.515,0).y-.022*(1-bk)*1.2-.014*bk+.012+hv*.8*bk;const dr=cos(b)*w*(1+.12*sin(a*7)*bk),dy=sin(b)*h-(bk*.02);row.push(new V(sin(a)*(r+dr)*(1+.10*bk),y+dy,cz+cos(a)*(r+dr)))}rows.push(row)}return loft(B,rows,p=>[['spine_03',.8],['neck_01',.2]],{closeV:false})}),mat:std({color:c1,roughness:.95})})
   out.push({geo:memo(key+'i',()=>mergeG([1,-1].map(s=>[tubeG(B,[[s*.030,1.488,.064],[s*.034,1.45,.103],[s*.036,1.38,.128],[s*.033,1.31,.137]],.0036,'spine_03'),0]))),mat:plain(c2)})}
  if(id==='bogazli')out.push({geo:memo(key+'k',()=>collarRing(B,1.555,.008,()=>[[0,-.03],[.007,-.01],[.009,.018],[.007,.036],[.001,.040],[-.003,.03]],{n:40,sk:(p,t)=>[['neck_01',.75],['spine_03',.25]]})),mat:std({color:c1,roughness:.95})})
- if(id==='gomlek'||id==='oduncu'||id==='polo'||outer&&/kot_ceket|deri|blazer/.test(id)){const w=outer?.052:.040,R0=outer?.017:.006,h=outer?.036:.030
-  out.push({geo:memo(key+'k',()=>collarRing(B,1.505,R0,a=>{const fr=max(0,cos(a)),tip=1+.55*fr**3;return [[0,-.012],[.001,h*.6],[.003,h],[.009,h+.003],[.018,h*.55],[.026+.006*fr,h-w*tip],[.021+.006*fr,h-w*tip+.002]]},{a0:.16,a1:2*pi-.16,n:52})),mat:plain(id==='oduncu'?shade(c1,-.1):id==='polo'?c2:outer?shade(c1,-.05):c1)})}
- if(id==='bomber'||id==='sisme'||id==='yelek')out.push({geo:memo(key+'k',()=>collarRing(B,1.505,.020,()=>{const h=id==='bomber'?.034:.058,t=id==='bomber'?.006:.014;return [[0,-.02],[t,h*.3],[t,h*.7],[t*.4,h],[-t*.5,h*.9],[-t*.6,h*.3]]},{a0:.26,a1:2*pi-.26,n:48})),mat:plain(id==='bomber'?shade(c1,-.35):c1)})
+  // devrik klapa: ceketin kendi yüzeyinden ikinci kat
+ if(id==='deri'||id==='blazer')out.push({geo:memo(key+'l',()=>{const lo=id==='blazer'?1.12:1.255,hi=1.468,wm=id==='blazer'?.060:.066;return shell(B,{f:q=>{if(q.z<.0||q.y<lo-.02||q.y>hi+.03||abs(q.x)>.2)return -1;const ax=abs(q.x),ed=D.f.open+(q.y>1.36?(q.y-1.36)*.42:0),t=ss(lo,hi-.035,q.y),w=wm*t*(1-.42*ss(hi-.022,hi+.004,q.y));return min(ax-ed-.0005,w-(ax-ed),q.y-lo,hi+.012-q.y)},off:()=>D.o,smooth:4,drape:{},rim:.003,uv:Cloth.uv('top'),over:g.userData.S,gap:.0045})}),mat:std({color:id==='deri'?shade(c1,.05):shade(c1,.07),...(surf_[id]||{}),polygonOffset:true,polygonOffsetFactor:-1})})
+ if(outer&&/kot_ceket|deri|blazer/.test(id)){const h=id==='blazer'?.026:.038,fall=id==='kot_ceket'?.044:.036
+  if(!/kapsonlu/.test(inner?.id||''))out.push({geo:memo(key+'k',()=>skinFrom(collarRing(B,1.505,.020,a=>{const fr=max(0,cos(a))**2;return [[-.004,-.020],[-.002,h*.5],[.001,h],[.006,h+.004],[.012,h*.62],[.020+.006*fr,h-fall*(1+.25*fr)],[.014+.006*fr,h-fall*(1+.25*fr)-.001]]},{a0:.62,a1:2*pi-.62,n:56,surf,from:3}),g)),mat:plain(shade(c1,-.05))})
+ }else if(id==='gomlek'||id==='oduncu'||id==='polo'){const w=outer?.052:.040,R0=outer?.017:.006,h=outer?.036:.030
+  out.push({geo:memo(key+'k',()=>collarRing(B,1.505,R0,a=>{const fr=max(0,cos(a)),tip=1+.55*fr**3;const c=cv?ss(.75,.35,cos(a)):0,o=1-.72*c,d=w*tip*(1-.72*c);return [[0,-.012],[.001,h*.6],[.003,h],[.009*o,h+.003],[.018*o,h-(h*.45)*(1-.72*c)],[(.026+.006*fr)*o,h-d],[(.021+.006*fr)*o,h-d+.002]]},{a0:.16,a1:2*pi-.16,n:52})),mat:plain(id==='oduncu'?shade(c1,-.1):id==='polo'?c2:outer?shade(c1,-.05):c1)})}
+ if((id==='bomber'||id==='sisme'||id==='yelek')&&!/kapsonlu/.test(inner?.id||''))out.push({geo:memo(key+'k',()=>skinFrom(collarRing(B,1.505,.020,()=>{const h=id==='bomber'?.034:.058,t=id==='bomber'?.006:.014;return [[0,-.02],[t,h*.3],[t,h*.7],[t*.4,h],[-t*.5,h*.9],[-t*.6,h*.3]]},{a0:.40,a1:2*pi-.40,n:48,surf,from:9}),g)),mat:plain(id==='bomber'?shade(c1,-.35):c1)})
  return out
 }
 function makeBottom(B,id,c1,c2){
@@ -247,7 +265,7 @@ function makeExtra(B,id,look){
 export function dress(B,look){
  const parts=[],C=look.colors||{},get=(slot)=>{const id=look[slot]||'';if(!id)return null;const it=itemOf(slot,id);return it[0]?[id,C[slot]||it[2],C[slot+'2']||it[3]]:null}
  const top=get('top'),outer=get('outer'),bot=get('bottom'),shoe=get('shoes'),hat=get('hat'),eyes=get('eyes')
- const tp=top?makeTop(B,...top,false):[],ou=outer?makeTop(B,...outer,true):[],bo=bot?makeBottom(B,bot[0],bot[1],bot[2]):[],sh=shoe?makeShoes(B,...shoe):[]
+ const tp=top?makeTop(B,...top,false,null,outer?.[0]):[],ou=outer?makeTop(B,...outer,true,tp[0]?{id:tp[0].id,geo:tp[0].geo}:null):[],bo=bot?makeBottom(B,bot[0],bot[1],bot[2]):[],sh=shoe?makeShoes(B,...shoe):[]
  // alttaki katman, üstündekinin derininde kesilir: kumaşlar birbirinin içinden geçmez
  const under=(list,cov,d)=>{const F=cov.filter(p=>p.f);if(F.length)for(const p of list)if(p.f)p.geo=memo2(p.geo,B,F,d)}
  under(tp.slice(0,1),ou.slice(0,1),.028);under(bo,[...tp.slice(0,1),...ou.slice(0,1)],.018);if(shoe&&!['corap'].includes(shoe[0]))under(sh.filter(p=>p.skin===.02),bo.filter(p=>p.bottom&&BOTDEF[bot[0]].hem<.2),.03)

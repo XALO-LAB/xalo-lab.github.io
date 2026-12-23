@@ -127,7 +127,7 @@ export function studio($,hooks){
   const e=selected()
   $('itemName').textContent=e?e.name:'Boş yuva'
   tell(!e?'Buraya bir eşya sürükle':e.type==='tool'?e.name==='Ekipman yok'?'GM ekipman verebilir':'H · Vur':
-   (e.cat||'Sarma')+' · %'+Math.round(e.left*100)+' kaldı'+(e.lit?' · yanıyor':''))
+   (e.cat||'Ciguranzi')+' · %'+Math.round(e.left*100)+' kaldı'+(e.lit?' · yanıyor':''))
   $('useItem').disabled=!e||picked===pack.held||e.name==='Ekipman yok'
   $('useItem').textContent=picked===pack.held?'Elinde':'Eline al'
   $('dropItem').disabled=!e

@@ -1,16 +1,13 @@
 // Gönenciyiz oda sunucusu. Tek süreç, veritabanı yok.
 //   GET  /            çalışıyor mu
-//   GET  /api/scores  ortak skor tablosu      POST /api/scores  skor ekle ya da birleştir
-//   WS   /ws          oda, ortak TV ve yönetici işlemleri
-// WebSocket iletisi: {i: sıra, r: 'room'|'screens'|'profile', t: token, b: gövde}
-// Yanıt: {i, s: durum kodu, d: veri} ya da oda eşitlemesinde {i, s, f: bir önceki yanıta göre fark}
+//   WS   /ws          oda, takım maçı, ortak TV ve yönetici işlemleri
+// WebSocket iletisi: {i: sıra, r: 'room'|'match'|'screens'|'profile', t: token, b: gövde}
+// Yanıt: {i, s: durum kodu, d: veri}. Oda eşitlemesinde ve maçta {i, s, f: aynı türden önceki yanıta göre fark}
+// Skorlar ve hesaplar burada durmaz; tarayıcı onları Firebase'e yazar (hesap.js).
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
-import { gzipSync } from 'node:zlib';
 import { WebSocketServer } from 'ws';
 import { Oda, Hata, yeniKod } from './oda.js';
-import { Skorlar } from './skor.js';
 import { fark } from './fark.js';
 
 const ODA_SINIRI = 40;
@@ -22,8 +19,6 @@ export function sunucuKur() {
   const bilgi = JSON.parse(readFileSync(new URL('./oyun-bilgisi.json', import.meta.url), 'utf8'));
   const odalar = new Map();      // kod → Oda
   const oturumlar = new Map();   // token → Oda
-  const skorlar = new Skorlar(bilgi.azIyi);
-  const acilis = randomBytes(4).toString('hex');
 
   function odaBul(token) {
     const oda = oturumlar.get(token);
@@ -68,6 +63,7 @@ export function sunucuKur() {
   function islet(route, token, body, now) {
     if (route === 'room') return { durum: 200, veri: odaIslemi(token, body || {}, now) };
     const [oda, p] = odaBul(token);
+    if (route === 'match') return { durum: 200, veri: oda.macEsle(p, body, now) };
     if (route === 'screens') return body ? oda.ekranYonet(body, now) : { durum: 200, veri: oda.ekranDurumu(now) };
     if (route === 'profile' && body?.action === 'world') return { durum: 200, veri: oda.dunyaAyarla(p, body, now) };
     if (route === 'profile' && body?.action === 'give') return { durum: 200, veri: oda.ekipmanVer(p, body) };
@@ -77,43 +73,11 @@ export function sunucuKur() {
 
   // ----- HTTP -----
   const http = createServer((istek, yanit) => {
-    const origin = istek.headers.origin, url = new URL(istek.url, 'http://x');
-    const bitir = (durum, veri) => {
-      let govde = Buffer.from(JSON.stringify(veri));
-      if (govde.length > 600 && /\bgzip\b/.test(istek.headers['accept-encoding'] || '')) {
-        govde = gzipSync(govde);
-        yanit.setHeader('Content-Encoding', 'gzip');
-      }
-      yanit.writeHead(durum, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
-      yanit.end(govde);
-    };
+    const bulundu = istek.url.split('?')[0] === '/' && istek.method === 'GET';
     yanit.setHeader('Vary', 'Origin');
-    if (izinli(origin)) {
-      yanit.setHeader('Access-Control-Allow-Origin', origin);
-      yanit.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-      yanit.setHeader('Access-Control-Max-Age', '86400');
-    }
-    if (istek.method === 'OPTIONS') return yanit.writeHead(204).end();
-    if (url.pathname === '/' && istek.method === 'GET') {
-      return bitir(200, { oyun: 'gonenciyiz', durum: 'çalışıyor', oda: odalar.size, oyuncu: oturumlar.size });
-    }
-    if (url.pathname !== '/api/scores') return bitir(404, { error: 'Bilinmeyen adres.' });
-    const surum = () => acilis + '.' + skorlar.surum;
-    if (istek.method === 'GET') {
-      if (url.searchParams.get('v') === surum()) return bitir(200, { v: surum(), ayni: true });
-      return bitir(200, { v: surum(), acilis, ...skorlar.tablo() });
-    }
-    if (istek.method !== 'POST' || !izinli(origin)) return bitir(403, { error: 'İzin yok.' });
-    let ham = '';
-    istek.setEncoding('utf8');
-    istek.on('data', (p) => { ham += p; if (ham.length > 300_000) istek.destroy(); });
-    istek.on('end', () => {
-      let body;
-      try { body = JSON.parse(ham); } catch { return bitir(400, { error: 'Bozuk istek.' }); }
-      if (!body || typeof body !== 'object') return bitir(400, { error: 'Bozuk istek.' });
-      if (body.birlestir) skorlar.birlestir(body.birlestir); else skorlar.ekle(body, Date.now());
-      bitir(200, { ok: true });
-    });
+    if (izinli(istek.headers.origin)) yanit.setHeader('Access-Control-Allow-Origin', istek.headers.origin);
+    yanit.writeHead(bulundu ? 200 : 404, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    yanit.end(JSON.stringify(bulundu ? { oyun: 'gonenciyiz', durum: 'çalışıyor', oda: odalar.size, oyuncu: oturumlar.size } : { error: 'Bilinmeyen adres.' }));
   });
 
   // ----- WebSocket -----
@@ -123,7 +87,7 @@ export function sunucuKur() {
     perMessageDeflate: { threshold: 0, zlibDeflateOptions: { level: 6, memLevel: 7 } },
   });
   wss.on('connection', (ws) => {
-    let onceki;            // bu bağlantıya yollanan son oda durumu
+    const onceki = {};     // bu bağlantıya yollanan son oda durumu ve son maç durumu
     let sonToken = '';
     let kota = 60, kotaZamani = Date.now();
     ws.canli = true;
@@ -140,11 +104,11 @@ export function sunucuKur() {
       let cevap;
       try {
         const { durum, veri } = islet(m.r, m.t, m.b, now);
-        if (m.r === 'room' && m.b?.action === 'sync') {
+        if (m.r === 'match' || (m.r === 'room' && m.b?.action === 'sync')) {
           // Kopya şart: oyuncu nesneleri yerinde değişir, fark eskisine göre alınır.
           const yeni = structuredClone(veri);
-          cevap = { i: m.i, s: durum, f: fark(onceki, yeni) ?? {} };
-          onceki = yeni;
+          cevap = { i: m.i, s: durum, f: fark(onceki[m.r], yeni) ?? {} };
+          onceki[m.r] = yeni;
         } else cevap = { i: m.i, s: durum, d: veri };
         const token = veri.token || m.t;
         const p = token && oturumlar.get(token)?.oyuncular.get(token);

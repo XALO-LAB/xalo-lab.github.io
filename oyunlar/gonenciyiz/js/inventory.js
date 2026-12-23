@@ -21,7 +21,7 @@ export const apparel={5:['hat',1],6:['hat',2],7:['hat',3],8:['detail',1],9:['det
 export function itemInfo(id,look,{gear,holster,rolled}){
  const active=apparel[id]&&look[apparel[id][0]]===apparel[id][1]
  const equipped=id===0?!gear||holster:id===1?gear&&!holster:active
- const name=['Yumruk',['Ekipman','Beyzbol sopası','Tokmak','Su tabancası'][gear],'Başlık','Aksesuar',rolled?'Hazır sarma':'Sarma kâğıdı','Şapka','Bere','Kulaklık','Sırt çantası','Kolye','Siyah gözlük','Kehribar'][id]||'Boş yuva'
+ const name=['Yumruk',['Ekipman','Beyzbol sopası','Tokmak','Su tabancası'][gear],'Başlık','Aksesuar',rolled?'Hazır ciguranzi':'Ciguranzi kâğıdı','Şapka','Bere','Kulaklık','Sırt çantası','Kolye','Siyah gözlük','Kehribar'][id]||'Boş yuva'
  const key=['fist',['gear','bat','hammer','water'][gear],'cap','pack',rolled?'ready':'roll','cap','beanie','audio','pack','chain','specs','specs'][id]||'plus'
  const hint=['Silahsız dövüş',gear?'Eldeki ekipman':'Henüz ekipman verilmedi','Başlıklar arasında geçiş yap','Aksesuarlar arasında geçiş yap',rolled?'J ile yak':'Salon masasında J ile sar'][id]|| (id<0?'Buraya eşya taşı':active?'Üzerinde':'Gardırop')
  const verb=id<0?'Boş':id===0||id===1?'Kuşan':id===2||id===3?'Değiştir':id===4?(rolled?'Yak':'Sar'):active?'Çıkar':'Tak'

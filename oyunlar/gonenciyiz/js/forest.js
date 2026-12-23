@@ -4,10 +4,11 @@ import {loadModel,assetURL} from './assets.js'
 // ═══════════════ v16 Gönen arazisi ═══════════════
 // Yerel koordinatlar: x doğu, z güney, metre. Dünya konumu = yerel + O.
 // Yükselti haritası tek kaynaktır: görünen arazi, ayak basma, çim ve fizik aynı ızgarayı okur.
-export const O={x:1000,z:1000},SIZE=520,HALF=260,N=209,CELL=SIZE/(N-1)
+export const O={x:1000,z:1000},CELL=2.5,X0=-470,Z0=-260,SX=800,SZ=520,NX=SX/CELL+1,NZ=SZ/CELL+1,LIM={x0:-457,x1:262,z0:-247,z1:247}
 const {sin,cos,abs,min,max,hypot,floor,sqrt,PI:pi,exp}=Math
-export const PLOT={x0:-27,x1:27.5,z0:-20,z1:19.6} // dış duvar
-export const LAKE={x:56,z:-118,rx:27,rz:19,level:-1.05},MERA={x:78,z:62,r:31}
+// v18 yerleşimi: dış duvar bahçeyi ve park yerini birlikte sarar; ikisini alçak pembe duvar ayırır. Orman batı, kuzey ve güneyde; doğuda yokuş, tarlalar, köy.
+export const PLOT={x0:-21,x1:19.4,z0:-15.3,z1:15.5},OUT={x0:-21,x1:48,z0:-15.3,z1:15.5}
+export const LAKE={x:-262,z:-44,rx:27,rz:19,level:-1.05},MERA={x:-292,z:92,r:31}
 let seed=90210
 export const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647
 const lerp=(a,b,t)=>a+(b-a)*t,sst=(a,b,x)=>{const t=min(1,max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
@@ -17,44 +18,50 @@ function vn(x,z){const u=floor(x),v=floor(z);let a=x-u,b=z-v;a*=a*(3-2*a);b*=b*(
 export const fbm=(x,z)=>vn(x,z)*.55+vn(x*2.1+9,z*2.1+4)*.28+vn(x*4.3+3,z*4.3+8)*.17
 // ── yollar: [noktalar, yarı genişlik, tür]
 export const PATHS=[
- {w:2.3,k:'road',p:[[50,0],[66,2],[84,-2],[104,-16],[126,-22],[150,-12],[176,-8],[204,8],[232,22],[262,28]]},
- {w:1.15,k:'trail',p:[[-29,-2],[-31,14],[-38,22],[-58,25],[-84,27],[-104,22],[-124,2],[-143,-26],[-148,-56],[-138,-88],[-112,-112],[-76,-128],[-38,-136],[-4,-132],[22,-122],[31,-108]]},
- {w:1.15,k:'trail',p:[[31,-108],[38,-90],[58,-82],[78,-84],[92,-94],[104,-84],[110,-62],[108,-38],[104,-18]]},
- {w:1.15,k:'trail',p:[[-84,27],[-96,48],[-104,76],[-98,108],[-78,134],[-50,152],[-14,162],[24,160],[60,148],[92,134],[118,112],[132,84],[134,52],[128,20],[126,-20]]},
+ {w:2.3,k:'road',p:[[47,4],[60,4],[78,2],[98,-5],[118,-16],[136,-30],[152,-46],[170,-60],[194,-70],[224,-76],[262,-80],[332,-86]]}, // köy yolu: kapıdan sola kıvrılıp iner
+ {w:1.3,k:'road',p:[[136,-30],[152,-22],[170,-14],[190,2],[206,24],[214,50]]},
+ {w:1.15,k:'trail',p:[[-22,-.3],[-36,-2],[-54,-8],[-76,-4],[-104,8],[-124,2],[-143,-26],[-148,-56],[-138,-88],[-112,-112],[-76,-128],[-38,-136],[-4,-130],[20,-110],[26,-80],[14,-52],[-10,-34],[-34,-22],[-54,-8]]},
+ {w:1.15,k:'trail',p:[[-104,8],[-106,42],[-104,76],[-98,108],[-78,134],[-50,152],[-14,162],[16,150],[32,122],[28,88],[12,60],[-10,40],[-30,20],[-36,-2]]},
+ {w:1.15,k:'trail',p:[[-148,-56],[-184,-46],[-212,-26],[-234,-12],[-262,-10],[-286,-16],[-296,-32]]},                       // göl
+ {w:1.15,k:'trail',p:[[-286,-16],[-308,-2],[-326,18],[-336,44],[-350,78],[-374,104],[-392,115]]},                         // kule
+ {w:1.0,k:'trail',p:[[-234,-12],[-214,22],[-186,42],[-146,46],[-106,42]]},
  {w:.9,k:'trail',p:[[-148,-56],[-168,-62],[-184,-74],[-190,-92]]},          // taş çember
  {w:.9,k:'trail',p:[[-78,134],[-88,152],[-104,164],[-122,168]]},             // kamp
- {w:.9,k:'trail',p:[[132,84],[150,92],[166,104],[178,118]]},                 // kule
  {w:.9,k:'trail',p:[[-38,-136],[-44,-158],[-36,-180],[-20,-196]]},           // kurt ini
- {w:.9,k:'trail',p:[[84,-2],[84,14],[80,30]]},                               // mera
- {w:.8,k:'trail',p:[[24,160],[30,180],[20,198],[2,210]]}                     // eski kulübe
+ {w:.9,k:'trail',p:[[-336,44],[-314,52],[-292,60]]},                         // mera
+ {w:.8,k:'trail',p:[[16,150],[26,176],[18,196],[2,210]]}                     // eski kulübe
 ]
 export const POI={
- ev:{x:0,z:0,n:'Ev',ic:'house'},park:{x:39,z:0,n:'Otopark',ic:'map-pin'},poligon:{x:-54,z:0,n:'Poligon',ic:'crosshair'},gol:{x:LAKE.x,z:LAKE.z,n:'Kayıp göl',ic:'droplets'},mera:{x:MERA.x,z:MERA.z,n:'Mera',ic:'leaf'},
- cember:{x:-192,z:-98,n:'Taş çember',ic:'moon'},kamp:{x:-126,z:168,n:'Kamp yeri',ic:'flame'},kule:{x:184,z:122,n:'Seyir kulesi',ic:'eye'},in:{x:-14,z:-202,n:'Kurt ini',ic:'paw-print'},kulube:{x:-4,z:216,n:'Eski kulübe',ic:'house'}
+ ev:{x:-2,z:-2,n:'Ev',ic:'house'},park:{x:36,z:5,n:'Park yeri',ic:'map-pin'},poligon:{x:32,z:23,n:'Poligon',ic:'crosshair'},koy:{x:176,z:-34,n:'Köy',ic:'house'},gol:{x:LAKE.x,z:LAKE.z,n:'Kayıp göl',ic:'droplets'},mera:{x:MERA.x,z:MERA.z,n:'Mera',ic:'leaf'},
+ cember:{x:-192,z:-98,n:'Taş çember',ic:'moon'},kamp:{x:-126,z:168,n:'Kamp yeri',ic:'flame'},kule:{x:-398,z:120,n:'Seyir kulesi',ic:'eye'},in:{x:-14,z:-202,n:'Kurt ini',ic:'paw-print'},kulube:{x:-4,z:216,n:'Eski kulübe',ic:'house'}
 }
-export const PARK={x0:28,x1:52,z0:-13,z1:13},RANGE={x0:-80,x1:-29.5,z0:-15,z1:15}
+export const SPIRE={x:-420,z:-186}
+export const PARK={x0:19.6,x1:47.9,z0:-15.1,z1:15.3},RANGE={x0:16.5,x1:48.5,z0:16,z1:30},COURT={x0:21.6,x1:34.4,z0:-15.1,z1:-4.6}
+export const VILLAGE=[[112,24,.3],[128,40,-.5],[150,8,1.2],[166,-32,.15],[184,-24,-.35],[198,-44,.6],[178,30,-1.1],[212,-6,1.9],[224,34,.4],[146,-74,-.2],[206,-100,.8],[232,-60,2.4]] // seyrek evler: x,z,yön
 const rd=(x,z,r)=>hypot(max(r.x0-x,0,x-r.x1),max(r.z0-z,0,z-r.z1))
 function pathDist(x,z){let best=1e9,w=1,road=false;for(const q of PATHS){const p=q.p;for(let i=1;i<p.length;i++){const ax=p[i-1][0],az=p[i-1][1],dx=p[i][0]-ax,dz=p[i][1]-az,l=dx*dx+dz*dz;let t=((x-ax)*dx+(z-az)*dz)/l;t=t<0?0:t>1?1:t;const d=hypot(x-ax-dx*t,z-az-dz*t)-q.w;if(d<best){best=d;w=q.w;road=q.k==='road'}}}return {d:best,w,road}}
 // ── ham yükselti
 function raw(x,z){
  let h=(fbm(x*.0085+3,z*.0085+7)-.5)*17+(fbm(x*.034,z*.034)-.5)*2.6
- const r=hypot(x,z);h+=sst(170,262,r)*20*(.55+.9*vn(x*.012+40,z*.012)) // çevre tepeler: ufku orman kapatır
+ const E=sst(46,120,x);{const w=sst(-368,-466,x)*1.05,n=sst(166,262,abs(z))*(1-.82*E);h+=min(1.15,hypot(w,n))*20*(.55+.9*vn(x*.012+40,z*.012))} // çevre tepeler: ufku orman kapatır
+ // doğu: kapıdan aşağı inen yamaç, tarla ovası, uzakta sırtlar
+ if(x>40){const v=-9.5*sst(52,168,x)+(fbm(x*.011+9,z*.011+4)-.5)*5*sst(60,130,x)+(fbm(x*.05,z*.05)-.5)*.5+17*sst(236,330,x)*(.45+1.0*vn(x*.014+9,z*.014+3));h=lerp(h,v,sst(44,74,x+(vn(z*.05,4)-.5)*8))}
  // kule tepesi, taş çember düzlüğü
- h+=7*exp(-((x-184)**2+(z-122)**2)/900)
+ h+=7*exp(-((x-POI.kule.x)**2+(z-POI.kule.z)**2)/900)
  h=lerp(h,2.2,exp(-((x+192)**2+(z+98)**2)/420));h=lerp(h,1.2,exp(-((x+126)**2+(z-168)**2)/260));h=lerp(h,3,exp(-((x+4)**2+(z-216)**2)/200))
  h=lerp(h,.35+(fbm(x*.05,z*.05)-.5)*.8,1-sst(MERA.r*.8,MERA.r*1.5,hypot(x-MERA.x,z-MERA.z)))
  // düzlükler: ev, otopark, poligon
- const flat=min(rd(x,z,PLOT),rd(x,z,PARK),rd(x,z,RANGE));h=lerp(0,h,sst(2.5,30,flat))
- if(x<RANGE.x0+5&&rd(x,z,RANGE)<4)h+=3.4*sst(RANGE.x0+4,RANGE.x0-1,x)*(1-sst(2,5,rd(x,z,{x0:RANGE.x0-6,x1:RANGE.x0+5,z0:-15,z1:15}))) // kurşun setti
+ const flat=min(rd(x,z,PLOT),rd(x,z,PARK),rd(x,z,RANGE));h=lerp(0,h,sst(2.5,x>49?34:26,flat))
+ if(x<RANGE.x0+5&&rd(x,z,RANGE)<4&&z>PLOT.z1+2)h+=2.8*sst(RANGE.x0+3,RANGE.x0-2,x)*(1-sst(1.5,4,rd(x,z,{x0:RANGE.x0-5,x1:RANGE.x0+4,z0:RANGE.z0+2.5,z1:RANGE.z1-1}))) // kurşun setti
  // göl çanağı
  const l=hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz),ang=Math.atan2(z-LAKE.z,x-LAKE.x),wob=1+.10*sin(ang*3+1)+.07*sin(ang*5);const q=l/wob
  if(q<1.7){const bed=LAKE.level-2.7*(1-sst(.25,1,q))+.55*sst(.92,1.25,q);h=lerp(bed,h,sst(1.12,1.65,q))}
  return h
 }
-export const G=new Float32Array(N*N)
+export const G=new Float32Array(NX*NZ)
 // üçgenle aynı bölünmeyi kullanan yükseklik
 export function ground(x,z){
- const u=min(N-1.001,max(0,(x+HALF)/CELL)),v=min(N-1.001,max(0,(z+HALF)/CELL)),i=floor(u),j=floor(v),a=u-i,b=v-j,k=j*N+i,h00=G[k],h10=G[k+1],h01=G[k+N],h11=G[k+N+1]
+ const u=min(NX-1.001,max(0,(x-X0)/CELL)),v=min(NZ-1.001,max(0,(z-Z0)/CELL)),i=floor(u),j=floor(v),a=u-i,b=v-j,k=j*NX+i,h00=G[k],h10=G[k+1],h01=G[k+NX],h11=G[k+NX+1]
  return a+b<1?h00+(h10-h00)*a+(h01-h00)*b:h11+(h01-h11)*(1-a)+(h10-h11)*(1-b)
 }
 export const lakeQ=(x,z)=>{const ang=Math.atan2(z-LAKE.z,x-LAKE.x);return hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz)/(1+.10*sin(ang*3+1)+.07*sin(ang*5))}
@@ -64,29 +71,36 @@ const grid=new Map(),gk=(i,j)=>(i+500)*1000+(j+500),GC=4
 export const solids=[] // daire engeller {x,z,r,h,y}
 export function addSolid(x,z,r,h=20){const q={x,z,r,h,y:ground(x,z)};solids.push(q);const a=floor((x-r)/GC),b=floor((x+r)/GC),c=floor((z-r)/GC),d=floor((z+r)/GC);for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){const k=gk(i,j);let L=grid.get(k);if(!L)grid.set(k,L=[]);L.push(q)}return q}
 export function nearSolid(x,z,pad){const L=grid.get(gk(floor(x/GC),floor(z/GC)));let hit=null,b=0;for(let i=floor((x-pad)/GC);i<=floor((x+pad)/GC);i++)for(let j=floor((z-pad)/GC);j<=floor((z+pad)/GC);j++){const L=grid.get(gk(i,j));if(L)for(const q of L){const d=q.r+pad-hypot(x-q.x,z-q.z);if(d>b){b=d;hit=q}}}return hit}
-const clear=[[POI.cember,13],[POI.kamp,10],[POI.kule,9],[POI.in,9],[POI.kulube,9],[{x:-168,z:83},4.2]]
+const clear=[[POI.cember,13],[POI.kamp,10],[POI.kule,9],[POI.in,9],[POI.kulube,9],[{x:-168,z:83},4.2],[SPIRE,9.5]]
 export const clearing=(x,z)=>{for(const [p,r] of clear)if(hypot(x-p.x,z-p.z)<r)return true;return false}
 let prepared=false
+export const forestEdge=z=>50+(vn(z*.045+3,11)-.5)*9+(abs(z)<60?-1:0)
+// tarla parseli: gölgelendiricideki field() ile aynı bölme. b sınıra uzaklık, t tür 0–1
+const fr_=v=>v-floor(v),h21=(x,y)=>{let a=fr_(x*.1031),b=fr_(y*.1030);const d=a*(b+33.33)+b*(a+33.33);a+=d;b+=d;return fr_((a+b)*a)}
+export function fieldAt(x,z){const qx=.966*x+.259*z,qy=-.259*x+.966*z,R=floor(qy/38),w=44+14*h21(R,3),o=h21(R,9)*w,c=floor((qx+o)/w),fx=fr_((qx+o)/w)*w,fy=fr_(qy/38)*38;return {b:min(fx,w-fx,fy,38-fy),t:h21(c*1.7+11,R*2.3+5)}}
 export function prepare(){if(prepared)return;prepared=true;seed=90210
-for(let j=0;j<N;j++)for(let i=0;i<N;i++)G[j*N+i]=raw(-HALF+i*CELL,-HALF+j*CELL)
+for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++)G[j*NX+i]=raw(X0+i*CELL,Z0+j*CELL)
 // patika zemini: iniş çıkışı yumuşat
-{const S=Float32Array.from(G);for(let j=1;j<N-1;j++)for(let i=1;i<N-1;i++){const x=-HALF+i*CELL,z=-HALF+j*CELL,{d}=pathDist(x,z);if(d<4){let s=0,c=0;for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const a=i+u,b=j+v;if(a<0||b<0||a>=N||b>=N)continue;s+=S[b*N+a];c++}G[j*N+i]=lerp(s/c,S[j*N+i],sst(.5,4,d))}}}
-{const C=3.9,n=floor(SIZE/C)
- for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-  const x=-HALF+(i+.5+(rnd()-.5)*.86)*C,z=-HALF+(j+.5+(rnd()-.5)*.86)*C,u=rnd(),v=rnd(),w=rnd(),e=rnd()
-  if(rd(x,z,PLOT)<5||rd(x,z,PARK)<3.5||rd(x,z,RANGE)<3||clearing(x,z)||hypot(x-MERA.x,z-MERA.z)<MERA.r+2||lakeQ(x,z)<1.22)continue
-  const p=pathDist(x,z);if(p.d<1.5+(p.road?1.2:0))continue
+{const S=Float32Array.from(G);for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const x=X0+i*CELL,z=Z0+j*CELL,{d}=pathDist(x,z);if(d<4){let s=0,c=0;for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const a=i+u,b=j+v;if(a<0||b<0||a>=NX||b>=NZ)continue;s+=S[b*NX+a];c++}G[j*NX+i]=lerp(s/c,S[j*NX+i],sst(.5,4,d))}}}
+{const C=5,n=floor(SZ/C),nx=floor((60-X0)/C)
+ for(let j=0;j<n;j++)for(let i=0;i<nx;i++){
+  const x=X0+(i+.5+(rnd()-.5)*.86)*C,z=Z0+(j+.5+(rnd()-.5)*.86)*C,u=rnd(),v=rnd(),w=rnd(),e=rnd()
+  if(x>forestEdge(z)||rd(x,z,OUT)<4||rd(x,z,RANGE)<2.5||clearing(x,z)||hypot(x-MERA.x,z-MERA.z)<MERA.r+2||lakeQ(x,z)<1.22)continue
+  const p=pathDist(x,z);if(p.d<2.2+(p.road?1.4:0))continue
   // açıklık gürültüsü: orman yer yer seyrelir
-  const dens=.42+.75*sst(.3,.62,fbm(x*.021+50,z*.021+20));if(u>dens)continue
-  const grove=fbm(x*.017+90,z*.017+70),k=grove>.605&&v<.62?'S':v<.6?'P':v<.8?'Q':v<.9?'A':'B'
+  const dens=.30+.80*sst(.34,.64,fbm(x*.021+50,z*.021+20));if(u>dens)continue
+  const grove=fbm(x*.017+90,z*.017+70),k=grove>.605&&v<.62?'S':v<.62||p.d<6?(v%.1<.055?'P':'Q'):v<.86?(v%.1<.05?'P':'Q'):v<.93?'A':'B'
   const big=.72+.62*w*w+.25*sst(.5,.8,fbm(x*.03,z*.03)),s=k==='P'?21*big:k==='Q'?18.5*big:k==='S'?10.5+5*w:1.45*big
   trees.push({x,z,y:ground(x,z)-.06,s,r:e*6.283,k,lx:(e*7%1-.5)*.05,lz:(e*13%1-.5)*.05})
-  addSolid(x,z,k==='S'?.17:k==='P'?.017*s+.06:k==='Q'?.0185*s+.06:.24)
+  addSolid(x,z,k==='S'?.17:k==='P'?.013*s+.05:k==='Q'?.0145*s+.05:.22)
  }}
+// tarla sınırları: seyrek ağaç ve çalı; köy evlerinin yanında birkaç gölgelik
+for(let i=0;i<4200;i++){const x=58+rnd()*262,z=(rnd()-.5)*500,u=rnd(),v=rnd(),e=rnd(),f=fieldAt(x,z);if(f.b>1.5||u>.42||x>228||x<66&&abs(z-4)<26)continue;const p=pathDist(x,z);if(p.d<2.4||VILLAGE.some(h=>hypot(h[0]-x,h[1]-z)<9)||trees.some(t=>t.x>54&&hypot(t.x-x,t.z-z)<(v<.5?9:5)))continue;const k=v<.6?'S':'Q',s=k==='S'?6+6*e:9+6*e;trees.push({x,z,y:ground(x,z)-.06,s,r:e*6.283,k,lx:0,lz:0});addSolid(x,z,k==='S'?.17:.2)}
+for(const [hx,hz,a] of VILLAGE)for(const [o,q] of [[9.5,.6],[10.5,2.6]]){const x=hx+cos(a+q)*o,z=hz+sin(a+q)*o;if(pathDist(x,z).d<1.5)continue;trees.push({x,z,y:ground(x,z)-.06,s:9+rnd()*3,r:rnd()*6.28,k:rnd()<.5?'S':'Q',lx:0,lz:0});addSolid(x,z,.2)}
 // taş, kütük, eğrelti, çalı
-function scatter(k,n,opt={}){let c=0;for(let t=0;t<n*6&&c<n;t++){const x=(rnd()-.5)*496,z=(rnd()-.5)*496;if(rd(x,z,PLOT)<3||rd(x,z,PARK)<2||rd(x,z,RANGE)<1.5||lakeQ(x,z)<(opt.lake??1.1)||hypot(x-MERA.x,z-MERA.z)<MERA.r)continue;const p=pathDist(x,z);if(p.d<(opt.path??.5))continue;if(opt.mask&&!opt.mask(x,z))continue;const s=(opt.s0??.8)+rnd()*(opt.s1??.5);props.push({x,z,y:ground(x,z)-(opt.sink??0)*s,s,r:rnd()*6.283,k:typeof k==='function'?k():k,lx:0,lz:0,slope:true});if(opt.r)addSolid(x,z,opt.r*s,opt.h??.6);c++}}
+function scatter(k,n,opt={}){let c=0;for(let t=0;t<n*6&&c<n;t++){const x=X0+12+rnd()*(48-X0),z=(rnd()-.5)*496;if(x>forestEdge(z)+3||rd(x,z,OUT)<2||rd(x,z,RANGE)<1.5||lakeQ(x,z)<(opt.lake??1.1)||hypot(x-MERA.x,z-MERA.z)<MERA.r)continue;const p=pathDist(x,z);if(p.d<(opt.path??.5))continue;if(opt.mask&&!opt.mask(x,z))continue;const s=(opt.s0??.8)+rnd()*(opt.s1??.5);props.push({x,z,y:ground(x,z)-(opt.sink??0)*s,s,r:rnd()*6.283,k:typeof k==='function'?k():k,lx:0,lz:0,slope:true});if(opt.r)addSolid(x,z,opt.r*s,opt.h??.6);c++}}
 scatter(()=>'F'+floor(rnd()*4),5200,{mask:(x,z)=>fbm(x*.04+7,z*.04+3)>.47,s0:.8,s1:.9,path:.1})
-scatter(()=>'U'+floor(rnd()*4),900,{s0:.7,s1:.7,path:.4})
+scatter(()=>'U'+floor(rnd()*4),620,{s0:.7,s1:.7,path:.4})
 scatter(()=>'R'+floor(rnd()*12),620,{s0:.5,s1:1.1,r:.55,h:.7,sink:.12,path:.9})
 scatter('K1',95,{s0:.8,s1:.5,r:.42,h:.5,path:.8,sink:.05});scatter('K2',95,{s0:.8,s1:.5,r:.42,h:.5,path:.8,sink:.05})
 scatter('L1',90,{s0:.9,s1:.7,path:1.6});scatter('L2',90,{s0:.8,s1:.6,path:1.6});scatter(()=>'D'+floor(rnd()*3),500,{s0:.8,s1:.8,path:.2})
@@ -97,79 +111,90 @@ for(let i=0;i<46;i++){const a=i/46*6.283+rnd()*.1,q=1.06+rnd()*.1,w=1+.10*sin(a*
 }
 // ═══════════════ çizim ═══════════════
 const time={value:0},windU={value:1},camU={value:new T.Vector3()},sunU={value:new T.Vector3(0,1,0)},sunC={value:new T.Color(1,1,1)},eyeU={value:new T.Vector3(0,-99,0)},snowU={value:0}
+const uvGL=`(vL_+vec2(${(-X0).toFixed(1)},${(-Z0).toFixed(1)}))/vec2(${SX.toFixed(1)},${SZ.toFixed(1)})`,uvOf=v=>uvGL.replace('vL_',v)
+const fieldGL=`float field(vec2 p,out float bd,out vec2 f,out float hs){vec2 q=vec2(.966*p.x+.259*p.y,-.259*p.x+.966*p.y);float R=floor(q.y/38.),w=44.+14.*h21(vec2(R,3.)),o=h21(vec2(R,9.))*w,c=floor((q.x+o)/w);f=vec2(fract((q.x+o)/w)*w,fract(q.y/38.)*38.);bd=min(min(f.x,w-f.x),min(f.y,38.-f.y));hs=h21(vec2(c*2.9+3.,R*1.3+17.));if(hs>.5)f=f.yx;return h21(vec2(c*1.7+11.,R*2.3+5.));}
+float inField(vec2 p){return smoothstep(54.,60.,p.x+(vnz(p*.09)-.5)*7.);}`
 const noiseGL='float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float vnz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}'
 // yaprak/kabuk: rüzgâr, renk çeşitliliği, arkadan ışık, kameraya giren yaprağı eritme
-export function leafy(m,{tint='#ffffff',sway=1,leaf=true,flutter=1,var_=.35,moss=false}={}){
+export function leafy(m,{tint='#ffffff',sway=1,leaf=true,flutter=1,var_=.35,moss=false,ao=0}={}){
  m=m.clone();m.color=new T.Color(tint);m.envMapIntensity=.35
  m.onBeforeCompile=s=>{s.uniforms.uT=time;s.uniforms.uW=windU;s.uniforms.uSun=sunU;s.uniforms.uSunC=sunC;s.uniforms.uEye=eyeU;s.uniforms.uSnow=snowU
-  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT,uW;varying float vTone;varying float vH;varying vec3 vWp;'+noiseGL)
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uT,uW;varying float vTone;varying float vH;varying float vAo;varying vec3 vWp;'+noiseGL)
    .replace('#include <begin_vertex>',`#include <begin_vertex>
    #ifdef USE_INSTANCING
    vec3 ip=instanceMatrix[3].xyz;float isc=length(instanceMatrix[1].xyz);
    #else
    vec3 ip=vec3(0.);float isc=1.;
    #endif
-   float ph=dot(ip.xz,vec2(.31,.17)),hh=position.y*isc;vTone=h21(ip.xz*.37);vH=hh;
+   float ph=dot(ip.xz,vec2(.31,.17)),hh=position.y*isc;vTone=h21(ip.xz*.37);vH=hh;vAo=${ao?`smoothstep(0.,${ao.toFixed(3)},length(position.xz))`:'1.'};
    float g=uW*(.6+.4*sin(uT*.31+ip.x*.02));float bend=(sin(uT*.9+ph)*.6+sin(uT*1.7+ph*1.7)*.25)*g*${sway.toFixed(2)}*pow(max(hh,0.)*.045,2.);
    transformed.x+=bend/isc;transformed.z+=bend*.6/isc;
    ${leaf?`transformed+=normal*sin(uT*(2.2+vTone)+position.x*9.+position.z*7.+ph)*.035*g*${flutter.toFixed(2)}/isc;`:''}`)
    .replace('#include <project_vertex>','#include <project_vertex>\nvWp=(modelMatrix*'+(`\n#ifdef USE_INSTANCING\ninstanceMatrix*\n#endif\n`)+'vec4(transformed,1.)).xyz;')
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTone;varying float vH;varying vec3 vWp;uniform vec3 uSun,uSunC,uEye;uniform float uSnow;'+noiseGL)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vTone;varying float vH;varying float vAo;varying vec3 vWp;uniform vec3 uSun,uSunC,uEye;uniform float uSnow;'+noiseGL)
    .replace('#include <map_fragment>',`#include <map_fragment>
-   diffuseColor.rgb*=1.+(vTone-.5)*${var_.toFixed(2)};${leaf?'diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.04,.78),vTone*vTone*.6);diffuseColor.rgb*=.72+.36*vnz(vWp.xz*.7+vWp.y*.5);':''}
-   ${moss?'{float mn=vnz(vWp.xz*3.+vWp.y*2.)*.6+vnz(vWp.xz*11.+vWp.y*7.)*.4;diffuseColor.rgb*=mix(.34,1.,smoothstep(-.05,.75,vH));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.062,.016)*(.5+mn),smoothstep(.55,.85,mn+.42-vH*.5)*.72);}':''}float cd=distance(vWp,cameraPosition);if(cd<${leaf?'2.7':'.8'}&&h21(gl_FragCoord.xy)>${leaf?'cd/2.2-.25':'(cd-.55)*4.'})discard;${leaf?'{vec3 ea=uEye-cameraPosition,eb=vWp-cameraPosition;float et=dot(eb,ea)/dot(ea,ea);if(et>0.&&et<.98){float ep=length(eb-ea*et);if(ep<.95&&h21(gl_FragCoord.xy+3.)>smoothstep(.35,.95,ep))discard;}}':''}`)
+   diffuseColor.rgb*=1.+(vTone-.5)*${var_.toFixed(2)};${leaf?'diffuseColor.rgb*=mix(vec3(.42,.46,.5),vec3(1.12,1.1,1.02),vAo);diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.04,.78),vTone*vTone*.6);diffuseColor.rgb*=.72+.36*vnz(vWp.xz*.7+vWp.y*.5);':''}
+   ${moss?'{float mn=vnz(vWp.xz*3.+vWp.y*2.)*.6+vnz(vWp.xz*11.+vWp.y*7.)*.4;diffuseColor.rgb*=mix(.52,1.,smoothstep(-.05,.75,vH));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.062,.016)*(.5+mn),smoothstep(.55,.85,mn+.42-vH*.5)*.72);}':''}float cd=distance(vWp,cameraPosition),dz=h21(gl_FragCoord.xy);if(cd<${leaf?'3.6':'1.3'}&&dz>${leaf?'cd/2.9-.24':'(cd-.7)*2.2'})discard;{vec3 ea=uEye-cameraPosition,eb=vWp-cameraPosition;float el2=dot(ea,ea);if(el2<140.){float et=dot(eb,ea)/el2;if(et>0.&&et<${leaf?'1.02':'.93'}){float ep=length(eb-ea*et);if(ep<${leaf?'1.7':'1.05'}&&dz>smoothstep(${leaf?'.75,1.7':'.55,1.05'},ep))discard;}}}`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    if(uSnow>.01){float up=${leaf?'.35+.65*abs(':'('}inverseTransformDirection(vNormal,viewMatrix).y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.96),uSnow*smoothstep(.45,.85,up+(vnz(vWp.xz*3.)-.5)*.5)*${leaf?'.72':'.95'});}`)
    .replace('#include <lights_fragment_end>',leaf?'#include <lights_fragment_end>\nreflectedLight.directSpecular*=.12;reflectedLight.indirectSpecular*=.3;reflectedLight.indirectDiffuse*=1.25;':'#include <lights_fragment_end>')
    .replace('#include <normal_fragment_begin>',leaf?'#include <normal_fragment_begin>\nnormal=normalize(vNormal);':'#include <normal_fragment_begin>')
    .replace('#include <opaque_fragment>',leaf?`{vec3 V=normalize(cameraPosition-vWp);float tr=pow(max(dot(-V,uSun),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.05,1.1,.5)*uSunC*tr*.2*(.4+.6*vTone);}\n#include <opaque_fragment>`:'#include <opaque_fragment>')}
- m.customProgramCacheKey=()=>'leafy'+leaf+sway+flutter+var_+moss
+ m.customProgramCacheKey=()=>'leafy'+leaf+sway+flutter+var_+moss+ao
  if(leaf){m.side=T.DoubleSide;m.alphaTest=.38;m.transparent=false}
  return m
 }
 export const uniforms={time,windU,camU,sunU,sunC,eyeU,snowU}
 // ── arazi malzemesi: orman tabanı, toprak, çakıl, çayır; ağaç gölgesi haritası
 function maskTexture(){
- const S=1040,k=S/SIZE,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d',{willReadFrequently:true}),X=v=>(v+HALF)*k
- const chan=draw=>{g.globalCompositeOperation='source-over';g.filter='none';g.fillStyle='#000';g.fillRect(0,0,S,S);draw(g);const d=g.getImageData(0,0,S,S).data,o=new Uint8Array(S*S);for(let i=0;i<o.length;i++)o[i]=d[i*4];return o}
- const line=(q,extra,col)=>{g.strokeStyle=col;g.lineWidth=(q.w*2+extra)*k;g.lineCap=g.lineJoin='round';g.beginPath();q.p.forEach(([x,z],i)=>{if(!i)return g.moveTo(X(x),X(z));const a=q.p[i-1];g.quadraticCurveTo(X(a[0]),X(a[1]),X((a[0]+x)/2),X((a[1]+z)/2));if(i===q.p.length-1)g.lineTo(X(x),X(z))});g.stroke()}
- const R=chan(()=>{g.filter='blur(1.6px)';for(const q of PATHS){line(q,1.4,'#555');line(q,.1,'#fff')}g.filter='blur(3px)';g.fillStyle='#fff';for(const [p,r] of clear){g.globalAlpha=.55;g.beginPath();g.arc(X(p.x),X(p.z),r*.62*k,0,7);g.fill()}g.globalAlpha=.8;g.fillRect(X(-79),X(-13),46*k,26*k);g.globalAlpha=1})
- const Gm=chan(()=>{g.filter='blur(6px)';g.fillStyle='#8a8a8a';g.beginPath();g.arc(X(MERA.x),X(MERA.z),MERA.r*k*1.06,0,7);g.fill();g.fillRect(X(PLOT.x0-6),X(PLOT.z0-6),66*k,52*k);g.filter='blur(4px)';g.fillStyle='#707070';g.fillRect(X(-78),X(-14),46*k,28*k)
-  g.filter='none';g.fillStyle='#fff';g.fillRect(X(PLOT.x0+.4),X(-3.9),54*k,23.2*k);g.fillRect(X(-26.6),X(-7.9),11.6*k,4*k);g.fillRect(X(21.9),X(-19.6),5.2*k,16*k)})
- const Bm=chan(()=>{g.filter='blur(1px)';g.fillStyle='#fff';g.fillRect(X(PARK.x0-.6),X(PARK.z0),(PARK.x1-PARK.x0+.6)*k,(PARK.z1-PARK.z0)*k);g.beginPath();g.moveTo(X(50),X(-5));g.lineTo(X(60),X(-1.5));g.lineTo(X(60),X(4));g.lineTo(X(50),X(5));g.fill()})
- const Am=chan(()=>{g.globalCompositeOperation='lighter';const sp=document.createElement('canvas');sp.width=sp.height=32;const q=sp.getContext('2d'),gr=q.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(120,120,120,1)');gr.addColorStop(.6,'rgba(70,70,70,1)');gr.addColorStop(1,'rgba(0,0,0,1)');q.fillStyle=gr;q.fillRect(0,0,32,32);for(const t of trees){const r=(t.k==='S'?2.6:4.3)*k;g.drawImage(sp,X(t.x)-r,X(t.z)-r,r*2,r*2)}})
- const o=new Uint8Array(S*S*4);for(let i=0;i<S*S;i++){o[i*4]=R[i];o[i*4+1]=Gm[i];o[i*4+2]=Bm[i];o[i*4+3]=Am[i]}
- const t=new T.DataTexture(o,S,S,T.RGBAFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.anisotropy=4;t.userData={o,S,k}
+ const k=2,S=SX*k,S2=SZ*k,c=document.createElement('canvas');c.width=S;c.height=S2;const g=c.getContext('2d',{willReadFrequently:true}),X=v=>(v-X0)*k,Z=v=>(v-Z0)*k
+ const chan=draw=>{g.globalCompositeOperation='source-over';g.filter='none';g.fillStyle='#000';g.fillRect(0,0,S,S2);draw(g);const d=g.getImageData(0,0,S,S2).data,o=new Uint8Array(S*S2);for(let i=0;i<o.length;i++)o[i]=d[i*4];return o}
+ const line=(q,extra,col)=>{g.strokeStyle=col;g.lineWidth=(q.w*2+extra)*k;g.lineCap=g.lineJoin='round';g.beginPath();q.p.forEach(([x,z],i)=>{if(!i)return g.moveTo(X(x),Z(z));const a=q.p[i-1];g.quadraticCurveTo(X(a[0]),Z(a[1]),X((a[0]+x)/2),Z((a[1]+z)/2));if(i===q.p.length-1)g.lineTo(X(x),Z(z))});g.stroke()}
+ const R=chan(()=>{g.filter='blur(1.6px)';for(const q of PATHS){line(q,1.4,'#555');line(q,.1,'#fff')}g.filter='blur(3px)';g.fillStyle='#fff';for(const [p,r] of clear){g.globalAlpha=.55;g.beginPath();g.arc(X(p.x),Z(p.z),r*.62*k,0,7);g.fill()}g.globalAlpha=.8;g.fillRect(X(RANGE.x0+1),Z(RANGE.z0+1),(RANGE.x1-RANGE.x0-1)*k,(RANGE.z1-RANGE.z0-2)*k);for(const [x,z] of VILLAGE){g.beginPath();g.arc(X(x),Z(z),6.5*k,0,7);g.fill()}g.globalAlpha=1})
+ const Gm=chan(()=>{const box=(a,b,c,d)=>g.fillRect(X(a),Z(c),(b-a)*k,(d-c)*k);g.filter='blur(6px)';g.fillStyle='#8a8a8a';g.beginPath();g.arc(X(MERA.x),Z(MERA.z),MERA.r*k*1.06,0,7);g.fill();box(OUT.x0-5,OUT.x1+9,OUT.z0-5,OUT.z1+5);for(const [x,z] of VILLAGE){g.beginPath();g.arc(X(x),Z(z),13*k,0,7);g.fill()}g.filter='blur(4px)';g.fillStyle='#707070';box(RANGE.x0+2,RANGE.x1-2,RANGE.z0+1,RANGE.z1-1)
+  g.filter='none';g.fillStyle='#000';box(PLOT.x0,PLOT.x1,PLOT.z0,PLOT.z1);g.fillStyle='#fff';for(const L of LAWN)box(...L);g.fillStyle='#000';for(const L of NOGRASS)box(...L)})
+ const Bm=chan(()=>{g.filter='blur(1px)';g.fillStyle='#fff';g.fillRect(X(PARK.x0),Z(PARK.z0),(PARK.x1-PARK.x0+.4)*k,(PARK.z1-PARK.z0)*k);g.beginPath();g.moveTo(X(47),Z(.6));g.lineTo(X(58),Z(2));g.lineTo(X(58),Z(6));g.lineTo(X(47),Z(7.4));g.fill();g.fillRect(X(44),Z(15),2.4*k,3*k)})
+ const Am=chan(()=>{g.globalCompositeOperation='lighter';const sp=document.createElement('canvas');sp.width=sp.height=32;const q=sp.getContext('2d'),gr=q.createRadialGradient(16,16,0,16,16,16);gr.addColorStop(0,'rgba(120,120,120,1)');gr.addColorStop(.6,'rgba(70,70,70,1)');gr.addColorStop(1,'rgba(0,0,0,1)');q.fillStyle=gr;q.fillRect(0,0,32,32);for(const t of trees){const r=(t.k==='S'?2.6:4.3)*k;g.drawImage(sp,X(t.x)-r,Z(t.z)-r,r*2,r*2)}})
+ const o=new Uint8Array(S*S2*4);for(let i=0;i<S*S2;i++){o[i*4]=R[i];o[i*4+1]=Gm[i];o[i*4+2]=Bm[i];o[i*4+3]=Am[i]}
+ const t=new T.DataTexture(o,S,S2,T.RGBAFormat);t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;t.anisotropy=4;t.userData={o,S,S2,k}
  return t
 }
 const texLoader=new T.TextureLoader()
 export const tex=(n,{srgb=true,rep=true,an=8}={})=>{const t=texLoader.load(assetURL('gonen/'+n+'.webp'));if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=an;return t}
+// çimlik alanlar ve üstünde çim bitmeyen yerler: [x0,x1,z0,z1]
+export const LAWN=[[PLOT.x0+.3,PLOT.x1-.2,-2.9,PLOT.z1-.3],[PLOT.x0+.3,-12.5,-6.4,-2.9],[8.9,PLOT.x1-.2,PLOT.z0+.3,-2.9]],NOGRASS=[[-3,1.8,-3.2,-1.4],[PLOT.x0,PLOT.x1,-.85,.25],[-18.2,-13.6,-5.6,-3.4]]
 export let mask=null
-export const canopy=(x,z)=>{if(!mask)return 0;const {o,S,k}=mask.userData,i=min(S-1,max(0,floor((x+HALF)*k))),j=min(S-1,max(0,floor((z+HALF)*k)));return o[(j*S+i)*4+3]/255}
-export const surface=(x,z)=>{if(!mask)return 'forest';const {o,S,k}=mask.userData,i=min(S-1,max(0,floor((x+HALF)*k))),j=min(S-1,max(0,floor((z+HALF)*k))),q=(j*S+i)*4;return o[q+2]>120?'gravel':o[q]>140?'dirt':o[q+1]>90?'grass':'forest'}
+export const canopy=(x,z)=>{if(!mask)return 0;const {o,S,S2,k}=mask.userData,i=min(S-1,max(0,floor((x-X0)*k))),j=min(S2-1,max(0,floor((z-Z0)*k)));return o[(j*S+i)*4+3]/255}
+export const surface=(x,z)=>{if(!mask)return 'forest';const {o,S,S2,k}=mask.userData,i=min(S-1,max(0,floor((x-X0)*k))),j=min(S2-1,max(0,floor((z-Z0)*k))),q=(j*S+i)*4;return o[q+2]>120?'gravel':o[q]>140?'dirt':o[q+1]>90||x>58?'grass':'forest'}
 let heightTex=null
 export function terrain(root){
  mask=maskTexture()
- const g=new T.PlaneGeometry(SIZE,SIZE,N-1,N-1);g.rotateX(-pi/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,G[i]);g.computeVertexNormals()
- heightTex=new T.DataTexture(Uint16Array.from(G,v=>T.DataUtils.toHalfFloat(v)),N,N,T.RedFormat,T.HalfFloatType);heightTex.magFilter=heightTex.minFilter=T.LinearFilter;heightTex.needsUpdate=true
+ const g=new T.PlaneGeometry(SX,SZ,NX-1,NZ-1);g.rotateX(-pi/2);g.translate(X0+SX/2,0,Z0+SZ/2);const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setY(i,G[i]);g.computeVertexNormals()
+ heightTex=new T.DataTexture(Uint16Array.from(G,v=>T.DataUtils.toHalfFloat(v)),NX,NZ,T.RedFormat,T.HalfFloatType);heightTex.magFilter=heightTex.minFilter=T.LinearFilter;heightTex.needsUpdate=true
  const m=new T.MeshStandardMaterial({map:tex('forest_d'),normalMap:tex('forest_n',{srgb:false}),roughness:.96,normalScale:new T.Vector2(.9,.9)}),D={value:tex('path_d')},Gr={value:tex('gravel_d')},L={value:tex('grass_d')},M={value:mask}
  m.envMapIntensity=.25
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,{uD:D,uG:Gr,uL:L,uM:M,uSnow:snowU})
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position.xz;')
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vL;uniform float uSnow;uniform sampler2D uD,uG,uL,uM;'+noiseGL)
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vL;uniform float uSnow;uniform sampler2D uD,uG,uL,uM;'+noiseGL+fieldGL)
    .replace('#include <map_fragment>',`
    if(vL.x>${(PLOT.x0+.02).toFixed(2)}&&vL.x<${(PLOT.x1-.02).toFixed(2)}&&vL.y>${(PLOT.z0+.02).toFixed(2)}&&vL.y<${(PLOT.z1-.02).toFixed(2)})discard; // arsa zemini ayrı çizilir
-   vec4 mk=texture2D(uM,vL/${SIZE}.+.5);float n1=vnz(vL*.21),n2=vnz(vL*.9+31.);
+   vec4 mk=texture2D(uM,${uvOf('vL')});float n1=vnz(vL*.21),n2=vnz(vL*.9+31.);
    vec2 u=vL*.29;vec3 f1=texture2D(map,u).rgb,f2=texture2D(map,mat2(.8,-.6,.6,.8)*vL*.083).rgb;vec3 fo=mix(f1,f1*f2*2.3,.55);
    float sh=mk.a;fo=mix(fo*vec3(1.02,1.05,.86),fo*vec3(.74,.60,.44),smoothstep(.12,.75,sh+(n1-.5)*.4)); // sık ağaç altı: iğne yaprak kahverengisi
    vec3 di=texture2D(uD,vL*.24).rgb;di=mix(di,vec3(dot(di,vec3(.33))),.45)*vec3(1.02,.94,.82);
    vec3 gr=texture2D(uG,vL*.42).rgb*vec3(.93,.90,.85)*(.82+.3*n1);
    vec3 la=texture2D(uL,vL*.35).rgb*vec3(1.55,1.45,1.1)*(.75+.5*n1);
-   float e=(n2-.5)*.55;vec3 c=mix(fo,la,smoothstep(.2,.62,mk.g+e*.6));c=mix(c,di,smoothstep(.34,.66,mk.r+e*.8));c=mix(c,gr,smoothstep(.4,.6,mk.b+e*.4));
+   float e=(n2-.5)*.55;vec3 c=fo;float inF=inField(vL);
+   if(inF>.001){float bd,hs;vec2 ff;float ft=field(vL,bd,ff,hs),far=clamp(length(vViewPosition)*.012,0.,1.),n3=vnz(vL*2.7);
+    float rw=mix(.5+.5*sin(ff.x*5.7),.5,smoothstep(.35,.9,far)),rb=.5+.5*sin(ff.x*.72);
+    vec3 so=di*vec3(.95,.78,.6),wh=vec3(.62,.47,.17)*(.8+.35*n3)*(.86+.2*rw),gn=mix(so*.8,vec3(.12,.27,.055)*(.8+.5*n3),smoothstep(.28,.6,rw+.12)),st=vec3(.52,.44,.24)*(.78+.3*n3)*(.88+.16*rw),pa=la*vec3(.85,.95,.8);
+    vec3 fc=ft<.30?wh:ft<.50?so*(.62+.5*rw):ft<.72?gn:ft<.86?st:pa;fc*=.9+.16*rb*(1.-far)+.12*(n1-.5);
+    fc=mix(pa*vec3(.9,.86,.66),fc,smoothstep(.5,1.7,bd+(n2-.5)*.8));c=mix(c,fc,inF);}
+   c=mix(c,la,smoothstep(.2,.62,mk.g+e*.6));c=mix(c,di,smoothstep(.34,.66,mk.r+e*.8));c=mix(c,gr,smoothstep(.4,.6,mk.b+e*.4));
    c*=1.-.42*smoothstep(.15,.95,sh)*(1.-mk.b);
    c=mix(c,vec3(.84,.88,.94)*(.9+.12*n2),uSnow*smoothstep(.0,.5,uSnow*1.3-sh*.55-mk.r*.25+(n2-.5)*.6));diffuseColor.rgb*=c;`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=normalize(mix(normal,vNormal,.25));')
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>')}
- const t=new T.Mesh(g,m);t.receiveShadow=true;t.castShadow=false;m.normalMap.repeat.set(SIZE*.29,SIZE*.29);t.frustumCulled=false;t.userData.shed=true;root.add(t);return t
+ const t=new T.Mesh(g,m);t.receiveShadow=true;t.castShadow=false;m.normalMap.repeat.set(SX*.29,SZ*.29);t.frustumCulled=false;t.userData.shed=true;root.add(t);return t
 }
 // ── çim: kamerayla birlikte sonsuz döşenen tek çizim; yükseklik ve tür dokudan okunur
 export function grass(root,count=26000){
@@ -183,19 +208,21 @@ export function grass(root,count=26000){
  const m=new T.MeshLambertMaterial({color:'#ffffff',side:T.DoubleSide}),U={uSnow:snowU,uC:camU,uT:time,uW:windU,uM:{value:mask},uH:{value:heightTex},uSun:sunU,uSunC:sunC,uTile:{value:30},uP:{value:new T.Vector4(0,0,0,0)},uB:{value:new T.Vector4(999,999,0,0)}}
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U)
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
-  attribute vec4 aO;uniform vec3 uC;uniform float uT,uW,uTile,uSnow;uniform sampler2D uM,uH;uniform vec4 uP,uB;varying vec3 vCol;varying float vTip;varying vec3 vWg;${noiseGL}`)
+  attribute vec4 aO;uniform vec3 uC;uniform float uT,uW,uTile,uSnow;uniform sampler2D uM,uH;uniform vec4 uP,uB;varying vec3 vCol;varying float vTip;varying vec3 vWg;${noiseGL}${fieldGL}`)
   .replace('#include <begin_vertex>',`
   vec2 L=(aO.xy+floor(uC.xz/uTile-aO.xy+.5))*uTile; // yerel konum, kameraya en yakın kopya
-  float dc=distance(L,uC.xz)/(uTile*.5);vec4 mk=texture2D(uM,L/${SIZE}.+.5);
-  bool plot=L.x>${PLOT.x0}.&&L.x<${PLOT.x1}&&L.y>${PLOT.z0}.&&L.y<${PLOT.z1};
+  float dc=distance(L,uC.xz)/(uTile*.5);vec4 mk=texture2D(uM,${uvOf('L')});
+  bool plot=L.x>${PLOT.x0.toFixed(2)}&&L.x<${PLOT.x1.toFixed(2)}&&L.y>${PLOT.z0.toFixed(2)}&&L.y<${PLOT.z1.toFixed(2)};
   float lawn=plot?step(.92,mk.g):0.,mead=plot?0.:smoothstep(.22,.5,mk.g),wood=(plot?0.:1.)*(1.-mead);
   float keep=(1.-smoothstep(.12,.4,mk.r))*(1.-step(.2,mk.b));
   float hgt=lawn*(.062+.026*aO.z)+mead*(.16+.34*aO.z*vnz(L*.35))+wood*step(.70+.2*mk.a,vnz(L*.45+7.)*.7+aO.w*.42)*(.14+.22*aO.z);
+  vec3 crop=vec3(0.);float inF=plot?0.:inField(L);if(inF>.5&&mead<.4){float bd,hs;vec2 ff;float ft=field(L,bd,ff,hs),rw=.5+.5*sin(ff.x*5.7);
+   if(bd<1.1){hgt=.12+.2*aO.z;crop=vec3(.2,.26,.08);}else if(ft<.30){hgt=.5+.2*aO.z;crop=mix(vec3(.36,.25,.07),vec3(.78,.6,.24),uv.y);}else if(ft<.50)hgt=0.;else if(ft<.72){hgt=step(.42,rw)*(.16+.16*aO.z);crop=mix(vec3(.06,.13,.02),vec3(.17,.38,.07),uv.y);}else if(ft<.86){hgt=step(.35,rw)*(.06+.05*aO.z);crop=vec3(.5,.42,.2);}else{hgt=.1+.22*aO.z*vnz(L*.4);crop=mix(vec3(.08,.15,.03),vec3(.3,.42,.12),uv.y);}}
   hgt*=keep*(1.-smoothstep(.72,1.,dc));
-  float lakeq=length((L-vec2(${LAKE.x}.,${LAKE.z}.))/vec2(${LAKE.rx+3}.,${LAKE.rz+3}.));hgt*=step(1.,lakeq);
+  float lakeq=length((L-vec2(${LAKE.x.toFixed(1)},${LAKE.z.toFixed(1)}))/vec2(${LAKE.rx+3}.,${LAKE.rz+3}.));hgt*=step(1.,lakeq);
   float a=aO.w*6.283,ca=cos(a),sa=sin(a);vec3 q=vec3(position.x*ca-position.z*sa,position.y,position.x*sa+position.z*ca);
   float spread=mix(1.15,1.7,mead+wood);float t=uv.y,wv=sin(uT*1.6+L.x*.5+L.y*.35)*.5+sin(uT*2.9+L.x*1.3)*.25;
-  float gy=plot?0.:texture2D(uH,(L/${SIZE.toFixed(1)}+.5)*${((N-1)/N).toFixed(6)}+${(.5/N).toFixed(6)}).r;
+  float gy=plot?0.:texture2D(uH,${uvOf('L')}*vec2(${((NX-1)/NX).toFixed(6)},${((NZ-1)/NZ).toFixed(6)})+vec2(${(.5/NX).toFixed(6)},${(.5/NZ).toFixed(6)})).r;
   vec3 transformed=vec3(L.x+q.x*spread*(.35+hgt*2.),gy+q.y*hgt,L.y+q.z*spread*(.35+hgt*2.));
   transformed.xz+=wv*uW*t*t*hgt*.42;
   // ayak ve top çimi yatırır
@@ -204,7 +231,7 @@ export function grass(root,count=26000){
   hgt*=1.;if(hgt<.012||!plot&&distance(vec3(L.x,gy+hgt,L.y),uC)<1.5)transformed=vec3(0.,-999.,0.);
   float str=step(.5,fract(L.x/4.4));vTip=t;
   vec3 lc=mix(vec3(.075,.20,.035),vec3(.19,.42,.075),t)*mix(.84,1.1,str);vec3 mc=mix(vec3(.09,.17,.035),vec3(.46,.55,.17),t*t)*(.7+.5*aO.z);vec3 wc=mix(vec3(.055,.10,.025),vec3(.24,.36,.10),t);
-  vCol=(lawn*lc+mead*mc+wood*wc)*(.82+.36*aO.w)*(1.-.45*smoothstep(.2,.95,mk.a)*(1.-lawn));vCol=mix(vCol,vec3(.80,.85,.92),uSnow*mix(.35,.95,t));transformed.y-=uSnow*t*hgt*.35;vWg=(modelMatrix*vec4(transformed,1.)).xyz;`)
+  vCol=(crop.g>0.?crop:lawn*lc+mead*mc+wood*wc)*(.82+.36*aO.w)*(1.-.45*smoothstep(.2,.95,mk.a)*(1.-lawn));vCol=mix(vCol,vec3(.80,.85,.92),uSnow*mix(.35,.95,t));transformed.y-=uSnow*t*hgt*.35;vWg=(modelMatrix*vec4(transformed,1.)).xyz;`)
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vCol;varying float vTip;varying vec3 vWg;uniform vec3 uSun,uSunC;')
    .replace('#include <map_fragment>','diffuseColor.rgb=vCol;')
    .replace('#include <opaque_fragment>',`{vec3 V=normalize(cameraPosition-vWg);float tr=pow(max(dot(-V,uSun),0.),2.5);
@@ -223,8 +250,8 @@ export async function planting(root,renderer){
  if(!fir||!tr)return null
  const parts=o=>{const L=[];o.updateMatrixWorld(true);const inv=new T.Matrix4().copy(o.matrixWorld).invert();o.traverse(m=>{if(m.isMesh){const g=m.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,m.matrixWorld));L.push({g,m:m.material})}});return L}
  const mats=new Map(),mat=(m,o)=>{const k=m.uuid+JSON.stringify(o);if(!mats.has(k))mats.set(k,leafy(m,o));return mats.get(k)}
- const isLeaf=m=>/leaf|twig/i.test(m.name),green={P:'#9fb79a',Q:'#8ea991',A:'#7f9a78',B:'#7f9a78',S:'#f2d79c',O:'#c9d9b4'}
- const dress=(o,k)=>parts(o).map(({g,m})=>({g,m:mat(m,isLeaf(m)?{tint:green[k]||'#ffffff',flutter:k==='S'?1.8:1}:{leaf:false,moss:true,tint:k==='S'?'#ffffff':'#c2b3a6'})}))
+ const isLeaf=m=>/leaf|twig/i.test(m.name),green={P:'#8fab8c',Q:'#84a088',A:'#7f9a78',B:'#7f9a78',S:'#f2d79c',O:'#c9d9b4'}
+ const dress=(o,k)=>parts(o).map(({g,m})=>({g,m:mat(m,isLeaf(m)?{tint:green[k]||'#ffffff',flutter:k==='S'?1.8:1,ao:k==='A'||k==='B'?1.6:k==='S'?.13:.09}:{leaf:false,moss:true,tint:k==='S'?'#ffffff':'#ddcfbf'})}))
  const kinds={}
  const add=(k,lods,opt={})=>kinds[k]={lods,...opt}
  for(const k of ['A','B'])add(k,[0,1].map(i=>dress(fir.scene.getObjectByName(k+i),k)),{d:[15,58],h:15,tree:true})
@@ -241,8 +268,8 @@ export async function planting(root,renderer){
  // uzak görünüş: her türün resmi bir kez çizilir
  const bill=billboards(renderer,{P:kinds.P.lods[0],Q:kinds.Q.lods[0],A:kinds.A.lods[0],B:kinds.B.lods[0],S:kinds.S.lods[0]})
  // hücreler
- const CS=26,CN=Math.ceil(SIZE/CS),cells=Array.from({length:CN*CN},(_,i)=>({x:-HALF+(i%CN+.5)*CS,z:-HALF+(floor(i/CN)+.5)*CS,y:0,T:[],P:[]}))
- const ci=(x,z)=>cells[min(CN-1,max(0,floor((z+HALF)/CS)))*CN+min(CN-1,max(0,floor((x+HALF)/CS)))]
+ const CS=26,CN=Math.ceil(SX/CS),CM=Math.ceil(SZ/CS),cells=Array.from({length:CN*CM},(_,i)=>({x:X0+(i%CN+.5)*CS,z:Z0+(floor(i/CN)+.5)*CS,y:0,T:[],P:[]}))
+ const ci=(x,z)=>cells[min(CM-1,max(0,floor((z-Z0)/CS)))*CN+min(CN-1,max(0,floor((x-X0)/CS)))]
  const M4=t=>{const m=new Float32Array(16),c=cos(t.r)*t.s,s=sin(t.r)*t.s;let ux=t.lx||0,uz=t.lz||0;if(t.slope){ux=-(ground(t.x+.5,t.z)-ground(t.x-.5,t.z));uz=-(ground(t.x,t.z+.5)-ground(t.x,t.z-.5))}
   m[0]=c;m[1]=-(c*ux-s*uz);m[2]=-s;m[4]=ux*t.s;m[5]=t.s;m[6]=uz*t.s;m[8]=s;m[9]=-(s*ux+c*uz);m[10]=c;m[12]=t.x;m[13]=t.y;m[14]=t.z;m[15]=1;return m}
  for(const t of trees){t.m=M4(t);const c=ci(t.x,t.z);c.T.push(t);c.y+=t.y}for(const t of props){t.m=M4(t);ci(t.x,t.z).P.push(t)}for(const c of cells)c.y=c.T.length?c.y/c.T.length:ground(c.x,c.z)

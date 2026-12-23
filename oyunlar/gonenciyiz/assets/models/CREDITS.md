@@ -27,3 +27,18 @@
 - Freesound CC0 kayıtları, ESC-50 kesitleri: kuşlar keweldog 223127 ve 181132, dwareing 187769, urupin 122616; cırcır rayjensen 202749; sinek toiletrolltube 191246; kurbağa maphill 187201; ateş kingsrow 181563; karga pepv 188287; inek felix.blume 163727 ve 117795
 - Uluma, silah, zil: OpenGameArt / rubberduck CC0 koleksiyonları, işlendi
 - Baykuş, kişneme, nal, düdük, şut, yaprak ve çakıl adımı, kapı motoru: bu oyun için sentezlendi
+
+# v17
+- Ağaçlar (Trees.glb) yeniden üretildi: ez-tree, Daniel Greenheck (MIT)
+- Taş sütunlar, takım maçı saha çizgileri, kaplamalar: bu oyun için üretildi
+## Sesler
+- Kaynak derleme: github.com/space-wizards/space-station-14, dosya başına lisans attributions.yml içinde. Hepsi kesildi, katmanlandı ya da perdesi değiştirildi
+- CC-BY 3.0: "Bow pull" jzdnvdoosj (freesound 626262), "Punches" Ryan Conway (freesound 260739), "Flask open" kwahmah_02 (freesound 277503)
+- CC0 (freesound): 4Cairnz 689640, kyles 453769, brittmosel 529300, deadrobotmusic 609953, philRacoIndie 512483, SoundDesignForYou 36178, raremess 222557, OlyveBone 486995, PDaefaul 631971, Crinkem 492027, dslrguide 321484, Hajisounds 709149, Nox_Sound 556648, j1987 532137, kooust 452712, OwlStorm 151213, thatkellytrna 425777, Reitanna 252239, dastudiospr 537150, qubodup 743360 ve 182794, northern87 88532, elittle13 568558, 0ne_one111yt 478213, ScreamStudio 392617, FilmOrbit 554299; brokendot, Tao7891, mirrorcult (GitHub)
+- İsabet işareti, sekme, köpük tabancası havası: sentez
+
+# v18
+- Guns.glb: "Flat Guns West" ve "Flat Guns East" (OpenGameArt, CC0; github.com/petroulacl/fps-asset-kit) ile Quaternius silah paketi (CC0). Parçaları ayrıldı, tek dosyada birleştirildi
+## Sesler
+- atb–atq: Free Firearm Sound Library, gerçek atış kayıtları (CC0). Kesildi, sıkıştırıldı, alt gövde eklendi
+- pump, bolta: önceki şarjör ve sürgü kayıtlarından kuruldu
