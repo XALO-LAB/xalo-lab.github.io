@@ -59,6 +59,8 @@ Yeni sohbet mesajı ve yeni sürüm notu, sohbet üyelerine e-postayla gider. Bi
 3. **Project Settings** altında **Show "appsscript.json" manifest file in editor** seçeneğini aç. `_posta/appsscript.json` içeriğini o dosyaya yapıştır, kaydet.
 4. Üstten `kur` işlevini seçip **Run** düğmesine bas, izinleri onayla. Kod yalnızca `GONDEREN` satırındaki hesapta çalışır. `deneme` işlevi iki örnek e-postayı yalnızca o hesaba gönderir.
 
+Listeye giren herkese bir kez hoş geldin e-postası gider. Üye olmayan birini eklemek için veritabanında `bildirim` altına `elle-` ile başlayan bir anahtarla adresini yaz. Çıkmak isterse e-postayı yanıtlar, kaydını elle silersin.
+
 Durdurmak için `durdur` işlevini çalıştır. `_posta/Kod.js` değişirse yeni içeriği aynı yere yapıştır.
 
 ## Güncelleme ve silme
