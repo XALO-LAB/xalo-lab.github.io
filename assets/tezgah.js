@@ -45,7 +45,7 @@ const cizim = tuval.getContext("2d");
 const azHareket = matchMedia("(prefers-reduced-motion: reduce)");
 const araclar = [...document.querySelectorAll("[data-arac]")];
 const DOKULEN = ["kum", "su", "tohum", "ates"];
-let W, H, dunya, harfler, sonGirdi = 0, goz = 0, resim, arac = "top", renk = 0, akan = null, basis = null, gece = false, gecis = null, gorunur = true, dongu = 0;
+let W, H, dunya, harfler, sonGirdi = 0, goz = 0, resim, arac = "el", renk = 0, akan = null, basis = null, gece = false, gecis = null, gorunur = true, dongu = 0;
 
 const alan = tuval.parentElement;
 const genislik = (s, birim) => ([...s].reduce((t, c) => t + SEKIL[c][0].length + 1, -1)) * birim;
@@ -785,7 +785,7 @@ tuval.addEventListener("pointerdown", (e) => {
   dunya.imlec = k;
   tuval.setPointerCapture(e.pointerId);
   const s = dunya.sapan;
-  if (s && !s.ucus && s.yuvada(k.x, k.y)) { // Boş yuvaya seçili oyuncak ya da madde konur.
+  if (s && !s.ucus && (s.yuk || arac !== "el") && s.yuvada(k.x, k.y)) { // Boş yuvaya seçili oyuncak ya da madde konur.
     if (!s.yuk && DOKULEN.includes(arac)) s.maddeYukle(arac, (renk = (renk + 1) % KUM_RENGI));
     else if (!s.yuk) s.yukle(dunya.ekle(arac, s.p.x, s.p.y));
     s.cekiliyor = true;
@@ -804,8 +804,9 @@ tuval.addEventListener("pointerdown", (e) => {
   if (!c && dunya.hucre(Math.floor(k.x), Math.floor(k.y)) === KAR) c = dunya.kartopuAl(k.x, k.y); // Yerden kar alınır.
   const harf = !c && harfler.bul(k.x, k.y);
   if (harf) { if (dunya.uykuSonu) uyandirKedileri(dunya, true); harfler.vur(harf); return uyandir(); }
-  if (!c) hareketlendir();
+  if (!c && arac !== "el") hareketlendir();
   basis = { id: e.pointerId, t: e.timeStamp, ...k, yeni: !c, iz: [] };
+  if (!c && arac === "el") return uyandir(); // El boş yere dokununca bir şey bırakmaz.
   // Dokunmatikte boş yere basış kaydırma da olabilir; oyuncak parmak kalkınca düşer.
   if (!c && !DOKULEN.includes(arac) && e.pointerType === "touch" && kayar()) { basis.bekle = true; return; }
   if (!c && DOKULEN.includes(arac)) {
@@ -836,7 +837,7 @@ tuval.addEventListener("pointermove", (e) => {
     basis = { id: basis.id, sapan: true };
     dunya.olay("tak");
   }
-  if (!basis) tuval.style.cursor = s && (s.yuvada(dunya.imlec.x, dunya.imlec.y) || s.direkte(dunya.imlec.x, dunya.imlec.y)) ? "grab" : dunya.bul(dunya.imlec.x, dunya.imlec.y) ? "grab" : Math.hypot(dunya.imlec.x - gokYeri().x, dunya.imlec.y - gokYeri().y) < 13 ? "pointer" : "crosshair";
+  if (!basis) tuval.style.cursor = s && (s.yuvada(dunya.imlec.x, dunya.imlec.y) || s.direkte(dunya.imlec.x, dunya.imlec.y)) ? "grab" : dunya.bul(dunya.imlec.x, dunya.imlec.y) ? "grab" : Math.hypot(dunya.imlec.x - gokYeri().x, dunya.imlec.y - gokYeri().y) < 13 ? "pointer" : arac === "el" ? "default" : "crosshair";
 });
 function bitir(e) {
   if (!basis || e.pointerId !== basis.id) return;
@@ -860,11 +861,12 @@ tuval.addEventListener("pointerup", bitir);
 tuval.addEventListener("pointercancel", bitir);
 tuval.addEventListener("pointerleave", () => { if (!basis) dunya.imlec = null; });
 
-// ---- Araç çubuğu: seçilen araçtan bir tane de yukarıdan düşer. ----
+// ---- Araç çubuğu: seçilen araçtan bir tane de yukarıdan düşer. El yalnızca tutar ve dokunur. ----
 for (const d of araclar) d.addEventListener("click", () => {
   arac = d.dataset.arac;
   sonGirdi = performance.now();
   for (const o of araclar) o.setAttribute("aria-pressed", o === d);
+  if (arac === "el") return;
   gorunumAl();
   hareketlendir();
   const x = W * (0.15 + Math.random() * 0.7), ust = dunya.gorunum.ust;

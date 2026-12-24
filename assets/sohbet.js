@@ -1,12 +1,12 @@
 // Kalıcı sohbet. Mesajlar Firebase Realtime Database'de durur; okumak herkese açık, yazmak için Google girişi gerekir.
 import { yuz, YUZLER } from "/assets/yuzler.js";
-import { hazirla, girisYap, cikisYap, kimlik, uyeOku, uyeYaz, mesajYaz, AD_KALIBI, Red } from "/assets/uyelik.js";
+import { hazirla, girisYap, cikisYap, kimlik, uyeOku, uyeYaz, bildirimOku, bildirimYaz, mesajYaz, AD_KALIBI, Red } from "/assets/uyelik.js";
 
 const bolum = document.getElementById("sohbet"), taban = bolum.dataset.adres.replace(/\/+$/, "");
 const SON = 200; // Sayfada görünen son mesaj sayısı; eskileri de veritabanında kalır.
 const sorgu = `${taban}/sohbet.json?orderBy=${encodeURIComponent('"zaman"')}&limitToLast=${SON}`;
 const al = (id) => document.getElementById(id);
-const liste = al("mesajlar"), durum = al("sohbetDurum"), kapi = al("kapi"), kayit = al("kayit"), form = al("yaz"), hesap = al("hesap");
+const liste = al("mesajlar"), durum = al("sohbetDurum"), kapi = al("kapi"), kayit = al("kayit"), form = al("yaz"), hesap = al("hesap"), bildirim = al("bildirim"), zil = bildirim.querySelector("input");
 
 let mesajlar = {}, akis = null, yoklama = 0, sonGonderim = 0, uye = null;
 
@@ -87,20 +87,46 @@ new IntersectionObserver(([g]) => {
 }, { rootMargin: "300px" }).observe(bolum);
 
 // ---- Giriş ve kayıt ----
-const goster = (el) => { for (const b of [kapi, kayit, form]) b.hidden = b !== el; hesap.hidden = el === kapi; };
+const goster = (el) => { for (const b of [kapi, kayit, form]) b.hidden = b !== el; hesap.hidden = bildirim.hidden = el === kapi; };
 async function girisDegisti(k) {
   uye = null;
   durum.textContent = "";
   ciz();
-  if (!k) return goster(kapi);
+  if (!k) {
+    if (kapatIstegi()) durum.textContent = "Giriş yapınca e-posta bildirimlerin kapanacak.";
+    return goster(kapi);
+  }
   try {
     uye = await uyeOku(taban);
     if (kimlik() !== k.uid) return;
-    if (uye) hazir(); else kayitAc();
+    if (!uye) { zil.checked = true; return kayitAc(); }
+    zil.checked = await bildirimOku(taban).catch(() => false);
+    if (kimlik() !== k.uid) return;
+    hazir();
+    if (kapatIstegi()) {
+      history.replaceState(null, "", "/#sohbet");
+      zil.checked = false;
+      zilYaz();
+    }
   } catch {
     durum.textContent = "Üyeliğin okunamadı. Sayfayı yenile.";
   }
 }
+// E-postadaki "Bildirimleri kapat" bağlantısı ?bildirim=kapat ile gelir.
+const kapatIstegi = () => new URLSearchParams(location.search).get("bildirim") === "kapat";
+async function zilYaz() {
+  const acik = zil.checked;
+  zil.disabled = true;
+  try {
+    await bildirimYaz(taban, acik);
+    durum.textContent = acik ? "E-posta bildirimleri açık." : "E-posta bildirimleri kapandı, adresin silindi.";
+  } catch {
+    zil.checked = !acik;
+    durum.textContent = "Bildirim ayarı kaydedilemedi. Yeniden dene.";
+  }
+  zil.disabled = false;
+}
+zil.addEventListener("change", () => { if (uye) zilYaz(); }); // Yeni üyenin seçimi Kaydol ile yazılır.
 function hazir() {
   al("hesapYuz").replaceChildren(yuz(uye.yuz));
   al("hesapAd").textContent = uye.ad;
@@ -146,7 +172,7 @@ kayit.addEventListener("submit", async (e) => {
   durum.textContent = "";
   try {
     const y = await uyeYaz(taban, uye, ad, kayit.yuz.value);
-    if (y) { uye = y; hazir(); form.metin.focus(); } else durum.textContent = `${ad} alınmış. Başka bir ad seç.`;
+    if (y) { const yeni = !uye; uye = y; hazir(); form.metin.focus(); if (yeni && zil.checked) await zilYaz(); } else durum.textContent = `${ad} alınmış. Başka bir ad seç.`;
   } catch {
     durum.textContent = "Kaydedilemedi. Bağlantını kontrol edip yeniden dene.";
   }

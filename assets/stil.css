@@ -129,6 +129,9 @@ h2,.bos h1{margin:0 0 1.5rem;font-size:2.25rem;line-height:1.15;font-weight:750;
 #yuzler label:has(:checked){background:var(--sari);box-shadow:inset 0 0 0 var(--p) var(--lacivert)}
 #yuzler label:has(:focus-visible){outline:3px solid var(--mavi);outline-offset:2px}
 #yaz{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:end}
+#bildirim{display:flex;align-items:center;gap:.6rem;margin-top:.9rem;min-height:44px;cursor:pointer}
+#masa #bildirim input{flex:none;appearance:none;width:24px;height:24px;min-height:0;margin:4px;padding:0;cursor:pointer;background:#fff;box-shadow:0 calc(-1*var(--p)) var(--lacivert),0 var(--p) var(--lacivert),calc(-1*var(--p)) 0 var(--lacivert),var(--p) 0 var(--lacivert)}
+#masa #bildirim input:checked{background:linear-gradient(var(--lacivert),var(--lacivert)) center/12px 12px no-repeat var(--sari)}
 #sohbetDurum{margin:.6rem 0 0}
 #sohbetDurum:empty{margin:0}
 @media(max-width:820px){.alt{grid-template-columns:minmax(0,1fr)}.telefon{width:min(100%,24rem);margin:0 auto}}
@@ -146,5 +149,5 @@ html{scroll-behavior:smooth}
 .oynatici nav button{justify-self:end}
 .oynatici iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
 #hata{padding:2rem 1rem;font-size:1.25rem}
-@media(max-width:900px){.araclar{display:flex;flex-wrap:wrap;padding:.6rem .75rem}.araclar .kutu{order:-1;width:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:0}.araclar .kutu button{min-width:0;font-size:.78rem}.araclar .ayar{flex:1}.araclar .ayar button,.araclar .ayar a{flex:1;justify-content:center;padding:.3rem;font-size:.95rem}}
+@media(max-width:900px){.araclar{display:flex;flex-wrap:wrap;padding:.6rem .75rem}.araclar .kutu{order:-1;width:100%;display:grid;grid-template-columns:repeat(8,1fr);gap:0}.araclar .kutu button{min-width:0;font-size:.78rem}.araclar .ayar{flex:1}.araclar .ayar button,.araclar .ayar a{flex:1;justify-content:center;padding:.3rem;font-size:.95rem}}
 @media(max-width:480px){.oynatici nav{font-size:.95rem;gap:.6rem}.oynatici nav button{padding:.3rem .6rem}}

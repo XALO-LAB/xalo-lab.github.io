@@ -31,7 +31,8 @@
     <button type="button" id="defterAc">Keşifler</button>
   </div>
   <div class="kutu" role="group" aria-label="Oyuncaklar">
-    <button type="button" data-arac="top" aria-pressed="true"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1b1f5e" d="M3 0h5v1h2v2h1v5h-1v2H8v1H3v-1H1V8H0V3h1V1h2z"/><path fill="#e8352e" d="M3 1h5v1h1v1h1v2H1V3h1V2h1z"/><path fill="#fff" d="M1 6h9v2H9v1H8v1H3V9H2V8H1zM5 5h1v1H5z"/><path fill="#1b1f5e" d="M4 4h3v1H6v1h1v1H4V6h1V5H4z"/><path fill="#fff" d="M5 5h1v1H5z"/></svg>Top</button>
+    <button type="button" data-arac="el" aria-pressed="true"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1b1f5e" d="M3 0h2v3h2v1h2v1h1v4H9v2H3V9H2V8H1V7H0V5h2v1h1z"/><path fill="#fff" d="M4 1h0v0zM3 1h1v6H3zM4 4h2v1h2v1h1v3H8v1H4V8H3V7h1zM1 6h1v1h1v1H2V7H1z"/></svg>El</button>
+    <button type="button" data-arac="top" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1b1f5e" d="M3 0h5v1h2v2h1v5h-1v2H8v1H3v-1H1V8H0V3h1V1h2z"/><path fill="#e8352e" d="M3 1h5v1h1v1h1v2H1V3h1V2h1z"/><path fill="#fff" d="M1 6h9v2H9v1H8v1H3V9H2V8H1zM5 5h1v1H5z"/><path fill="#1b1f5e" d="M4 4h3v1H6v1h1v1H4V6h1V5H4z"/><path fill="#fff" d="M5 5h1v1H5z"/></svg>Top</button>
     <button type="button" data-arac="slime" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#1f8f4a" d="M3 1h5v1h2v2h1v5h-1v1H1V9H0V4h1V2h2z"/><path fill="#3fcf6e" d="M3 2h5v1h1v1h1v5H1V4h1V3h1z"/><path fill="#1b1f5e" d="M3 4h1v2H3zM7 4h1v2H7zM4 7h3v1H4z"/></svg>Slime</button>
     <button type="button" data-arac="kum" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ee3f73" d="M5 2h1v2h1v2h1v2h2v2h1v1H0v-1h1V8h2V6h1V4h1z"/><path fill="#fff" d="M5 5h1v1H5zM3 8h1v1H3zM7 9h1v1H7z"/></svg>Kum</button>
     <button type="button" data-arac="su" aria-pressed="false"><svg viewBox="0 0 11 11" shape-rendering="crispEdges" aria-hidden="true"><path fill="#2f8ff0" d="M5 0h1v2h1v1h1v2h1v4H8v1H7v1H4v-1H3V9H2V5h1V3h1V2h1z"/><path fill="#c4e6ff" d="M4 5h1v3H4z"/></svg>Su</button>
@@ -102,6 +103,7 @@
       <label>Mesajın <input name="metin" maxlength="300" required autocomplete="off"></label>
       <button>Gönder</button>
     </form>
+    <label id="bildirim" hidden><input type="checkbox" checked><span>Yeni mesaj ve güncelleme olunca <span class="bitisik">e-posta</span> gelsin</span></label>
     <p id="sohbetDurum" role="status"></p>
   </div>
 </section>

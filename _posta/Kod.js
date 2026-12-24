@@ -1,0 +1,110 @@
+// XALO LAB e-posta bildirimleri. Google Apps Script'te çalışır (script.google.com), kurulum: README.md
+// Beş dakikada bir bakar. Yeni sohbet mesajlarını ve yeni sürüm notlarını bildirimi açık üyelere gönderir.
+const SITE = "https://xalo-lab.github.io";
+const VERI = "https://xalo-lab-default-rtdb.firebaseio.com";
+const ARA = 60 * 60 * 1000; // Aynı türden iki e-posta arasında en az bir saat geçer, aradakiler tek e-postada toplanır.
+
+// Bir kez elle çalıştırılır. Eski mesaj ve notlar gönderilmez.
+function kur() {
+  for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t);
+  uyeler(); // Veritabanı izni yoksa burada durur.
+  PropertiesService.getScriptProperties().setProperties({ sonMesaj: String(Date.now()), notlar: JSON.stringify(notlar().map(anahtar)), mesajPosta: "0", notPosta: "0", giden: "[]" });
+  ScriptApp.newTrigger("kontrol").timeBased().everyMinutes(5).create();
+}
+function durdur() {
+  for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t);
+}
+// İki örnek e-postayı yalnızca betiğin sahibine gönderir.
+function deneme() {
+  const ben = Session.getEffectiveUser().getEmail(), simdi = Date.now();
+  const m = [{ ad: "Turuncu", yuz: "turuncu", metin: "Slime adamı yuttu!", zaman: simdi - 60000 }, { ad: "Gri", yuz: "gri", metin: "Miyav.", zaman: simdi }];
+  gonder(ben, mesajPostasi(m));
+  gonder(ben, notPostasi(notlar().slice(0, 1)));
+}
+
+function kontrol() {
+  const kilit = LockService.getScriptLock();
+  if (!kilit.tryLock(1000)) return;
+  try {
+    notKontrol();
+    mesajKontrol();
+  } finally {
+    kilit.releaseLock();
+  }
+}
+function notKontrol() {
+  const p = PropertiesService.getScriptProperties(), eski = JSON.parse(p.getProperty("notlar")), hepsi = notlar();
+  const yeni = hepsi.filter((n) => !eski.includes(anahtar(n)));
+  if (!yeni.length || Date.now() - Number(p.getProperty("notPosta")) < ARA) return;
+  // Günlük sınır yetmezse kalan üyelere sonraki gün gider; gidenler ikinci kez almaz.
+  const giden = JSON.parse(p.getProperty("giden")), liste = Object.entries(uyeler()).filter(([uid]) => !giden.includes(uid)), posta = notPostasi(yeni);
+  for (const [uid, adres] of liste) {
+    if (MailApp.getRemainingDailyQuota() < 1) return;
+    gonder(adres, posta);
+    giden.push(uid);
+    p.setProperty("giden", JSON.stringify(giden));
+  }
+  p.setProperties({ notlar: JSON.stringify(hepsi.map(anahtar)), notPosta: String(Date.now()), giden: "[]" });
+}
+function mesajKontrol() {
+  const p = PropertiesService.getScriptProperties(), son = Number(p.getProperty("sonMesaj"));
+  if (Date.now() - Number(p.getProperty("mesajPosta")) < ARA) return;
+  const yeni = Object.values(getir(`${VERI}/sohbet.json?orderBy=%22zaman%22&startAt=${son + 1}&limitToLast=100`) || {}).sort((a, b) => a.zaman - b.zaman);
+  if (!yeni.length) return;
+  const alici = Object.entries(uyeler()).map(([uid, adres]) => [adres, yeni.filter((m) => m.uid !== uid)]).filter(([, m]) => m.length); // Kimseye kendi mesajı gitmez.
+  if (MailApp.getRemainingDailyQuota() < alici.length) return; // Sınır dolduysa mesajlar birikir, sınır açılınca tek e-posta olur.
+  p.setProperties({ sonMesaj: String(yeni[yeni.length - 1].zaman), mesajPosta: String(alici.length ? Date.now() : 0) });
+  for (const [adres, m] of alici) gonder(adres, mesajPostasi(m));
+}
+
+const anahtar = (n) => `${n.uygulama} ${n.surum}`;
+const notlar = () => getir(`${SITE}/notlar.json?t=${Date.now()}`);
+const uyeler = () => getir(`${VERI}/bildirim.json`, { Authorization: `Bearer ${ScriptApp.getOAuthToken()}` }) || {};
+function getir(adres, headers = {}) {
+  return JSON.parse(UrlFetchApp.fetch(adres, { headers }).getContentText()); // 200 dışında hata verir, sonraki denemede yeniden bakılır.
+}
+function gonder(adres, { konu, duz, html }) {
+  try {
+    MailApp.sendEmail({ to: adres, subject: konu, body: duz, htmlBody: html, name: "XALO LAB" });
+  } catch (e) {
+    console.error(`Bir e-posta gönderilemedi: ${e.message}`);
+  }
+}
+
+// ---- Görünüm: e-posta programları için tablo ve satır içi biçim ----
+const L = "#1b1f5e", S = "#ffcf33", YAZI = "font-family:Verdana,Geneva,sans-serif;color:" + L;
+const YUZLER = ["adam", "turuncu", "gri", "slime", "top", "kardan", "alev", "bomba"];
+const kacir = (s) => String(s).replace(/[&<>"']/g, (h) => `&#${h.charCodeAt(0)};`);
+const saat = (z) => Utilities.formatDate(new Date(z), "Europe/Istanbul", "dd.MM.yyyy HH:mm");
+function sablon(resim, alt, ozet, govde, dugme, adres) {
+  return `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0;background:${S}">
+<div style="display:none;max-height:0;overflow:hidden">${kacir(ozet)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${S}"><tr><td align="center" style="padding:24px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border:4px solid ${L}" bgcolor="#ffffff">
+<tr><td style="border-bottom:4px solid ${L};font-size:0;line-height:0"><a href="${SITE}"><img src="${SITE}/assets/posta/${resim}.png" width="592" alt="${alt}" style="display:block;width:100%;height:auto;border:0;${YAZI};font-size:28px;line-height:1.4"></a></td></tr>
+<tr><td style="padding:28px 24px 8px;${YAZI};font-size:16px;line-height:1.5">${govde}</td></tr>
+<tr><td style="padding:12px 24px 32px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${S}" style="border:4px solid ${L}"><a href="${adres}" style="display:inline-block;padding:12px 24px;${YAZI};font-size:16px;font-weight:bold;text-decoration:none">${dugme}</a></td></tr></table></td></tr>
+</table>
+<p style="max-width:600px;margin:16px auto 0;${YAZI};font-size:13px;line-height:1.5">Bu e-posta, XALO LAB sohbetinde bildirimi açtığın için geldi.<br><a href="${SITE}/?bildirim=kapat#sohbet" style="color:${L}">Bildirimleri kapat</a></p>
+</td></tr></table></body></html>`;
+}
+function mesajPostasi(m) {
+  const son = m.slice(-10), fazla = m.length - son.length, tek = m.length === 1;
+  const konu = tek ? `${m[0].ad} sohbete yazdı` : `Sohbette ${m.length} yeni mesaj var`;
+  const satir = son.map((x) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr><td width="48" valign="bottom" style="padding-right:14px"><img src="${SITE}/assets/posta/${YUZLER.includes(x.yuz) ? x.yuz : "slime"}.png" width="48" height="48" alt="" style="display:block"></td>
+<td style="${YAZI};font-size:16px;line-height:1.5"><b>${kacir(x.ad)}</b> <span style="font-size:13px">${saat(x.zaman)}</span><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border:4px solid ${L};padding:8px 14px;${YAZI};font-size:16px;line-height:1.5;word-break:break-word">${kacir(x.metin)}</td></tr></table></td></tr></table>`).join("");
+  return {
+    konu,
+    duz: `${konu}\n\n${son.map((x) => `${x.ad} (${saat(x.zaman)}): ${x.metin}`).join("\n")}\n\nSohbet: ${SITE}/#sohbet\nBildirimleri kapat: ${SITE}/?bildirim=kapat#sohbet`,
+    html: sablon("mesaj", "Yeni mesaj var", son[son.length - 1].metin, `${fazla ? `<p style="margin:0 0 20px">Son ${son.length} mesaj burada, ${fazla} mesaj daha sohbette.</p>` : ""}${satir}`, "Sohbeti aç", `${SITE}/#sohbet`),
+  };
+}
+function notPostasi(n) {
+  const ad = (x) => `${x.ad} ${x.surum}`, konu = n.length === 1 ? `${ad(n[0])} yayında` : `${n.length} güncelleme yayında`;
+  const govde = n.map((x) => `<p style="margin:0 0 8px;font-size:22px;line-height:1.3;font-weight:bold">${kacir(x.ad)} <span style="background:${S};padding:0 8px">v${kacir(x.surum)}</span></p><ul style="margin:0 0 24px;padding-left:22px">${x.notlar.map((y) => `<li style="margin:0 0 8px">${kacir(y)}</li>`).join("")}</ul>`).join("");
+  return {
+    konu,
+    duz: `${n.map((x) => `${ad(x)}\n${x.notlar.map((y) => `- ${y}`).join("\n")}`).join("\n\n")}\n\nSite: ${SITE}\nBildirimleri kapat: ${SITE}/?bildirim=kapat#sohbet`,
+    html: sablon("guncelleme", "Güncelleme geldi", n[0].notlar[0], govde, "Siteyi aç", SITE),
+  };
+}

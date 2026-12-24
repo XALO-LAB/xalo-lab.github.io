@@ -50,6 +50,17 @@ Mesajlar ve üyelikler ücretsiz bir Firebase projesinde durur. Okumak herkese a
 
 Mesaj silmek için veritabanının **Data** sekmesinde `sohbet` altındaki kaydı sil. Bir üyeyi susturmak için mesajındaki `uid` değerini `engelli` altına `true` değeriyle ekle.
 
+## E-posta bildirimleri
+
+Yeni sohbet mesajı ve yeni sürüm notu, sohbette bildirimi açık üyelere e-postayla gider. Gönderen, siteye özel bir Gmail hesabındaki Google Apps Script görevidir (`_posta/`). Beş dakikada bir bakar. Aynı türden iki e-posta arasında en az bir saat bırakır, aradakileri tek e-postada toplar. Gmail'in günlük sınırı 100 alıcıdır.
+
+1. Göndereceği Gmail hesabını Firebase'de **Project settings > Users and permissions** altında **Viewer** olarak ekle, gelen daveti o hesapla kabul et.
+2. O hesapla https://script.new adresini aç. `_posta/Kod.js` içeriğini `Code.gs` dosyasına yapıştır.
+3. **Project Settings** altında **Show "appsscript.json" manifest file in editor** seçeneğini aç. `_posta/appsscript.json` içeriğini o dosyaya yapıştır, kaydet.
+4. Üstten `kur` işlevini seçip **Run** düğmesine bas, izinleri onayla. `deneme` işlevi iki örnek e-postayı yalnızca o hesaba gönderir.
+
+Durdurmak için `durdur` işlevini çalıştır. `_posta/Kod.js` değişirse yeni içeriği aynı yere yapıştır.
+
 ## Güncelleme ve silme
 
 Aynı adla tekrar yüklenen dosya eskisinin yerine geçer. Silmek için dosyayı GitHub'da aç, sağ üstteki menüden **Delete file** seç.
