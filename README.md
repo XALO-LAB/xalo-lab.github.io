@@ -57,7 +57,7 @@ Yeni sohbet mesajı ve yeni sürüm notu, sohbet üyelerine e-postayla gider. Bi
 1. Göndereceği Gmail hesabını Firebase'de **Project settings > Users and permissions** altında **Viewer** olarak ekle, gelen daveti o hesapla kabul et.
 2. O hesapla https://script.new adresini aç. `_posta/Kod.js` içeriğini `Code.gs` dosyasına yapıştır.
 3. **Project Settings** altında **Show "appsscript.json" manifest file in editor** seçeneğini aç. `_posta/appsscript.json` içeriğini o dosyaya yapıştır, kaydet.
-4. Üstten `kur` işlevini seçip **Run** düğmesine bas, izinleri onayla. `deneme` işlevi iki örnek e-postayı yalnızca o hesaba gönderir.
+4. Üstten `kur` işlevini seçip **Run** düğmesine bas, izinleri onayla. Kod yalnızca `GONDEREN` satırındaki hesapta çalışır. `deneme` işlevi iki örnek e-postayı yalnızca o hesaba gönderir.
 
 Durdurmak için `durdur` işlevini çalıştır. `_posta/Kod.js` değişirse yeni içeriği aynı yere yapıştır.
 
