@@ -23,14 +23,14 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
  W.y=(x,z,y)=>H.floorY(x-O.x,z-O.z,y)
  W.ok=(x,z,py=0)=>{x-=O.x;z-=O.z;if(x<F.LIM.x0||x>F.LIM.x1||z<F.LIM.z0||z>F.LIM.z1)return false;if(!W.ready)return true;if(!H.walkable(x,z,py))return false;const h=H.floorY(x,z,py);if(h>py+.34)return false;for(const p of W.parts)if(p.blocks?.(x,z,py))return false;return true}
  W.water=(x,z)=>{x-=O.x;z-=O.z;const p=H.POOL_L;if(x>p.x0+.05&&x<p.x1-.05&&z>p.z0+.05&&z<p.z1-.05)return {w:POOL.w,pool:true,depth:2};if(F.lakeQ(x,z)<1.12&&H.floorY(x,z)<F.LAKE.level+.1){const d=F.LAKE.level-F.ground(x,z);if(d>0)return {w:F.LAKE.level,pool:false,depth:d}}return null}
- W.ceil=(x,z)=>{x-=O.x;z-=O.z;if(H.inCellar(x,z)&&x<H.CELLAR.x1)return .05;for(const r of W.roofs||[])if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return r[4];return H.roofed(x,z)&&z<H.HOUSE.z1?H.WALLH:1e3}
- W.indoor=(x,z)=>H.indoor(x-O.x,z-O.z);W.roofed=(x,z)=>{x-=O.x;z-=O.z;if(H.roofed(x,z))return true;for(const r of W.roofs||[])if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false}
+ W.ceil=(x,z)=>{x-=O.x;z-=O.z;{const h=H.hutAt(x,z);if(h)return h.cy}if(H.inCellar(x,z)&&(x<H.STAIR.x0||z>H.STAIR.z1))return .05;for(const r of W.roofs||[])if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return r[4];return H.roofed(x,z)&&z<H.HOUSE.z1?H.WALLH:1e3}
+ W.indoor=(x,z)=>H.indoor(x-O.x,z-O.z)||!!H.hutAt(x-O.x,z-O.z);W.roofed=(x,z)=>{x-=O.x;z-=O.z;if(H.roofed(x,z))return true;for(const r of W.roofs||[])if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false}
  // kamera ve mermi için dolu nokta
  W.solidAt=(x,y,z,p=0)=>{x-=O.x;z-=O.z
   if(y>H.WALLH-.06){const r=W.est?.roof;if(r&&y<r.h(x,z)&&y>H.WALLH-.02)return true}
   for(const r of H.rects)if(r[6]!=='cam'&&x>r[0]-p&&x<r[1]+p&&z>r[2]-p&&z<r[3]+p&&y<r[5]&&y>r[4])return true
   const s=F.nearSolid(x,z,p);return !!(s&&y<s.y+s.h)}
- W.camHit=(x,y,z,p)=>{const a=x-O.x,b=z-O.z;for(const r of H.rects)if(r[5]>1.1&&r[6]!=='cam'&&a>r[0]-p&&a<r[1]+p&&b>r[2]-p&&b<r[3]+p&&y<r[5]&&y>r[4])return true;if(y>H.WALLH-.12&&W.est?.roof){const h=W.est.roof.h(a,b);if(h>0&&b<H.HOUSE.z1)return y<h+.1}for(const r of W.roofs||[])if(a>r[0]&&a<r[1]&&b>r[2]&&b<r[3]&&y>r[4]-.1&&y<r[4]+1)return true;const s=F.nearSolid(a,b,p*.6);return !!(s&&s.h<3&&s.r>.3&&y<s.y+s.h)}
+ W.camHit=(x,y,z,p)=>{const a=x-O.x,b=z-O.z;if(H.hutHit(a,y,b,p))return true;for(const r of H.rects)if(r[5]>1.1&&r[6]!=='cam'&&a>r[0]-p&&a<r[1]+p&&b>r[2]-p&&b<r[3]+p&&y<r[5]&&y>r[4])return true;if(y>H.WALLH-.12&&W.est?.roof){const h=W.est.roof.h(a,b);if(h>0&&b<H.HOUSE.z1)return y<h+.1}for(const r of W.roofs||[])if(a>r[0]&&a<r[1]&&b>r[2]&&b<r[3]&&y>r[4]-.1&&y<r[4]+1)return true;const s=F.nearSolid(a,b,p*.6);return !!(s&&s.h<3&&s.r>.3&&y<s.y+s.h)}
  // cisimler: en derin girişin normali
  const nrm={x:0,z:0,d:0,tag:''}
  W.collide=(px,py,pz,r)=>{const x=px-O.x,z=pz-O.z;let best=0;nrm.d=0
@@ -40,34 +40,35 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
   const s=F.nearSolid(x,z,r);if(s&&py-r<s.y+s.h){const d=hypot(x-s.x,z-s.z)||1e-4,p=s.r+r-d;if(p>best){nrm.x=(x-s.x)/d;nrm.z=(z-s.z)/d;nrm.d=p;nrm.tag='agac'}}
   return nrm.d>0?nrm:null}
  W.place=(x,z)=>{x-=O.x;z-=O.z;const r=H.roomName(x,z);if(r)return 'Gönen · '+r;if(x>58&&hypot(x-F.POI.koy.x,z-F.POI.koy.z)>60)return 'Gönen · Tarlalar';let b=null,d=26;for(const p of Object.values(F.POI)){const q=hypot(x-p.x,z-p.z)*(p.n==='Köy'?.42:1);if(q<d&&p.n!=='Ev'){d=q;b=p}}return 'Gönen · '+(b?b.n:F.surface(x,z)==='dirt'?'Patika':'Orman')}
- W.surface=(x,z)=>{x-=O.x;z-=O.z;if(H.indoor(x,z))return !H.inCellar(x,z)&&(x<H.HOUSE.k&&z>-10.9||x>H.HOUSE.s&&z>-11.1)?'footstep_wood':'footstep_concrete';if(x>H.HOUSE.x0&&x<H.HOUSE.s&&z<H.HOUSE.z1&&z>F.PLOT.z0)return 'footstep_concrete';if(x<H.HOUSE.x0&&x>F.PLOT.x0&&z<H.DECK.z1&&z>F.PLOT.z0)return 'footstep_concrete';if(x>F.COURT.x0&&x<F.COURT.x1&&z>F.COURT.z0&&z<F.COURT.z1)return 'footstep_concrete';if(abs(z-H.GATEZ)<.5&&x>F.PLOT.x0&&x<F.PLOT.x1)return 'footstep_concrete';if(x>F.PLOT.x0&&x<F.PLOT.x1&&z>F.PLOT.z0&&z<F.PLOT.z1)return 'footstep_grass';for(const p of H.platforms)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return 'footstep_wood';return {gravel:'gravelstep',dirt:'footstep_grass',grass:'footstep_grass',forest:'leafstep'}[F.surface(x,z)]}
+ W.surface=(x,z)=>{x-=O.x;z-=O.z;if(H.hutAt(x,z))return 'footstep_wood';if(H.indoor(x,z))return !H.inCellar(x,z)&&(x<H.HOUSE.k&&z>-10.9||x>H.HOUSE.s&&z>-11.1)?'footstep_wood':'footstep_concrete';if(x>H.HOUSE.x0&&x<H.HOUSE.s&&z<H.HOUSE.z1&&z>F.PLOT.z0)return 'footstep_concrete';if(x<H.HOUSE.x0&&x>F.PLOT.x0&&z<H.DECK.z1&&z>F.PLOT.z0)return 'footstep_concrete';if(x>F.COURT.x0&&x<F.COURT.x1&&z>F.COURT.z0&&z<F.COURT.z1)return 'footstep_concrete';if(abs(z-H.GATEZ)<.5&&x>F.PLOT.x0&&x<F.PLOT.x1)return 'footstep_concrete';if(x>F.PLOT.x0&&x<F.PLOT.x1&&z>F.PLOT.z0&&z<F.PLOT.z1)return 'footstep_grass';for(const p of H.platforms)if(x>p.x0&&x<p.x1&&z>p.z0&&z<p.z1)return 'footstep_wood';return {gravel:'gravelstep',dirt:'footstep_grass',grass:'footstep_grass',forest:'leafstep'}[F.surface(x,z)]}
  W.candidates=P=>{const x=P.x-O.x,z=P.z-O.z,out=[];for(const d of W.est.doors)if(d.kind==='hand'){const q=hypot(d.x-x,d.z-z);if(q<1.55)out.push({key:'kapi'+d.name,label:d.name+(d.open?'nı kapat':'nı aç'),d:q-.75,act:()=>{d.open=!d.open;W.reach?.(d);bank.play('impact_metal_light',{vol:.35,rate:1.7})},ic:'hand',at:[d.x,d.h,d.z],ar:.5})}for(const p of W.parts)if(p.candidates)out.push(...p.candidates(x,z,P));return out}
  W.canopy=(x,z)=>F.canopy(x-O.x,z-O.z)
  // ── ışık: güneş gölgesi oyuncuyu izler
  const dir=new T.Vector3(),tgt=new T.Vector3(),c3=new T.Color(),FOG=[[.0056,'#c99a86'],[.0046,'#a9c4cf'],[.0062,'#222b47']]
- W.light=(sun,sunDir,P)=>{dir.copy(sunDir).normalize();if(dir.y<.3){dir.y=.42;dir.normalize()}const k=60/4096*16;tgt.set(Math.round((P.x-sin(W.yaw||0)*9)/k)*k,P.y,Math.round((P.z-cos(W.yaw||0)*9)/k)*k);sun.target.position.copy(tgt);sun.position.copy(tgt).addScaledVector(dir,80);const s=sun.shadow.camera;if(s.right!==31){Object.assign(s,{left:-31,right:31,top:31,bottom:-31,near:4,far:190});s.updateProjectionMatrix();sun.shadow.normalBias=.035}}
+ W.light=(sun,sunDir,P)=>{dir.copy(sunDir).normalize();if(dir.y<.3){dir.y=.42;dir.normalize()}W.sd=dir;const k=60/4096*16;tgt.set(Math.round((P.x-sin(W.yaw||0)*9)/k)*k,P.y,Math.round((P.z-cos(W.yaw||0)*9)/k)*k);sun.target.position.copy(tgt);sun.position.copy(tgt).addScaledVector(dir,80);const s=sun.shadow.camera;if(s.right!==31){Object.assign(s,{left:-31,right:31,top:31,bottom:-31,near:4,far:190});s.updateProjectionMatrix();sun.shadow.normalBias=.035}}
  W.unlight=sun=>{W.hemi?.groundColor.set(0xbaa0b2);sun.target.position.set(0,0,0);const s=sun.shadow.camera;Object.assign(s,{left:-18,right:18,top:18,bottom:-18,near:.1,far:65});s.updateProjectionMatrix();sun.shadow.normalBias=.018}
  let can=0
  W.sky=(scene,hemi,base,mode,weather,dt,P)=>{const f=FOG[mode];can+=(W.canopy(P.x,P.z)-can)*min(1,dt*1.2);const ind=W.indoor(P.x,P.z)?1:0;scene.fog.density=f[0]*[1,1.35,3.2,1.6,1.7][weather]*(1+can*.25);c3.set(f[1]);if(weather)c3.lerp(new T.Color(mode===2?'#2a3040':weather===3?'#d3dbe2':'#98a5ab'),.7);scene.fog.color.copy(c3);W.hemi=hemi;hemi.groundColor.set(mode===2?'#8f93a2':ind?'#c9c2b4':'#b4b3a4');hemi.intensity=base*(1-can*(mode===2?.2:.3))*(ind?.78:1)*(mode===2?3.3:1.12);W.fogColor=c3;W.can=can}
  // ── her kare
  const lc=new T.Vector3(),tv=new T.Vector3(),td=new T.Vector3()
  W.update=(dt,{P,page,mode,weather,sunDir,sunColor,sunI,night,pace,yaw,scene,gs,vx=0,vz=0})=>{
-  if(!W.ready)return;H.feet.y=P.y;W.wx=weather;W.est.tick?.(dt,{sitting:W.sitTag?.()==='salincak',level:W.speakerLevel?.()||0});W.yaw=yaw;time.value;const wind=[1,1.4,.5,.8,2.6][weather]
+  if(!W.ready)return;H.feet.y=P.y;W.wx=weather;if(W.zone){W.yaw=yaw;F.tickUniforms(dt,dir,sunColor,0,0);torch(dt,P,page,yaw,gs);const c={P,page,mode,weather,night,pace,yaw,scene,vx,vz,x:P.x-O.x,z:P.z-O.z};W.range?.update(dt,c);W.zones.update(dt,c);return}W.est.tick?.(dt,{sitting:W.sitTag?.()==='salincak',level:W.speakerLevel?.()||0});W.yaw=yaw;time.value;const wind=[1,1.4,.5,.8,2.6][weather]
   F.tickUniforms(dt,dir,sunColor,sunI*(weather?.15:1),wind)
   lc.set(cam.position.x-O.x,cam.position.y,cam.position.z-O.z);F.uniforms.camU.value.copy(lc);F.uniforms.eyeU.value.set(P.x,P.y+1.15+(W.riding?.9:0),P.z);const g=W.grass.userData.U;g.uP.value.set(P.x-O.x,P.z-O.z,P.y-W.y(P.x,P.z)<.12?1:0,0)
-  W.plant.update(cam);{const u=F.uniforms.snowU,w=weather===3?1:0;u.value+=max(-dt/30,min(dt/22,w-u.value))}
+  W.easeQ(dt);{const e=cam.matrixWorld.elements,fx=-e[8],fz=-e[10],l=hypot(fx,fz)||1,h=Math.atan(Math.tan(cam.fov*pi/360)*cam.aspect),k=l<.62?-1:cos(min(3.1,h/l+.22));W.grass.userData.U.uF.value.set(fx/l,fz/l,k)}W.plant.update(cam);{const u=F.uniforms.snowU,w=weather===3?1:0;u.value+=max(-dt/30,min(dt/22,w-u.value))}
   const lk=W.lake.material.uniforms;lk.fogC.value.copy(scene.fog.color);lk.fogD.value=scene.fog.density;lk.dk.value=mode===2?.16:mode===0?.75:1;lk.sky.value.set(mode===2?'#1c2747':mode===0?'#e8a98c':'#a9cfe2')
   const pk=W.pool.material.uniforms;pk.fogC.value.copy(scene.fog.color);pk.fogD.value=scene.fog.density;pk.dk.value=lk.dk.value;pk.sky.value.copy(lk.sky.value)
   if(!W.torchUser&&page==='play'){const w=night&&(W.can||0)>.3&&!W.indoor(P.x,P.z);if(w&&!W.torchOn){W.torchOn=true;bank.play('ui_switch_002',{vol:.4});if(!W.torchTip){W.torchTip=1;notify('Fener açıldı. T: aç, kapat.',1900)}}else if(W.torchOn&&!night)W.torchOn=false}
-  {const t=W.torch,on=W.torchOn&&page!=='intro';t.intensity+=((on?95:0)-t.intensity)*min(1,dt*14);if(on){const f=gs.first?0:.35,s=sin(yaw),c=cos(yaw);tv.set(-s,0,-c);cam.getWorldDirection(td);t.position.set(P.x-O.x+c*.28-s*.35,P.y+1.35,P.z-O.z-s*.28-c*.35);t.target.position.copy(t.position).addScaledVector(td,9);t.target.updateMatrixWorld()}}
+  torch(dt,P,page,yaw,gs)
   const on=mode===2?1:mode===0?.62:weather?.5:.28;for(const l of W.lights)l.intensity+=((l.userData.i*on)-l.intensity)*min(1,dt*3);H.MAT.lamp.color.setRGB(1.6*(.45+on),1.25*(.45+on),.8*(.45+on))
   doors(dt,P);for(const p of W.parts)p.update?.(dt,{P,page,mode,weather,night,pace,yaw,scene,vx,vz,x:P.x-O.x,z:P.z-O.z})
  }
+ function torch(dt,P,page,yaw,gs){const t=W.torch,on=W.torchOn&&page!=='intro';t.intensity+=((on?95:0)-t.intensity)*min(1,dt*14);if(on){const f=gs.first?0:.35,s=sin(yaw),c=cos(yaw);tv.set(-s,0,-c);cam.getWorldDirection(td);t.position.set(P.x-O.x+c*.28-s*.35,P.y+1.35,P.z-O.z-s*.28-c*.35);t.target.position.copy(t.position).addScaledVector(td,9);t.target.updateMatrixWorld()}}
  // ── kapılar
  let motor=0
  const others=()=>W.others?.()||[]
  function doors(dt,P){const me={x:P.x-O.x,z:P.z-O.z},all=[me,...others().map(v=>({x:v[0]-O.x,z:v[2]-O.z})),...(W.walkers||[]),...(W.pet?[W.pet]:[])];let run=0
-  for(const d of W.est.doors){const near=d.kind==='hand'?d.open||all.slice(1).some(p=>!p.nogate&&d.pass(p)):all.some(p=>!(p.nogate&&d.kind==='gate')&&d.near(p));if(d.kind==='hand'&&d.open&&hypot(d.x-me.x,d.z-me.z)>16)d.open=false;if(near)d.hold=d.kind==='gate'?2.6:.5;else d.hold=max(0,(d.hold||0)-dt);const want=near||d.hold>0?1:0,t=d.t;if(want!==t){const s=d.speed*dt;d.t=want>t?min(1,t+s):max(0,t-s);d.set(T.MathUtils.smootherstep(d.t,0,1));
+  for(const d of W.est.doors){const near=d.kind==='hand'?d.open||all.slice(1).some(p=>!p.nogate&&d.pass(p)):all.some(p=>!(p.nogate&&d.kind==='gate')&&d.near(p));if(d.kind==='hand'&&d.open&&all.every(q=>hypot(d.x-q.x,d.z-q.z)>16))d.open=false;if(near)d.hold=d.kind==='gate'?2.6:.5;else d.hold=max(0,(d.hold||0)-dt);const want=near||d.hold>0?1:0,t=d.t;if(want!==t){const s=d.speed*dt;d.t=want>t?min(1,t+s):max(0,t-s);d.set(T.MathUtils.smootherstep(d.t,0,1));
     if(d.kind==='gate'){run=max(run,1-min(1,hypot(d.x-me.x,d.z-me.z)/34));if(t===0||t===1)bank.play('bell',{vol:.12,rate:1.6});if(d.t===0||d.t===1)bank.play('impact_metal_light',{vol:.5,rate:.55})}
     else if(t===0||d.t===0)bank.play('rpg_doorOpen',{vol:.28,rate:d.kind==='slide'?1.5:d.kind==='hand'?1.25:1})}
    if(d.beacon){const mv=d.t>0&&d.t<1,b=mv?(sin(performance.now()*.014)>0?1:.12):.06;d.beacon.material.color.setRGB(3*b,1.1*b,.05*b)}}
@@ -77,7 +78,8 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
   bank.level('birds',k*ind*dry*(night?0:.5)*(weather===3?.3:1));bank.level('cricket',k*ind*dry*(night?.42:.05));bank.level('frogs',k*ind*lk*(night?.5:.16));bank.level('leaves',k*ind*(.10+.16*(W.can||0))*[1,1.4,.6,.8,2.6][weather]);bank.level('flies',k*(W.flyNear||0)*.5,{tc:.2});bank.level('fire',k*(W.fireNear||0)*.6,{tc:.2})}
  W.hush=()=>{for(const n of ['birds','cricket','frogs','leaves','flies','fire','gatemotor'])bank.level(n,0,{tc:.2})}
  W.extra=(b,dt)=>{for(const f of W.extras||[])f(b,dt)};W.noKick=b=>W.foot?.noKick(b);W.soft=(x,z)=>{const s=W.surface(x,z);return s==='footstep_grass'||s==='leafstep'?.82:1};W.drag=(x,z,b)=>{const s=W.surface(x,z);return (s==='footstep_grass'?1:s==='leafstep'?1.9:s==='gravelstep'?2.4:.6)*([1,.72,.95,1.7,.62][W.wx||0])}
- W.setQuality=v=>{quality=v;if(W.plant)W.plant.quality=v;if(W.grass)W.grass.geometry.instanceCount=floor(W.grass.userData.count*min(1,v))}
+ let qNow=0;const applyQ=v=>{qNow=v;if(W.plant)W.plant.quality=v;W.grass?.userData.quality(v)};W.setQuality=v=>{quality=v;if(!qNow||!W.ready)applyQ(v)}
+ W.easeQ=dt=>{if(Math.abs(quality-qNow)>.004)applyQ(qNow+max(-dt*.05,min(dt*.05,quality-qNow)))} // ayrıntı hedefe yavaş kayar: yürürken gözle görünmez
  return W
 }
 

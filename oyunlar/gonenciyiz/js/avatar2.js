@@ -1,5 +1,6 @@
 
 import {GUNS,gunPoint} from './guns.js'
+import {shieldModel} from './items.js'
 import * as T from './three.js'
 import {GLTFLoader} from './GLTFLoader.js'
 import {clone as skClone} from './SkeletonUtils.js'
@@ -27,7 +28,7 @@ export function loadLibrary(){
   return clips})
  return lib
 }
-const cache={},morphs={},covers={}
+const cache={},morphs={},covers={},uses=new WeakMap
 const load=f=>cache[f]||(cache[f]=loader.loadAsync(assetURL('ual/'+f+'.glb')))
 export const SKIN={porselen:'#ffe3cf',light:'#f2c9a8',bugday:'#e4b48c',tan:'#d9a37c',olive:'#b98458',bronz:'#a06a42',brown:'#8a5a3b',dark:'#5a3a26',koyu:'#432a1c'}
 export const EYE={kahve:null,ela:'#9c8a4a',yesil:'#5fae6a',mavi:'#6fb4ea',gri:'#b9c4cc'}
@@ -92,7 +93,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  // silaha göre 3'lü kombolar
  const SWORD=['Sword_Regular_A','Sword_Regular_B','Sword_Regular_C']
  const WEAPON={sopa:['Sword_Regular_A','Sword_Regular_B','Sword_Attack'],tava:['Sword_Regular_B','Sword_Regular_A','Sword_Regular_C'],
-  yastik:['Sword_Regular_A','Sword_Regular_C','Sword_Regular_Combo'],uskumru:['Sword_Regular_C','Sword_Regular_A','Sword_Attack'],kilic:SWORD,semsiye:['Sword_Regular_B','Sword_Regular_C','Sword_Attack']}
+  yastik:['Sword_Regular_A','Sword_Regular_C','Sword_Regular_Combo'],uskumru:['Sword_Regular_C','Sword_Regular_A','Sword_Attack'],kilic:SWORD,paslikilic:SWORD,kralkilic:SWORD,zkilic:SWORD,iskbalta:['Sword_Regular_B','Sword_Attack','Sword_Regular_Combo'],semsiye:['Sword_Regular_B','Sword_Regular_C','Sword_Attack']}
  const IDLE={kopuk:'Pistol_Idle_Loop',sapan:'Pistol_Aim_Neutral'}
  const FIST=['Punch_Jab','Punch_Cross','Melee_Hook']
  const SOFT=new Set(['Sitting_Exit','Sitting_Enter','Jump_Land','LayToIdle','Consume','Pistol_Shoot','OverhandThrow','Hit_Chest','Hit_Head'])
@@ -106,7 +107,10 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   for(const o of [heldObj,ballObj,mopObj])o?.traverse(q=>{if(q.isMesh&&!q.geometry.userData.ortak)q.geometry.dispose()})
   if(heldObj){heldObj.removeFromParent();heldObj=heldRot=null}
   if(ballObj){ballObj.removeFromParent();ballObj=null}if(mopObj){mopObj.removeFromParent();mopObj=null}
+  if(shObj){shObj.removeFromParent();shObj=null}
   if(!kind||!handR||!holdModel)return
+  // kalkan: sol ön kolda
+  if(kind==='zkilic'){const q=shieldModel(),h=B('hand_l');if(q&&h){scene.updateMatrixWorld(true);const w=h.getWorldScale(new V()).x||s;shObj=new T.Group();shObj.add(q);shObj.scale.setScalar(1/w);shObj.position.set(.05/w,.02/w,.07/w);q.rotation.set(0,Math.PI/2,Math.PI/2);h.add(shObj)}}
   if(kind==='basketbol'){ballObj=new T.Group();const q=new T.Group();q.position.y=-.12;ballObj.add(q);holdModel(kind,q);ballObj.visible=false;(root.parent||group).add(ballObj);dribT=0}
   if(kind==='vileda'){mopObj=new T.Group();holdModel(kind,mopObj);(root.parent||group).add(mopObj);return}
   const g=new T.Group(),rot=new T.Group(),inner=new T.Group();g.add(rot);rot.add(inner);try{holdModel(kind,inner)}catch(e){console.warn('held',kind,e)}
@@ -123,7 +127,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   g.scale.setScalar(1/ws);g.position.set((-.028-r)/ws,(kind==='joint'?.115:type==='bball'||h.x>.07&&type==='throw'?.1:.08)/ws,(kind==='joint'?.012:0)/ws)
   handR.add(g);heldObj=g;heldRot=rot
  }
-  let gunParts=null,gunAds=0,headOff=false,gunRdy=0,gunShot=-9,gunK=0
+  let shObj=null,gunParts=null,gunAds=0,headOff=false,gunRdy=0,gunShot=-9,gunK=0
  let ballObj=null,mopObj=null,dribT=0,dribW=0,dribFrom=new V(),mopW=0,blockW=0,blockKick=0,dunkW=0
  const upright=new Set(['drink','food','smoke'])
  const X=new V(1,0,0)
@@ -139,7 +143,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(held?.kind==='gear'&&fight.gear){kind=['','sopa','tokmak','tabanca'][fight.gear]||'';held={...held,kind,type:fight.gear===3?'squirt':'melee'}}
   const melee=held?.type==='melee',gun=held?.type==='gun'||held?.type==='squirt'
   // eller başka işteyken eşya görünmez
-  const t_=fight.task||0,busy=t_===1||t_>=5&&t_<=10||fight.swim||fight.climb||fight.hp===0||fight.lie||fight.ride||fight.horse||(fight.fall||0)>0
+  const t_=fight.task||0,busy=t_===1||t_>=5&&t_<=10||fight.swim||fight.climb||fight.hp===0||fight.lie||fight.ride||fight.horse||fight.zip||(fight.fall||0)>0
   hold(busy?'':kind,held?.type)
   lock=Math.max(0,lock-dt)
   // hareket, oturma/iniş/kalkış kuyruklarını keser: kayma olmaz
@@ -171,6 +175,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(lastSeat&&speed<.3)want='Sitting_Exit',opt={once:true,fade:.1,rate:1.5}
   else if(fight.task===5||fight.task===6)want='Sitting_Idle_Loop'
   else if(t_===1||t_>=8&&t_<=10)want='Idle_Loop'
+  else if(fight.zip)want='Jump_Loop',opt={fade:.2}
   else if(fight.horse)want='Sitting_Idle_Loop',opt={fade:.2}
   else if(fight.ride)want=air?'Jump_Loop':'Idle_Loop',opt={fade:.25}
   else if(air){want=vy>1?'Jump_Start':'Jump_Loop';opt={fade:.12,restart:!!fight.jump2&&!lastJ2}}
@@ -194,7 +199,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   gunK+=((heldObj&&GUNS[heldKind]&&!lock&&fight.hp!==0&&!fall&&!fight.roll&&!fight.dunk&&!(t_>=2)?1:0)-gunK)*(1-Math.exp(-dt*16));if(gunK>.03&&heldObj&&GUNS[heldKind])gunPose(dt,fight,speed,gunK)
   {const off=!!fight.eye&&gunK>.03;if(off!==headOff){headOff=off;const h=B('Head');if(h)h.scale.setScalar(off?.0001:1)}}
   // oturma: klip kalçası koltuk yüksekliğine ve öne hizalanır; takla ve kaykay duruşu kökü çevirir
-  const sk=fight.sk||null,sy=fight.seat?(fight.sitH||.53)-.53:fight.horse?.86+.05*Math.sin((fight.hoof||0)*(speed>5?2.1:3.3))*Math.min(1,speed*.35):fight.ride?-.03-.23*(sk?.crouch||0)+(sk?.by||0)*.35:0,sz=fight.seat?(fight.sitZ??-.2):fight.horse?-.02:0,k=1-Math.exp(-dt*(fight.seat?14:10))
+  const sk=fight.sk||null,sy=fight.seat?(fight.sitH||.53)-.53:fight.cart?.02:fight.horse?.86+.05*Math.sin((fight.hoof||0)*(speed>5?2.1:3.3))*Math.min(1,speed*.35):fight.ride?-.03-.23*(sk?.crouch||0)+(sk?.by||0)*.35:0,sz=fight.seat?(fight.sitZ??-.2):fight.horse?-.02:0,k=1-Math.exp(-dt*(fight.seat?14:10))
   offY+=(sy-offY)*k;offZ+=(sz-offZ)*k;rideW+=((fight.ride?1:0)-rideW)*k
     root.rotation.set(0,Math.PI+rideW*1.15,0);if(rideW>.02&&sk)root.quaternion.premultiply(qa.setFromAxisAngle(ZA,-(sk.lean*.24+sk.bal*.2)*rideW))
   root.position.set(0,offY,offZ)
@@ -210,7 +215,8 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   workW+=((act_&&![22,24,25,26].includes(act_)?1:0)-workW)*(1-Math.exp(-dt*10))
   if(workW>.01)workPose(workId,workW,time)
   if(rideW>.05&&!lock)ridePose(rideW,sk,time)
-  horseW+=((fight.horse?1:0)-horseW)*(1-Math.exp(-dt*12));if(horseW>.02&&!lock)horsePose(horseW,speed,fight.hoof||0)
+  horseW+=((fight.horse?1:0)-horseW)*(1-Math.exp(-dt*12));if(horseW>.02&&!lock)horsePose(horseW,fight.cart?0:speed,fight.hoof||0)
+  zipW+=((fight.zip?1:0)-zipW)*(1-Math.exp(-dt*12));if(zipW>.02&&!lock){const {up,at,right,fwd}=frame_(),h=wp('Head');for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,at(h,.40,.02,s*.17),right.clone().multiplyScalar(s).addScaledVector(fwd,.3),zipW);leg(sd,at(wp('pelvis'),-.74,.16+.05*Math.sin(time*3+s),s*.11),fwd,zipW)}}
   blockKick=Math.max(0,blockKick-dt*5);blockW+=((fight.block&&!lock?1:0)-blockW)*(1-Math.exp(-dt*18));if(blockW>.01)blockPose(blockW)
   mopW+=((mopObj?1:0)-mopW)*(1-Math.exp(-dt*12));if(mopObj)mopPose(fight.mop?1:0,time,speed)
   if(ballObj)dribble(dt,speed,fight,!carry&&!set&&!rel&&!fight.dunk&&!air&&!(fight.seat||fight.hp===0||fall>0))
@@ -224,6 +230,12 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(heldKind==='joint')orientHeld(.75+mouthW*.75)
   else orientHeld(fight.task===3?-mouthW*(1.75+.06*Math.sin(time*8)):-mouthW*.55)
   // gövde merkezinden dönüş: geri takla ve taklalı smaç
+  const dv=fight.dive;diveW+=((dv?1:0)-diveW)*(1-Math.exp(-dt*14));if(dv)diveL=dv;if(diveW>.02&&diveL&&!lock)divePose(diveL,diveW)
+  if(dv&&dv.st>1){
+   // ağdan gelen açı seyrek gelir: aradaki kare yumuşatılır
+   const kk=dv.net?1-Math.exp(-dt*22):1;diveF+=(dv.f-diveF)*kk;diveT+=(dv.t-diveT)*kk
+   const c=v1.set(0,1.0+offY,0),p=root.position.clone().sub(c);qa.setFromAxisAngle(YA,diveT).premultiply(qb.setFromAxisAngle(X,diveF));root.quaternion.premultiply(qa);root.position.copy(p.applyQuaternion(qa)).add(c)
+  }else diveF=diveT=0
   const dk=fight.dunk,sa=fl>0&&fl<1?2*Math.PI*(fl-Math.sin(2*Math.PI*fl)*.07):dk?.kind===7&&dk.t<dk.T0*.86?2*Math.PI*(u=>u*u*(3-2*u))(Math.min(1,dk.t/(dk.T0*.86))):0
   if(sa){const c=v1.set(0,1.02+offY,-.02),p=root.position.clone().sub(c);qa.setFromAxisAngle(X,sa);root.quaternion.premultiply(qa);root.position.copy(p.applyQuaternion(qa)).add(c)}
  }
@@ -232,7 +244,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
  let poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
- let gunW=0,gunP=0,horseW=0,lastBlock=0,lastJ2=0,dunkL=null
+ let gunW=0,gunP=0,horseW=0,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
  const hit={x:0,z:0,vx:0,vz:0,hx:0,hz:0,hvx:0,hvz:0}
@@ -390,6 +402,25 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   scene.updateMatrixWorld(true);for(const [sd,s] of [['l',-1],['r',1]]){const kn=wp('calf_'+sd);ik(sd,at(kn,.10,.06,s*.02),right.clone().multiplyScalar(s).addScaledVector(up,.3),w)}
  }
  // ── geri takla: dizler göğse, eller kaval kemiğine; açılırken gövde uzar
+ let diveW=0,diveL=null,diveF=0,diveT=0
+ function divePose(d,w){
+  const {up,fwd,right,at}=frame_(),pv=wp('pelvis'),V3=(u,f,r)=>up.clone().multiplyScalar(u).addScaledVector(fwd,f).addScaledVector(right,r)
+  const spine=(u,f,w)=>{const s=V3(u,f,0);aim(B('spine_01'),B('spine_02'),s,w);aim(B('spine_02'),B('spine_03'),s,w);aim(B('spine_03'),B('neck_01'),s,w);aim(B('neck_01'),B('Head'),V3(1,f*.6,0),w*.8);scene.updateMatrixWorld(true)}
+  const L=(a,b,c,p,w)=>{for(const [sd,s] of [['l',-1],['r',1]])leg(sd,at(pv,a,b,s*c),p,w)},A2=(o,a,b,c,p,w)=>{for(const [sd,s] of [['l',-1],['r',1]])ik(sd,at(o,a,b,s*c),p(s),w)}
+  const out=s=>V3(-.2,-.3,s),tk=d.k||0,ps=d.p||0
+  if(d.st===1){spine(1,.05,w*.8);L(-.86,.02,.08,fwd,w);A2(wp('spine_03'),-.36,.10,.42,out,w*.8);return}
+  if(d.st===3){A2(wp('spine_03'),.04,.3,.5,s=>V3(-.6,0,s*.6),w*.8);L(-.72,.12,.16,fwd,w*.8);return}
+  // düz gövde: kollar yukarıda
+  const base=w*(1-tk);if(base>.02){
+   if(ps===1){spine(1,0,base);A2(wp('spine_03'),.42,0,.52,out,base);L(-.66,0,.5,fwd,base)}
+   else if(ps===2){spine(1,-.22,base);A2(wp('spine_03'),.10,-.14,.68,out,base);L(-.82,-.24,.05,fwd,base)}
+   else if(ps===3){spine(.35,1,base);L(-.10,.84,.06,V3(1,.2,0),base);A2(pv,-.02,.72,.11,out,base)}
+   else if(ps===4){spine(1,.05,base);const c=wp('spine_03');ik('r',at(c,.62,.12,.12),out(1),base);ik('l',at(c,-.36,.06,-.24),V3(0,-.3,-1),base);leg('l',at(pv,-.86,-.05,-.07),fwd,base);leg('r',at(pv,-.42,.22,.10),V3(.3,1,0),base)}
+   else if(ps===5){spine(1,.04,base);leg('l',at(pv,-.16,.34,.16),V3(.1,.3,-1),base);leg('r',at(pv,-.20,.40,-.16),V3(.1,.3,1),base);A2(wp('pelvis'),.04,.36,.30,s=>V3(-.5,-.2,s),base)}
+   else{const o=d.o||0;spine(1,-.03,base);A2(wp('Head'),.2+.18*o,.02,.34-.26*o,out,base);L(-.88,-.02,.06,fwd,base)}
+  }
+  if(tk>.02){const k=w*tk;spine(1,.75,k);const q=wp('pelvis');for(const [sd,s] of [['l',-1],['r',1]]){leg(sd,at(q,-.16,.30,s*.10),V3(1.1,1,0),k);ik(sd,at(q,.05,.43,s*.15),V3(-.2,0,s),k)}}
+ }
  function flipPose(k){
   const {up,fwd,right,at}=frame_(),w=Math.min(1,k/.16,(1-k)/.22),pv=wp('pelvis'),sp=up.clone().addScaledVector(fwd,k<.12?-.5:.55*w)
   aim(B('spine_01'),B('spine_02'),sp,w);aim(B('spine_02'),B('spine_03'),sp,w);aim(B('spine_03'),B('neck_01'),sp,w);scene.updateMatrixWorld(true)
@@ -483,6 +514,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   ik('l',L.addScaledVector(hd,-.075),up.clone().multiplyScalar(-1).addScaledVector(right,-.35),w*(u<1||R>.2||!small?1:R*5));aim(B('hand_l'),B('middle_01_l'),hd,w)
  }
  function muzzle(o){const G=GUNS[heldKind];if(!G||!gunParts||gunRdy<.75||gunK<.6)return null;gunParts.inner.updateWorldMatrix(true,false);return gunParts.inner.localToWorld((o||new V()).set(...gunPoint(heldKind,G.geo.m)))}
- return {muzzle,rehold(){heldKind='·'},animate,root,parts,mixer,get clipNames(){return Object.keys(clips)},kick,dispose(){root.removeFromParent();ballObj?.removeFromParent();mopObj?.removeFromParent()}}
+ let gone=false;const used=new Set;root.traverse(o=>{if(o.isMesh)used.add(o.geometry)});for(const g of used)uses.set(g,(uses.get(g)||0)+1) // ekran kartındaki kopyalar son kullanıcıyla birlikte bırakılır
+ return {muzzle,rehold(){heldKind='·'},animate,root,parts,mixer,get clipNames(){return Object.keys(clips)},kick,dispose(){if(gone)return;gone=true;for(const g of used){const n=(uses.get(g)||1)-1;uses.set(g,n);if(!n)g.dispose()}root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});for(const o of [heldObj,ballObj,mopObj])o?.traverse(q=>{if(q.isMesh&&!q.geometry.userData.ortak)q.geometry.dispose()});root.removeFromParent();ballObj?.removeFromParent();mopObj?.removeFromParent()}}
 }
 

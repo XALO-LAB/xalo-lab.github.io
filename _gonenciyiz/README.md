@@ -7,7 +7,8 @@
 | Google girişi, skorlar, ilerleme | `_gonenciyiz/hesap.js` ve `assets/uyelik.js` | Firebase, sitenin sohbetiyle aynı proje |
 | Oyunu sunucuya bağlayan kod | `_gonenciyiz/baglanti.js` | Oyunla birlikte |
 | Odada görünüm ve hareketleri paylaşan kod | `_gonenciyiz/canli.js` | Oyunla birlikte |
-| Birbirine vurma, ortak Alice | `_gonenciyiz/pvp.js` | Oyunla birlikte |
+| Oyunun oda ağı (oyundaki `net.js` yerine geçer) | `_gonenciyiz/ag.js` | Oyunla birlikte |
+| Ortak dünya: Alice, hayvanlar, köylüler, eşyalar, ışıklar | `_gonenciyiz/ortak.js` | Oyunla birlikte |
 | Oyuna uygulanan yamalar (futbol eşleşmesi dahil) | `_gonenciyiz/yamalar.mjs` | Güncelleme aracı uygular |
 | Güncelleme aracı | `_gonenciyiz/guncelle.mjs` | Güncellemeyi yapan bilgisayar |
 
@@ -37,11 +38,15 @@ iki tarayıcıyla oda kurup dene. "tarayıcı kayıtları" değiştiyse yeni kay
 - Takım maçını oyuncuların tarayıcıları yürütür, sunucu paketleri dağıtır.
 - Skorları oyuncunun tarayıcısı bildirir; hile yapmak isteyen yapabilir.
 - GM paneli yalnızca Salih'in Google hesabına açıktır, hangi odada olursa olsun. Odada sunucu hesabı Google'ın imzalı jetonundan doğrular (`sunucu/gm.js`). E-posta depoda yazmaz; değiştirmek için yeni özeti `gm.js` ve `hesap.js` içindeki `GM_OZETI` satırlarına yaz.
-- Odada can sunucuda tutulur. İsabeti vuranın ekranı bulur, hasarı vurulanın ekranı hesaplar (yuvarlanma, savunma), sunucu canı düşürür. Yumruğu sunucu hesaplar.
-- Alice'i Gönen'deki bir oyuncunun tarayıcısı yürütür, ötekiler onu izler. O oyuncu çıkarsa iş başkasına geçer.
+- Oyunun kendi ağı (PeerJS) odayı kuranın tarayıcısına bağlıydı, kuran çıkınca oda kapanıyordu. Kurulumda `net.js` yerine `ag.js` konur, `peer.js` atılır; oda Render'daki sunucudadır.
+- Odada bir oyuncu yöneticidir (`net.host`): PvP maçını, mahzen seferini ve botları onun tarayıcısı yürütür. Çıkarsa ya da sekmesi uyursa sunucu başkasını seçer, maç ve sefer sürer.
+- Herkes kendi canını kendi tarayıcısında tutar; isabeti vuranın ekranı bulur.
+- Gönen'in ve Kartal'ın birer sahibi vardır (`net.sahip`): Alice'i, hayvanları, köylüleri o yürütür, ötekilerde kukladır. Sahip çıkarsa iş kaldığı yerden başkasına geçer.
+- Yerdeki eşyayı en son dokunan sürer, durunca son yeri herkese gider. Sonradan giren son hali sahipten ister. Ateş, havuz ışığı, bahçe kapıları, radyo ve lekeler odanın ortak değeridir (`net.koy`).
+- `ag.js` içindeki `SURUM`, `sunucu/cekirdek.js` içindekinden büyükse oyuncu "Oda sunucusu yeni sürüme geçiyor" yazısını görür. Sunucu uyuyup açılınca geçer.
 - Futbol maçını bir oyuncunun tarayıcısı yürütür. Kurulum (kişi, bot, süre, zorluk) odaya ortaktır. Yürüten çıkarsa ya da donarsa maçı başkası sürdürür.
 - Oyunun oda eksikleri `yamalar.mjs` ile kapatılır. Oyun o satırları değiştirirse araç `DURDU` der, yama yeni satıra göre düzeltilir.
-- Kurtlar, komşular ve yerdeki eşyalar her oyuncuda ayrıdır.
+- Hazine izi, gizli hedefler, orman koşusu, mantarlar ve UFO her oyuncunun kendisinedir.
 
 ## Sunucunun güncellenmesi
 

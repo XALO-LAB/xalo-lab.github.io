@@ -16,7 +16,7 @@ export function makeMatch(ctx,F){
  const M={st:'off',size:2,diff:1,len:6,mine:null,bot:1,ready:false,t:0,clock:0,golden:false,score:[0,0],pl:[],touches:[],owner:null,ownT:0,re:null,feed:[],away:0,idle:0,open:false,host:true,view:'team',res:null,kn:0}
  {const g=GS.match;if(g){M.bot=g.bot??1;M.size=g.size||2;M.diff=g.diff??1;M.len=g.len||6}}
  const ball=()=>st.ball,bx=()=>ball().pos.x-O.x,bz=()=>ball().pos.z-O.z,me=()=>M.pl.find(p=>p.me),live=()=>M.st==='play'||M.st==='kick'
- const nameOf=()=>scores.me()
+ const nameOf=()=>inRoom()&&team().myName?.()||scores.me()
  // ── oyuncular
  const ringG=new T.RingGeometry(.34,.42,40);ringG.rotateX(-pi/2);const arrowG=new T.CircleGeometry(.12,3);arrowG.rotateX(-pi/2)
  const ringM=TEAMS.map(t=>new T.MeshBasicMaterial({color:t.c,transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3})),mark=new T.Mesh(new T.ConeGeometry(.11,.2,4),new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false,transparent:true,opacity:.95}));mark.rotation.x=pi;mark.visible=false;B.add(mark)
@@ -35,7 +35,7 @@ export function makeMatch(ctx,F){
   if(net.busy||net.off||!inRoom())return;net.busy=true
   try{const p=ctx.P(),d={n:nameOf(),team:M.mine,p:[r2(p.x-O.x),r2(p.z-O.z),r2(hero.rotation.y),r2(ctx.pace())],kicks:net.kicks.slice(-6)};if(M.host&&M.st!=='off'&&M.st!=='count')d.host=pack();const ayar=net.ayar;net.ayar=null
    const res=await fetch('/api/match',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Kartal':'match',...team().headers()},body:JSON.stringify({d,ayar:ayar||undefined})});if(!res.ok)throw res.status
-   const q=await res.json();net.me=q.me;net.all=q.all||[];net.at=performance.now();if(q.ayar)net.tam=true;if(q.ayar&&!net.ayar&&!kosu()){const y=q.ayar;if(y.size!==M.size||y.len!==M.len||y.diff!==M.diff||y.bot!==M.bot){Object.assign(M,y);draw()}}merge();if(M.open)draw()}
+   const q=await res.json();net.me=q.me;net.all=q.all||[];net.at=performance.now();if(q.ayar)net.tam=true;if(q.ayar&&!net.ayar&&!kosu()){const y=q.ayar;if(y.size!==M.size||y.len!==M.len||y.diff!==M.diff||y.bot!==M.bot){Object.assign(M,y);draw()}}merge();GONENCIYIZ_ORTAK.futbol(!kosu()&&M.mine!=null);if(M.open)draw()}
   catch(e){if(e===404||e===405||e===501){net.off=true;M.host=true;net.all=[];if(M.mine!=null)notify('Sunucu maç eşlemesini desteklemiyor. Maç bu cihazda oynanır.',2600)}}
   finally{net.busy=false}
  }
@@ -91,13 +91,13 @@ export function makeMatch(ctx,F){
   clearPl();const mine=[{id:online()?net.me:'me',name:nameOf(),team:M.mine,me:true},...lobi().filter(m=>!m.me).map(m=>({id:m.pid,name:m.name,team:m.team,net:true}))];M.host=true
   const N=[0,1].map(t=>mine.filter(p=>p.team===t).length),size=max(M.size,...N),names=[...NAMES].sort(()=>rnd()-.5)
   for(const p of mine)M.pl.push(player(p));if(M.bot||!online())for(const t of [0,1])for(let i=N[t];i<size;i++)M.pl.push(player({id:'b'+t+i,name:names.pop(),team:t,bot:true}))
-  M.mid=String(floor(rnd()*1e9));M.dev=0;M.bos=0;M.cikti=false;M.score=[0,0];M.golden=false;M.clock=M.len*60;M.touches=[];M.res=null;st.run=null;gir()
+  M.mid=String(floor(rnd()*1e9));M.dev=0;M.bos=0;M.cikti=false;M.score=[0,0];M.golden=false;M.clock=M.len*60;M.touches=[];st.run=null;gir()
   kickoff(rnd()<.5?0:1,true)
  }
  function place(p){if(!p)return;const L=M.pl.filter(q=>q.team===p.team),i=L.indexOf(p),[x,z]=spot(p.team,i,M.kick===p.team);p.x=x;p.z=CZ+z;p.vx=p.vz=0;p.yaw=-TEAMS[p.team].dir*pi/2;if(p.me)ctx.warp(p.x+O.x,p.z+O.z,p.yaw)}
  function kickoff(t,first){
   M.st='kick';M.t=1.5;M.kick=t;M.re={team:t,type:'orta',t:0};M.owner=null;M.touches=[];M.idle=0;F.place(CX,CZ)
-  for(const s of [0,1]){const L=M.pl.filter(p=>p.team===s);if(s===t){const h=L.find(p=>p.me)||L.find(p=>p.net);if(h){L.splice(L.indexOf(h),1);L.unshift(h)}}L.forEach((p,i)=>{const [x,z]=spot(s,i,s===t);p.x=x;p.z=CZ+z;p.vx=p.vz=p.sp=0;p.yaw=-TEAMS[s].dir*pi/2;p.hold=0;p.nx=undefined;p.gx=r2(p.x);p.gz=r2(p.z);if(p.me)ctx.warp(p.x+O.x,p.z+O.z,p.yaw)})}
+  for(const s of [0,1]){const L=M.pl.filter(p=>p.team===s);if(s===t){const h=L.find(p=>p.me)||L.find(p=>p.net);if(h){L.splice(L.indexOf(h),1);L.unshift(h)}}L.forEach((p,i)=>{const [x,z]=spot(s,i,s===t);p.x=x;p.z=CZ+z;p.vx=p.vz=p.sp=0;p.yaw=-TEAMS[s].dir*pi/2;p.hold=0;p.nx=undefined;p.gx=r2(p.x);p.gz=r2(p.z);if(p.me&&(first||!(M.away>0)))ctx.warp(p.x+O.x,p.z+O.z,p.yaw)})}
   bank.play(first?'whistle2':'whistle1',{vol:.45,jitter:0});if(first)say('Maç başladı · '+M.len+' dakika')
  }
  function say(h,id){M.feed.push({id:id??++M.kn,h,t:4.2});if(M.feed.length>5)M.feed.shift();hud.feed()}
@@ -161,7 +161,6 @@ export function makeMatch(ctx,F){
  // ── gol
  function goal(n){
   if(M.st!=='play'||M.dead)return false;if(!M.host)return;const t=n.s>0?0:1
-  if(M.direct?.type==='taç'){say('Taçtan doğrudan gol olmaz');const def=1-t;M.dead={t:.85,x:n.s*(HL-2.2),z:1.1,team:M.direct.p.team===t?def:t,type:M.direct.p.team===t?'aut':'korner'};if(M.dead.type==='korner'){M.dead.x=n.s*(HL-.3);M.dead.z=HW-.3}M.direct=null;return false}
   M.score[t]++;const now=performance.now(),L=M.touches.filter(q=>now-q.t<14000);let sc=null,as=null
   for(let i=L.length-1;i>=0&&!sc;i--)if(L[i].kind!=='kaleci'&&L[i].p.team===t&&now-L[i].t<7000){sc=L[i].p;for(let j=i-1;j>=0;j--){const q=L[j];if(q.p===sc)continue;if(q.p.team!==t){if(q.kind==='dokunus'&&now-q.t<9000)break;continue}if(q.kind==='pas'||q.kind==='sut'||q.kind==='dokunus'){as=q.p}break}}
   const own=!sc&&L[L.length-1]?.p;if(sc){sc.g++;if(as)as.a++}
@@ -177,15 +176,17 @@ export function makeMatch(ctx,F){
   M.res={w,score:[...M.score],pl:M.pl.map(q=>({n:q.name,t:q.team,g:q.g,a:q.a,s:q.s,ps:q.ps,tk:q.tk,me:q.me})).sort((a,b)=>b.g*3+b.a*2+b.s*.1-a.g*3-a.a*2-a.s*.1)};M.mine=null;M.view='res';open()
  }
  function abort(msg){if(M.st==='off')return;clearPl();M.st='off';M.mine=null;M.re=null;M.owner=null;F.place(CX,CZ);if(msg)notify(msg,2200);draw();sync()}
- // ── oyun dışı toplar
+ // ── kenarlar: taç, korner, aut yok. Top görünmez banttan seker, oyun yalnız faulde durur
+ const walls=[[0,HW,0,HL*2],[0,-HW,0,HL*2],[HL,0,1,HW*2],[-HL,0,1,HW*2]].map(([x,z,v,l])=>{const m=new T.Mesh(new T.PlaneGeometry(l,1.1),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{k:{value:0},u:{value:0},l:{value:l}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float k,u,l;varying vec2 q;void main(){float d=abs(q.x-u)*l;gl_FragColor=vec4(vec3(.75,1.,.25)*k*exp(-d*d*.5)*pow(1.-q.y,1.4)*.8,1.);}'}));m.position.set(CX+x,.56,CZ+z);if(v)m.rotation.y=pi/2;m.visible=false;B.add(m);return m})
+ function wallsUp(dt){for(const m of walls)if(m.visible){const k=m.material.uniforms.k;k.value-=dt*2.6;if(k.value<=0){k.value=0;m.visible=false}}}
  function out(){
-  const q=ball(),x=bx()-CX,z=bz()-CZ;if(M.st!=='play'||M.dead||abs(x)<=HL+.17&&abs(z)<=HW+.17)return;if(abs(x)>HL&&abs(z)<GW+.15&&q.pos.y<GH+.1)return
-  // son değen kim ise top rakibe geçer; değme kaydı vuruş, sürme, müdahale ve gövdeden sekmeyi içerir
-  // yanından koşarak sürtünmek dokunuş sayılmaz: 0,2 sn altındaki temasta önceki sahibi geçerli
-  const T_=M.touches,a=T_[T_.length-1],b0=T_[T_.length-2],last=(a&&b0&&a.kind==='dokunus'&&a.t1-a.t0<200&&b0.p.team!==a.p.team&&a.t0-b0.t1<1500?b0:a)?.p,t=last?1-last.team:rnd()<.5?0:1;M.last=last;let type='taç',px=x,pz=z
-  if(abs(z)>HW+.17&&abs(x)<=HL+.17){px=max(-HL+.6,min(HL-.6,x));pz=sign(z)*(HW+.05)}
-  else{const side=sign(x),def=side>0?1:0;if(last&&last.team===def){type='korner';px=side*(HL-.35);pz=sign(z||1)*(HW-.35)}else{type='aut';px=side*(HL-2.2);pz=sign(z||1)*1.1}M.dt=type==='aut'?def:1-def}
-  M.owner=null;for(const p of M.pl)p.sl&&(p.sl.t=.9);M.dead={t:.85,x:px,z:pz,team:type==='taç'?t:M.dt,type};bank.play('whistle1',{vol:.28,jitter:0,rate:1.2})
+  const q=ball(),x=bx()-CX,z=bz()-CZ;if(M.st!=='play'||M.dead||abs(x)<=HL+.02&&abs(z)<=HW+.02)return
+  // kale ağzı ve ağın içi açık
+  if(abs(x)>HL&&abs(z)<GW+.12&&q.pos.y<GH+.08)return
+  const hit=(i,sp,u)=>{if(sp<1.2)return;const m=walls[i];m.visible=true;m.material.uniforms.k.value=min(1,.35+sp*.07);m.material.uniforms.u.value=u;bank.play('impact_plank_medium',{vol:min(.4,.08+sp*.025),rate:1.35})}
+  q.sleep=false
+  if(abs(z)>HW+.02){const s=sign(z),v=q.vel.z*s;q.pos.z=O.z+CZ+s*HW;if(v>0){q.vel.z=-s*max(.7,v*.62);q.vel.x*=.94;q.curl=0;hit(s>0?0:1,v,(x+HL)/(HL*2))}}
+  if(abs(x)>HL+.02){const s=sign(x),v=q.vel.x*s;q.pos.x=O.x+CX+s*HL;if(v>0){q.vel.x=-s*max(.7,v*.62);q.vel.z*=.94;q.curl=0;hit(s>0?2:3,v,.5-z/(HW*2))}}
  }
  // ── yapay zekâ
  const speedOf=p=>DIFF[M.diff].v*(M.owner===p?.86:1)
@@ -267,9 +268,7 @@ export function makeMatch(ctx,F){
   if(M.st==='play'){M.clock-=dt;if(M.clock<=0){if(M.score[0]===M.score[1]&&!M.golden){M.golden=true;M.clock=60;say('Berabere · <b>Altın gol</b>, 1 dakika');bank.play('whistle2',{vol:.4,jitter:0})}else return finish()}}
   if(M.re)M.re.t+=dt
   for(const p of M.pl)if(p.bot){if(M.st==='play'&&!M.re&&!M.dead&&!p.sl&&p.cool<=0&&!(p.down>0)&&M.owner&&M.owner.team!==p.team){const dx=bx()-p.x,dz=bz()-p.z,d=hypot(dx,dz),f=(dx*p.vx+dz*p.vz)/((p.sp||1)*(d||1));if(d>1.25&&d<2.3&&p.sp>3.4&&f>.86&&rnd()<dt*[.10,.28,.42][M.diff])slide(p)}move(p,dt)}
-  // taç: atacak oyuncu topu başının üstünde tutar
-  M.thr=null;if(M.st==='play'&&M.re?.type==='taç'&&!M.dead){let c=null,cd=1.15;for(const p of M.pl)if(p.team===M.re.team&&!(p.down>0)){const d=hypot(p.x-M.re.x,p.z-M.re.z);if(d<cd){cd=d;c=p}}if(c){M.thr=c;const y=c.me?hero.rotation.y:c.yaw,h=c.me?ctx.P().y:0;q.sleep=false;q.vel.set(0,0,0);q.curl=0;q.pos.set(O.x+c.x+sin(y)*.05,h+2.03,O.z+c.z+cos(y)*.05);if(c.fight.foot?.k!=='tac')c.fight.foot={k:'tac',t0:performance.now(),d:.25,hold:true};if(c.me)fight.foot=c.fight.foot}else if(q.pos.y>.3){q.pos.set(O.x+M.re.x,BR,O.z+M.re.z);q.vel.set(0,0,0)}}
-  for(const p of M.pl)if(p!==M.thr&&p.fight.foot?.k==='tac'){p.fight.foot=null;if(p.me)fight.foot=null}
+  M.thr=null;wallsUp(dt)
   if(M.dead){M.dead.t-=dt;if(M.dead.t<=0){const D=M.dead;M.dead=null;F.place(CX+D.x,CZ+D.z);M.re={team:D.team,type:D.type,t:0,x:D.x+CX,z:D.z+CZ};M.owner=null;say((D.type==='faul'?'Serbest vuruş':D.type[0].toUpperCase()+D.type.slice(1))+' · '+TEAMS[D.team].n)}}
   else if(live()){if(!M.thr)control(dt);if(M.owner&&!M.owner.me&&M.ownT>0){const d=hypot(bx()-M.owner.x,bz()-M.owner.z);if(d<1.7&&!M.owner.lock&&!M.owner.sl){carry(M.owner,dt);M.ownT=.28;if(d>1.3)M.ownT=min(M.ownT,.1)}}out();for(const k of F.keepers)keeper(dt,k)}
   // kilit çözücü: 12 sn dokunulmayan ya da kaybolan top

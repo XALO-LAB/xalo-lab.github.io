@@ -75,7 +75,10 @@ const parca = (ad, re) => re.exec(kod(ad))?.[0] ?? '';
 const sozlesme = {
   'konum dizisi (wirePose)': parca('game.js', /function wirePose\(\)\{[\s\S]*?\n\}/),
   'oda durumu (roomState)': parca('game.js', /\n roomState\(data[\s\S]*?\n \},/),
-  'dövüş (matchState)': parca('game.js', /function matchState\([\s\S]*?\n\}/),
+  'oda ağı (net.js)': kod('net.js'),
+  'duruş ekleri (fastPose)': parca('game.js', /function fastPose\(\)\{[\s\S]*?\n\}/),
+  'PvP (pvp.js)': kod('pvp.js'),
+  'mahzen (raid.js)': kod('raid.js'),
   'oda istemcisi (party.js)': kod('party.js'),
   'ekran istemcisi (cast.js)': parca('cast.js', /async function query\([\s\S]*?\n \}/),
   'görünüm alanları (people.js)': parca('people.js', /export const starter=.*/),
@@ -90,6 +93,11 @@ for (const [ad, k] of Object.entries(sozlesme)) if (!k) dur('Oyunda beklenen bö
 const yeniSozlesme = Object.fromEntries(Object.entries(sozlesme).map(([ad, k]) => [ad, ozet(k)]));
 const sozlesmeYolu = join(burasi, 'sozlesme.json');
 const eskiSozlesme = existsSync(sozlesmeYolu) ? JSON.parse(readFileSync(sozlesmeYolu, 'utf8')) : {};
+
+// ----- Oda ağı: oyunun net.js'i yerine bizim sunucumuzla konuşan ag.js; peer.js'i yalnız o kullanıyordu -----
+if ([...dosyalar].some(([y, v]) => y !== 'js/net.js' && y.endsWith('.js') && v.includes('./peer.js'))) dur('peer.js başka bir modülde de kullanılıyor.');
+dosyalar.delete('js/peer.js'); moduller.delete('peer.js');
+{ const ag = readFileSync(join(burasi, 'ag.js')); dosyalar.set('js/net.js', ag); moduller.set('net.js', ozet(ag)); }
 
 // ----- Yamalar (yamalar.mjs) -----
 const yamali = new Set(Object.keys(YAMALAR));
@@ -108,7 +116,7 @@ for (const ad of yamali) {
 
 // ----- index.html -----
 // Adresteki ?v= özeti sayesinde değişmeyen dosya önbellekten, değişen dosya sunucudan gelir.
-const baglanti = readFileSync(join(burasi, 'baglanti.js')), hesap = readFileSync(join(burasi, 'hesap.js')), canli = readFileSync(join(burasi, 'canli.js')), pvp = readFileSync(join(burasi, 'pvp.js'));
+const baglanti = readFileSync(join(burasi, 'baglanti.js')), hesap = readFileSync(join(burasi, 'hesap.js')), canli = readFileSync(join(burasi, 'canli.js')), ortak = readFileSync(join(burasi, 'ortak.js'));
 const adres = readFileSync(join(hedef, 'sunucu-adresi.js'));
 const js = (ad) => `./js/${ad}`, surumlu = (ad) => `${js(ad)}?v=${moduller.get(ad)}`;
 const harita = JSON.stringify({ imports: Object.fromEntries([...moduller.keys()].map((ad) => [js(ad), surumlu(ad)])) });
@@ -124,7 +132,7 @@ const basla = `<script>
 <script src="sunucu-adresi.js?v=${ozet(adres)}"></script>
 <script src="hesap.js?v=${ozet(hesap)}"></script>
 <script src="canli.js?v=${ozet(canli)}"></script>
-<script src="pvp.js?v=${ozet(pvp)}"></script>
+<script src="ortak.js?v=${ozet(ortak)}"></script>
 <script src="baglanti.js?v=${ozet(baglanti)}"></script>
 <script type="module" src="${surumlu('game.js')}"></script>`;
 govde = govde.replace(taklit[0], () => `<script>${temizTaklit}</script>`)
@@ -134,7 +142,7 @@ dosyalar.set('index.html', Buffer.from(govde));
 dosyalar.set('baglanti.js', baglanti);
 dosyalar.set('hesap.js', hesap);
 dosyalar.set('canli.js', canli);
-dosyalar.set('pvp.js', pvp);
+dosyalar.set('ortak.js', ortak);
 
 // ----- Yaz: yalnızca değişenler, artık olmayanları sil -----
 const KORUNAN = new Set(['sunucu-adresi.js', 'kapak.jpg']);

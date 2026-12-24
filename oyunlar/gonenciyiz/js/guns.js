@@ -29,6 +29,9 @@ export const GUNS={
  g_k3:{name:'Ağır nişancı 12,7',cat:'k',snd:'atq',mag:5,rpm:42,sp:0.0006,dmg:160,kick:3.2,zoom:6.5,auto:0,pel:1,geo:{m:[0.018,-0.53],g:[-0.1,0.267],z:[-0.634,0.533],top:0.108,f:[-0.022,-0.291],mg:[-0.156,0.098],s:0.075}},
  g_k4:{name:'Doğu ağır nişancı',cat:'k',snd:'atq',mag:5,rpm:45,sp:0.0007,dmg:150,kick:3.1,zoom:6,auto:0,pel:1,geo:{m:[0.015,-0.545],g:[-0.06,-0.006],z:[-0.613,0.376],top:0.075,f:[-0.022,-0.3],mg:[-0.117,0.129],s:0.072}},
  beylik:{name:'Tabanca',cat:'t',snd:'gun',mag:12,rpm:285,sp:.006,dmg:28,kick:1,zoom:1.65,auto:0,pel:1,geo:{m:[.115,-.15],g:null}},
+ // v21 mahzen sınıf silahları: ok ve ışık; kovan, alev yok
+ zarbalet:{name:'Avcı arbaleti',cat:'a',snd:'slingshot',mag:14,rpm:190,sp:.0025,dmg:30,kick:.55,zoom:1.9,auto:1,pel:1,soft:'ok',geo:{m:[.02,-.52],g:[0,0],z:[-.52,.12],top:.1,f:[-.03,-.2]}},
+ zasa:{name:'Işık asası',cat:'t',snd:'sf_forceField',mag:30,rpm:170,sp:.004,dmg:16,kick:.3,zoom:1.5,auto:1,pel:1,soft:'isik',geo:{m:[.72,-.16],g:[0,0],z:[-.1,.1],top:.1}},
  tufek:{name:'Av tüfeği',cat:'s',snd:'rifle',mag:2,rpm:115,sp:.0018,dmg:60,kick:2,zoom:2.3,auto:0,pel:1,geo:{m:[.112,-.74],top:.17,g:[.05,.13],f:[.082,-.22]}}
 }
 export const CATS=[['t','Tabancalar'],['r','Altıpatlarlar'],['m','Hafif makineliler'],['a','Taarruz tüfekleri'],['s','Av tüfekleri'],['k','Nişancı tüfekleri']]

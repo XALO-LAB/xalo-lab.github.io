@@ -41,11 +41,11 @@ export async function wild(ctx,{W,F,H,B,O}){
  // sürüler
  const jobs=[];const herd=(x,z,n,id)=>{jobs.push(make('Stag',x,z,{herd:id,range:26}));for(let i=0;i<n;i++)jobs.push(make('Deer',x+cos(i*1.7)*5,z+sin(i*1.7)*5,{herd:id,range:26,h:SP.Deer.h*(.86+.2*rnd())}))}
  herd(-70,92,4,'a');herd(-210,-150,4,'b');herd(-108,-40,3,'c');herd(-330,20,3,'d')
- jobs.push(make('Fox',-30,96,{range:30}),make('Fox',-44,-70,{range:34}),make('Fox',-170,20,{range:30}))
+ jobs.push(make('Fox',-96,62,{range:32}),make('Fox',-128,-120,{range:32}),make('Fox',-30,96,{range:30}),make('Fox',-44,-70,{range:34}),make('Fox',-170,20,{range:30}))
  for(let i=0;i<3;i++)jobs.push(make('Wolf',F.POI.in.x+cos(i*2.1)*4.5,F.POI.in.z+4+sin(i*2.1)*4.5,{pack:i,range:16,h:SP.Wolf.h*(i?1:1.13)}))
  const M=F.MERA;jobs.push(make('Donkey',M.x-14,M.z+2,{pen:true,range:22,name:'Karakaçan'}))
  for(let i=0;i<4;i++)jobs.push(make('Cow',M.x+cos(i*1.6+.4)*12,M.z+5+sin(i*1.6)*10,{pen:true,range:24,name:['Sarıkız','Benekli','Pamuk','Fındık'][i]}))
- await Promise.all(jobs)
+ {const L=await Promise.all(jobs);all.length=0;for(const a of L)if(a){a.id=all.length;all.push(a)}}
  // ── karar
  const target=(a,x,z)=>{a.tx=x;a.tz=z}
  function wander(a,r=a.range){for(let i=0;i<12;i++){const q=rnd()*6.283,d=4+rnd()*r*.8,x=a.home.x+cos(q)*d,z=a.home.z+sin(q)*d;if(!blocked(a,x,z)){target(a,x,z);return true}}return false}
@@ -86,7 +86,7 @@ export async function wild(ctx,{W,F,H,B,O}){
    if(!pack.pick||performance.now()>pack.pick){pack.pick=performance.now()+2400;const cur=all[pack.biter];if(!cur||cur.st==='dead'||cur.st==='flee'||cur.d>9&&cur.cd<=0||cur.cd>1.6){const L=all.filter(q=>q.k==='Wolf'&&q.st!=='dead'&&q.st!=='flee').sort((p,q)=>p.d+p.cd*4-q.d-q.cd*4);if(L[0])pack.biter=L[0].id}}
    const lead=pack.biter===a.id
    if(lead&&a.cd<=0&&performance.now()-(pack.last||0)>2300){steer(a,dt,c.x,c.z,d<9?S.run*1.08:S.run);if(d<1.7&&a.st!=='bite'){a.st='bite';a.t=.34;say(a,'growl',.9,40)}
-    if(a.st==='bite'){a.vt=S.run*.7;if(a.t<0){a.st='idle';a.cd=2.6+rnd();const L=all.filter(q=>q.k==='Wolf'&&q.st!=='dead');pack.biter=L[floor(rnd()*L.length)]?.id;if(d<2.15&&c.P.y-a.y<1.35){bank.play('bite',{vol:.8});pack.last=performance.now();hurt(7,{x:c.x-a.x,z:c.z-a.z},'Kurt')}}}return}
+    if(a.st==='bite'){a.vt=S.run*.7;if(a.t<0){a.st='idle';a.cd=2.6+rnd();const L=all.filter(q=>q.k==='Wolf'&&q.st!=='dead');pack.biter=L[floor(rnd()*L.length)]?.id;if(d<2.15&&c.P.y-a.y<1.35){bank.play('bite',{vol:.8});pack.last=performance.now();GONENCIYIZ_ORTAK.kurtIsir(c,7,{x:c.x-a.x,z:c.z-a.z})||hurt(7,{x:c.x-a.x,z:c.z-a.z},'Kurt')}}}return}
    if(a.st==='bite')a.st='idle'
    const an=a.pack*2.094+performance.now()*.00035*(a.pack%2?1:-1)+pack.off,R=a.cd>0?7.5:9.5,x=c.x+cos(an)*R,z=c.z+sin(an)*R,q=hypot(x-a.x,z-a.z);if(q>1.4)steer(a,dt,x,z,q>7?S.run:2.6);else{a.vt=0;const f=atan2(c.x-a.x,c.z-a.z);a.yaw+=wrap(f-a.yaw)*min(1,dt*4)}
    if(rnd()<dt*.18)say(a,'growl',.6,30);return}
@@ -98,9 +98,9 @@ export async function wild(ctx,{W,F,H,B,O}){
  function hunting(dt,c){
   const L=all.filter(a=>a.k==='Wolf'&&a.st!=='dead'),P=c.P,night=c.night,x=c.x,z=c.z;if(!L.length){pack.st='den';return}
   const lead=L[0],d=min(...L.map(a=>hypot(a.x-x,a.z-z))),den=hypot(x-F.POI.in.x,z-F.POI.in.z)
-  safe=F.rd(x,z,F.OUT)<4||x>F.forestEdge(z)+22||W.roofed(P.x,P.z)||(W.fires||[]).some(f=>f.on&&hypot(f.x-x,f.z-z)<12)||GSt().swim||P.y-W.y(P.x,P.z)<-.5||P.y-F.ground(x,z)>1.6&&!GSt().air||!fight.hp||c.page!=='play'?1:0
+  safe=F.rd(x,z,F.OUT)<4||x>F.forestEdge(z)+22||W.roofed(P.x,P.z)||(W.fires||[]).some(f=>f.on&&hypot(f.x-x,f.z-z)<12)||(c.kim?c.yuzuyor:GSt().swim)||P.y-W.y(P.x,P.z)<-.5||P.y-F.ground(x,z)>1.6&&!GSt().air||!(c.kim?c.hp:fight.hp)||c.page!=='play'?1:0
   pack.t-=dt
-  if(pack.st!=='hunt'){if(!safe&&(den<17&&d<22||night&&d<52&&pack.t<0)){pack.st='hunt';pack.t=26;pack.off=rnd()*6;pack.biter=L[floor(rnd()*L.length)].id;for(const a of L)a.cd=rnd()*1.5+.8;say(lead,'howl',.95,130);notify(night?'Sürü seni buldu.':'İne çok yaklaştın.',1800)}
+  if(pack.st!=='hunt'){if(!safe&&(den<17&&d<22||night&&d<52&&pack.t<0)){pack.st='hunt';pack.t=26;pack.off=rnd()*6;pack.biter=L[floor(rnd()*L.length)].id;for(const a of L)a.cd=rnd()*1.5+.8;say(lead,'howl',.95,130);GONENCIYIZ_ORTAK.soyle(c.kim,night?'Sürü seni buldu.':'İne çok yaklaştın.',1800)}
    else if(night){pack.nt=(pack.nt||0)-dt;if(pack.nt<0){pack.nt=16+rnd()*16;if(!safe||rnd()<.5){const an=rnd()*6.28;for(let i=0;i<9;i++){const gx=max(F.LIM.x0+20,min(40,x+cos(an+i)*48)),gz=max(-225,min(225,z+sin(an+i)*48));if(!blocked(lead,gx,gz)&&F.rd(gx,gz,F.OUT)>22){pack.gx=gx;pack.gz=gz;break}}for(const a of L){a.st='walk';a.t=30;target(a,pack.gx+rnd()*6-3,pack.gz+rnd()*6-3)}}}
     pack.howl-=dt;if(pack.howl<0){pack.howl=38+rnd()*40;say(lead,'howl',.55,240,{lowpass:2600})}}
    else{pack.gx=pack.gz=undefined}}
@@ -113,8 +113,8 @@ export async function wild(ctx,{W,F,H,B,O}){
  function cast(o,d,maxD){let best=null;for(const a of all){if(a.st==='dead'||a.d>150)continue;const s=a.h;for(const [k,y,r] of [[-.42,.58,.24],[0,.58,.26],[.42,.62,.24],[.72,.85,.13]]){seg.set(a.x+O.x+sin(a.yaw)*k*a.S.L*1.25*s/a.S.h-o.x,a.y+y*s-o.y,a.z+O.z+cos(a.yaw)*k*a.S.L*1.25*s/a.S.h-o.z);const t=seg.dot(d);if(t<0||t>maxD)continue;const q=seg.lengthSq()-t*t,R=r*s;if(q<R*R&&(!best||t<best.D))best={D:t-Math.sqrt(R*R-q),a}}}
   return best&&{D:best.D,hit:(n,dir)=>damage(best.a,n,dir)}}
  function damage(a,n,dir){const c={Deer:'#9a6b42',Stag:'#7d5636',Fox:'#c8662b',Wolf:'#7c7f86',Horse:'#6d4228',Cow:'#d8d0c4',Donkey:'#837a72'}[a.k];for(let i=0;i<16;i++)chaos.bits.emit(a.x+O.x,a.y+a.h*.6,a.z+O.z,dir.x*2+(rnd()-.5)*2,1+rnd()*1.8,dir.z*2+(rnd()-.5)*2,{color:c,s:.035,life:.8,g:4,d:1.6,flutter:1})
-  if(a.S.tame){say(a,a.S.snd,.9,80);flee(a,a.x-dir.x*4,a.z-dir.z*4,3);return}
-  a.hp-=n;if(a.hp<=0){a.st='dead';a.t=70;a.vt=a.v=0;play(a,'Death',.12);if(a.k==='Wolf'){chaos.event('wolf',80,{x:a.x+O.x,y:a.y+1,z:a.z+O.z});scores.stat('wolf')}}
+  if(GONENCIYIZ_ORTAK.hayvanVur(a,n,dir))return;if(a.S.tame){say(a,a.S.snd,.9,80);flee(a,a.x-dir.x*4,a.z-dir.z*4,3);return}
+  a.hp-=n;if(a.hp<=0){a.st='dead';a.t=70;a.vt=a.v=0;play(a,'Death',.12);if(a.k==='Wolf'&&!GONENCIYIZ_ORTAK.kurtOldu()){chaos.event('wolf',80,{x:a.x+O.x,y:a.y+1,z:a.z+O.z});scores.stat('wolf')}}
   else if(a.k==='Wolf'){a.cd=max(a.cd,1.2);a.st='idle';a.v=0;if(rnd()<.35)flee(a,a.x-dir.x*5,a.z-dir.z*5,2.4);say(a,'growl',.9,60,{rate:1.3})}
   else for(const b of all)if(b===a||a.herd&&b.herd===a.herd)flee(b,a.x-dir.x*6,a.z-dir.z*6,6)}
  function melee(P,yaw,reach,dmg){let any=false;for(const a of all){if(a.st==='dead'||a===W.riding)continue;const dx=a.x+O.x-P.x,dz=a.z+O.z-P.z,d=hypot(dx,dz)-a.S.L*.6;if(d>reach||-dx*sin(yaw)-dz*cos(yaw)<hypot(dx,dz)*.45)continue;const l=hypot(dx,dz)||1;a.x+=dx/l*.35;a.z+=dz/l*.35;damage(a,dmg,{x:dx/l,z:dz/l});bank.play('impact_punch_heavy',{vol:.55});any=true}return any}
@@ -140,19 +140,19 @@ export async function wild(ctx,{W,F,H,B,O}){
   return {pace:abs(R.v),air:R.air}}
  // ── çizim
  const pj=new T.Matrix4(),fr=new T.Frustum(),sp=new T.Sphere(),v3=new T.Vector3()
- W.wild={cast,shoo,melee,all,mount,dismount,ride,R,pack,get hunted(){return pack.st==='hunt'}}
+ const ORTAK_={all,pack,play,say,damage};W.wild={cast,shoo,melee,all,mount,dismount,ride,R,pack,get hunted(){return pack.st==='hunt'}}
  const petN=a=>a.k==='Horse'?a.name:a.name
  return {name:'hayvan',
   world(on){if(!on&&W.riding){dismount(true)}},
   aim:(x,y,z)=>{for(const a of all)if(a.st!=='dead'&&a!==W.riding&&abs(y-a.y-a.h*.55)<a.h*.5&&hypot(x-a.x,z-a.z)<a.S.L*.8)return true;return false},
   blocks:(x,z,y)=>{for(const a of all)if(a!==W.riding&&a.st!=='dead'&&a.d<8&&a.S.tame&&y<a.y+a.h*.7&&hypot(a.x-x,a.z-z)<a.S.r&&hypot(a.x-(ctx.P().x-O.x),a.z-(ctx.P().z-O.z))>a.S.r*.98)return true;return false},
-  candidates(x,z){const o=[];if(W.riding){o.push({key:'inis',label:'Attan in',d:-2,ic:'arrow-down',act:()=>dismount()});return o}
-   for(const a of all)if(a.S.tame&&a.st!=='flee'){const d=hypot(a.x-x,a.z-z);if(d<2.3){const at=[a.x,a.y+a.h*.62,a.z];if(a.k==='Horse')o.push({key:'at'+a.id,label:a.name+': bin',d:d-1.2,ic:'paw-print',at,act:()=>mount(a)});o.push({key:'sev'+a.id,label:a.name+(a.k==='Cow'&&a.milk!==1?': süt sağ':': sev'),d:d-1.05,ic:a.k==='Cow'&&a.milk!==1?'milk':'heart',at,act:()=>{const f=atan2(a.x-x,a.z-z);hero.rotation.y=f+pi;a.st='pet';a.t=3;a.pose='Idle';if(a.k==='Cow'&&a.milk!==1){a.milk=1;setTimeout(()=>a.milk=0,90000);bank.play('drink',{vol:.4});bank.play('moo',{vol:.5});if(ctx.bag.add('milk',true)>=0)notify('Taze süt.',1200)}else{say(a,a.S.snd,.6,40);chaos.floatText('♥',a.x+O.x,a.y+a.h+.2,a.z+O.z);ctx.petAnim?.(a)}}})}}
+  candidates(x,z){const o=[];if(W.riding){if(W.riding.custom)return o;o.push({key:'inis',label:'Attan in',d:-2,ic:'arrow-down',act:()=>dismount()});return o}
+   for(const a of all)if(a.S.tame&&a.st!=='flee'){const d=hypot(a.x-x,a.z-z);if(d<2.3){const at=[a.x,a.y+a.h*.62,a.z];if(a.k==='Horse')o.push({key:'at'+a.id,label:a.name+': bin',d:d-1.2,ic:'paw-print',at,act:()=>mount(a)});o.push({key:'sev'+a.id,label:a.name+(a.k==='Cow'&&a.milk!==1?': süt sağ':': sev'),d:d-1.05,ic:a.k==='Cow'&&a.milk!==1?'milk':'heart',at,act:()=>{const f=atan2(a.x-x,a.z-z);hero.rotation.y=f+pi;a.st='pet';a.t=3;a.pose='Idle';GONENCIYIZ_ORTAK.sev(a);if(a.k==='Cow'&&a.milk!==1){a.milk=1;setTimeout(()=>a.milk=0,90000);bank.play('drink',{vol:.4});bank.play('moo',{vol:.5});if(ctx.bag.add('milk',true)>=0)notify('Taze süt.',1200)}else{say(a,a.S.snd,.6,40);chaos.floatText('♥',a.x+O.x,a.y+a.h+.2,a.z+O.z);ctx.petAnim?.(a)}}})}}
    return o},
   update(dt,c){
-   hunting(dt,c);cam.updateMatrixWorld();fr.setFromProjectionMatrix(pj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const cx=cam.position.x-O.x,cz=cam.position.z-O.z,far=c.weather===2?60:150
+   const av=GONENCIYIZ_ORTAK.hayvan(dt,c,ORTAK_);if(av)hunting(dt,av);cam.updateMatrixWorld();fr.setFromProjectionMatrix(pj.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));const cx=cam.position.x-O.x,cz=cam.position.z-O.z,far=c.weather===2?60:150
    for(const a of all){const dc=hypot(a.x-cx,a.z-cz),near=dc<far;a.acc=(a.acc||0)+dt;if(!near&&a!==W.riding&&a.acc<.25){a.root.visible=false;if(a.eyes)a.eyes.forEach(e=>e.visible=false);continue}const s=min(.3,a.acc);a.acc=0
-    think(a,s,c,near);if(a!==W.riding){move(a,s);const g=F.ground(a.x,a.z);a.y+=(g-a.y)*min(1,s*10)}
+    if(av)think(a,s,GONENCIYIZ_ORTAK.hayvanBaglam(c,a,av),near);else GONENCIYIZ_ORTAK.hayvanKukla(a,s,c);if(a!==W.riding){if(av)move(a,s);const g=F.ground(a.x,a.z);a.y+=(g-a.y)*min(1,s*10)}
     sp.center.set(a.x+O.x,a.y+a.h*.5,a.z+O.z);sp.radius=a.h*1.2;const vis=near&&fr.intersectsSphere(sp);a.root.visible=vis||dc<12&&near;if(!a.root.visible){if(a.eyes)a.eyes.forEach(e=>e.visible=false);continue}
     // yamaç eğimi
     const L=a.S.L*.8,sy=sin(a.yaw),cy=cos(a.yaw),gf=a===W.riding?W.y(a.x+O.x+sy*L,a.z+O.z+cy*L):F.ground(a.x+sy*L,a.z+cy*L),gb=a===W.riding?W.y(a.x+O.x-sy*L,a.z+O.z-cy*L):F.ground(a.x-sy*L,a.z-cy*L);let pt=-atan2(gf-gb,2*L);if(a===W.riding&&R.air)pt=-R.vy*.045;a.pitch+=(max(-.5,min(.5,pt))-a.pitch)*min(1,s*8)

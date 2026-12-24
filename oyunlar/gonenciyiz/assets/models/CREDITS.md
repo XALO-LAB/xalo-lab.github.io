@@ -37,8 +37,13 @@
 - CC0 (freesound): 4Cairnz 689640, kyles 453769, brittmosel 529300, deadrobotmusic 609953, philRacoIndie 512483, SoundDesignForYou 36178, raremess 222557, OlyveBone 486995, PDaefaul 631971, Crinkem 492027, dslrguide 321484, Hajisounds 709149, Nox_Sound 556648, j1987 532137, kooust 452712, OwlStorm 151213, thatkellytrna 425777, Reitanna 252239, dastudiospr 537150, qubodup 743360 ve 182794, northern87 88532, elittle13 568558, 0ne_one111yt 478213, ScreamStudio 392617, FilmOrbit 554299; brokendot, Tao7891, mirrorcult (GitHub)
 - İsabet işareti, sekme, köpük tabancası havası: sentez
 
+# v19
+- Dungeon.glb, SkelMinion/Rogue/Warrior/Mage.glb: KayKit Dungeon Remastered 1.0 ve KayKit Character Pack Skeletons 1.0, Kay Lousberg (CC0, kaylousberg.com). Parçalar seçildi, animasyonlar 15 kare/sn'ye indirildi, tek dosyada birleştirildi
 # v18
 - Guns.glb: "Flat Guns West" ve "Flat Guns East" (OpenGameArt, CC0; github.com/petroulacl/fps-asset-kit) ile Quaternius silah paketi (CC0). Parçaları ayrıldı, tek dosyada birleştirildi
 ## Sesler
 - atb–atq: Free Firearm Sound Library, gerçek atış kayıtları (CC0). Kesildi, sıkıştırıldı, alt gövde eklendi
 - pump, bolta: önceki şarjör ve sürgü kayıtlarından kuruldu
+
+## Ağ
+- PeerJS 1.5.5 — MIT, Michelle Bu ve Eric Zhang (peer.js içinde)

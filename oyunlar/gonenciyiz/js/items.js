@@ -6,7 +6,16 @@ import {GUNS,gunIDs,gunModel,gunsReady} from './guns.js'
 // [dosya, ölçek ekseni, boyut (m), dönüş, y kayması]
 const MODELS={apple:['Apple','y',.082],wine:['Wine','y',.30],muz:['Banana','z',.17],basketbol:['Basketball','y',.24],kaykay:['Skateboard','x',.80,[0,Math.PI/2,0]],sopa:['Bat','y',.84],tava:['Pan','z',.44,[Math.PI/2,0,0]],yastik:['Pillow','y',.42],kopuk:['BlasterA','z',.44],tabanca:['BlasterB','z',.42],croissant:['Croissant','x',.15],cake:['Cake','x',.13],burger:['Bun','x',.115],beylik:['Pistol','z',.21,[0,Math.PI/2,0],['pistol_pistol_b','pistol_slide_b','pistol_hammer_b','pistol_trigger_b']]}
 const ready={},waiting=[]
-export const itemsReady=Promise.all([gunsReady,...Object.entries(MODELS).map(([k,[f,ax,size,rot,only]])=>loadModel(f).then(m=>{if(!m)return
+// mahzen silahları: KayKit iskelet takımından, sap tabanda
+const relic=loadModel('Dungeon').then(m=>{if(!m)return;for(const [k,n,L,o] of [['paslikilic','Skeleton_Blade',.98],['iskbalta','Skeleton_Axe',.86],['kralkilic','Skeleton_Blade',1.24,1]]){const q=m.scene.getObjectByName(n+'__govde');if(!q)continue;const g=q.geometry.clone();g.computeBoundingBox();const b=g.boundingBox,s=L/(b.max.y-b.min.y);g.translate(0,-b.min.y,0);g.scale(s,s,s);g.userData.ortak=true;const mt=q.material.clone();if(o){mt.color.set('#ffe6a0');mt.metalness=.3;mt.roughness=.3;mt.emissive=new T.Color('#6a4c10');mt.emissiveIntensity=.6}const w=new T.Group();w.add(new T.Mesh(g,mt));ready[k]=w}
+ // sınıf silahları: arbalet ve asa silah düzeninde (kabza 0,.06,0 · namlu −z), muhafız kılıcı kendi renginde
+ const part=(n,s,ry,y,tint,o={})=>{const q=m.scene.getObjectByName(n+'__govde');if(!q)return null;const g=q.geometry.clone();g.rotateY(ry);g.scale(s,s,s);g.translate(0,y,0);g.userData.ortak=true;const mt=q.material.clone();mt.color.set(tint);Object.assign(mt,o);return new T.Mesh(g,mt)}
+ {const w=new T.Group();w.add(part('Skeleton_Crossbow',.5,Math.PI,.05,'#d8c7a4'));ready.zarbalet=w}
+ {const w=new T.Group();w.add(part('Skeleton_Staff',.68,Math.PI,.06,'#e9f4e4'));const og=new T.IcosahedronGeometry(.055,2);og.userData.ortak=true;const orb=new T.Mesh(og,new T.MeshBasicMaterial({color:new T.Color(.7,2.4,1.1),toneMapped:false}));orb.position.set(0,.8,-.17);w.add(orb);ready.zasa=w}
+ {const w=new T.Group(),q=part('Skeleton_Blade',.72,0,.24,'#bcd4ff',{metalness:.5,roughness:.32});w.add(q);ready.zkilic=w}
+ {const w=new T.Group();w.add(part('Skeleton_Shield_Large_A',.66,0,0,'#c4d2ec'));ready.zkalkan=w}})
+export const shieldModel=()=>ready.zkalkan?.clone(true)||null
+export const itemsReady=Promise.all([gunsReady,relic,...Object.entries(MODELS).map(([k,[f,ax,size,rot,only]])=>loadModel(f).then(m=>{if(!m)return
  if(only){const kill=[];m.scene.traverse(q=>{if(q.isMesh&&!only.some(n=>q.name.includes(n)||q.parent?.name.includes(n)))kill.push(q)});kill.forEach(q=>q.removeFromParent());m.scene.updateMatrixWorld(true);const b=new T.Box3().setFromObject(m.scene),c=b.getCenter(new T.Vector3());const w=new T.Group();w.add(m.scene);m.scene.position.sub(c);m.scene=w}
  const o=m.scene;if(rot)o.rotation.set(...rot);const w=new T.Group();w.add(o);w.updateMatrixWorld(true);let b=new T.Box3().setFromObject(o);const ext=b.getSize(new T.Vector3()),inv={x:'x',y:'y',z:'z'}[rot?(k==='kaykay'||k==='beylik'?'z':'y'):ax]
  w.scale.setScalar(size/ext[inv]);w.updateMatrixWorld(true);b=new T.Box3().setFromObject(w);const c=b.getCenter(new T.Vector3());w.position.set(-c.x,-b.min.y,-c.z);if(k==='beylik')w.position.add(new T.Vector3(0,-.012,-.045));const g=new T.Group();g.add(w)
@@ -67,11 +76,20 @@ export const kinds={
  vileda:K('Vileda','spray-can','mop',1,null,'Temizlik'),
  beylik:K('Tabanca','crosshair','gun',1,null,'Silah'),
  tufek:K('Av tüfeği','crosshair','gun',1,null,'Silah'),
- ...Object.fromEntries(gunIDs.map(k=>[k,K(GUNS[k].name,'crosshair','gun',1,null,'Silah')]))
+ ...Object.fromEntries(gunIDs.map(k=>[k,K(GUNS[k].name,'crosshair','gun',1,null,'Silah')])),
+ // v19 mahzen ganimeti
+ iksir:K('İksir','droplets','drink',1,{heal:60,thirst:-10},'İçecek'),
+ paslikilic:K('Paslı kılıç','swords','melee',1,null,'Silah'),
+ iskbalta:K('İskelet baltası','swords','melee',1,null,'Silah'),
+ kralkilic:K('Kral kılıcı','swords','melee',1,null,'Silah'),
+ // v21 mahzen sınıf silahları: yalnız sefer içinde verilir
+ zkilic:K('Muhafız kılıcı','swords','melee',1,null,'Silah'),
+ zarbalet:K('Avcı arbaleti','crosshair','gun',1,null,'Silah'),
+ zasa:K('Işık asası','sparkles','gun',1,null,'Silah')
 }
 export const weaponStock=['sopa','tava','yastik','uskumru','kilic','semsiye','kopuk','sapan']
 // tür, menzil, savuruş süresi (s), güç
-export const weaponStats={sopa:{kind:'bat',reach:2.1,dur:.6,power:1.1},tava:{kind:'pan',reach:1.8,dur:.66,power:1.2},yastik:{kind:'pillow',reach:1.9,dur:.48,power:1},uskumru:{kind:'fish',reach:1.7,dur:.42,power:1},kilic:{kind:'sword',reach:2.2,dur:.45,power:.9},semsiye:{kind:'umbrella',reach:2.3,dur:.5,power:.9}}
+export const weaponStats={sopa:{kind:'bat',reach:2.1,dur:.6,power:1.1},tava:{kind:'pan',reach:1.8,dur:.66,power:1.2},yastik:{kind:'pillow',reach:1.9,dur:.48,power:1},uskumru:{kind:'fish',reach:1.7,dur:.42,power:1},kilic:{kind:'sword',reach:2.2,dur:.45,power:.9},semsiye:{kind:'umbrella',reach:2.3,dur:.5,power:.9},paslikilic:{kind:'blade',reach:2.35,dur:.46,power:1.35},iskbalta:{kind:'axe',reach:2.2,dur:.66,power:1.95},zkilic:{kind:'blade',reach:2.45,dur:.46,power:1.15},kralkilic:{kind:'great',reach:2.7,dur:.52,power:2.5}}
 export const toyStock=['basketbol','terlik','balon','domates','muz','fisek','konfeti','tabanca','kaykay']
 export const fridgeStock=['beer','can','wine','raki','vodka','whisky','water','ayran','cola','juice','milk','sandwich','apple','cheese','durum','baklava','yogurt','chocolate','watermelon','pizza','croissant','cake','burger','menemen']
 const glass=(color,opacity=.55)=>new T.MeshStandardMaterial({color,roughness:.08,metalness:.05,transparent:true,opacity,depthWrite:false})
@@ -140,6 +158,7 @@ export function model({group,tube,bulb,box,mesh},kind,parent,s=1){
   case 'watermelon':{const sec=(r0,r1,m)=>{const sh=new T.Shape();sh.absarc(0,0,S(r1),Math.PI+.35,2*Math.PI-.35,false);if(r0)sh.absarc(0,0,S(r0),2*Math.PI-.35,Math.PI+.35,true);else sh.lineTo(0,S(-.0));sh.closePath();const e=mesh(new T.ExtrudeGeometry(sh,{depth:S(.022),bevelEnabled:true,bevelSize:S(.001),bevelThickness:S(.001),bevelSegments:1,curveSegments:28}),m,0,S(.092),S(-.011),g);return e};sec(0,.078,'#dc3247');sec(.0785,.084,'#e9f2cf');sec(.0845,.091,'#256b2c');for(let i=0;i<13;i++){const a=Math.PI+.55+i*.165,q=i%2?.052:.034;for(const z of [-.0125,.0125])bulb(S(Math.cos(a)*q),S(.092+Math.sin(a)*q),S(z),S(.0025),S(.004),S(.0014),'#17120f',g)}break}
   case 'pizza':{const sh=new T.Shape();sh.moveTo(0,S(-.085));sh.lineTo(S(.058),S(.07));sh.quadraticCurveTo(0,S(.095),S(-.058),S(.07));sh.closePath();const ex=(d,m,y,k)=>{const e=mesh(new T.ExtrudeGeometry(sh,{depth:S(d),bevelEnabled:true,bevelSize:S(.002),bevelThickness:S(.0015),bevelSegments:2}),m,0,S(y),0,g);e.rotation.x=Math.PI/2;e.scale.set(k,k,1);return e};ex(.006,'#d69a4c',.008,1);ex(.003,'#f1c04a',.0115,.93);const c=new T.CatmullRomCurve3([[-.062,.012,.068],[-.032,.014,.083],[0,.015,.088],[.032,.014,.083],[.062,.012,.068]].map(p=>new T.Vector3(...p.map(S))));mesh(new T.TubeGeometry(c,20,S(.0095),9),'#c4803a',0,0,0,g);for(const [x,z,q] of [[.018,.045,.0145],[-.022,.035,.014],[.004,.005,.0135],[-.004,-.038,.011],[.030,.018,.010]]){const p=mesh(new T.CylinderGeometry(S(q),S(q),S(.0025),24),'#b32a1c',S(x),S(.013),S(z),g)}for(const [x,z] of [[-.004,.052],[.018,-.012],[-.016,.008]])bulb(S(x),S(.0135),S(z),S(.006),S(.0014),S(.0035),'#3f8f35',g);break}
   case 'menemen':tube([0,0,0],[0,S(.03),0],S(.07),'#2b2b2e',g,S(.075));bulb(0,S(.03),0,S(.065),S(.012),S(.065),'#e0632a',g);for(const [x,z] of [[.02,.01],[-.025,-.015]])bulb(S(x),S(.04),S(z),S(.018),S(.006),S(.018),'#f6d24a',g);box(S(.1),S(.02),0,S(.07),S(.01),S(.015),'#2b2b2e',0,g);break
+  case 'iksir':btl('#bfe8d0',.36,'#e0283c',.078,[[0,.002],[.022,0],[.036,.018],[.040,.042],[.034,.066],[.014,.086],[.0125,.112],[.016,.115],[.016,.120]],'#a9764a',.0125,.018);break
   case 'terlik':{const foot=(k,h,m,y)=>{const sh=new T.Shape();sh.moveTo(S(-.036*k),S(-.115*k));sh.quadraticCurveTo(0,S(-.145*k),S(.036*k),S(-.115*k));sh.bezierCurveTo(S(.046*k),S(-.05*k),S(.036*k),S(-.01*k),S(.05*k),S(.06*k));sh.bezierCurveTo(S(.058*k),S(.13*k),S(-.04*k),S(.16*k),S(-.05*k),S(.075*k));sh.bezierCurveTo(S(-.052*k),S(.02*k),S(-.034*k),S(-.03*k),S(-.036*k),S(-.115*k));const e=mesh(new T.ExtrudeGeometry(sh,{depth:S(h),bevelEnabled:true,bevelSize:S(.003),bevelThickness:S(.003),bevelSegments:3,curveSegments:16}),m,0,S(y),0,g);e.rotation.x=Math.PI/2;return e};foot(1,.016,'#1f56b8',.021);foot(.9,.003,'#e9edf4',.026);for(const [m,w,o] of [['#1f56b8',.062,0],['#f2f4f8',.018,.0012]]){const q=new T.CylinderGeometry(S(.055+o),S(.055+o),S(w),24,1,true,-Math.PI/2,Math.PI);const e=mesh(q,new T.MeshStandardMaterial({color:m,roughness:.6,side:T.DoubleSide}),0,S(.018),S(.055),g);e.rotation.x=-Math.PI/2;e.scale.set(1,1,.86)}break}
   case 'balon':bulb(0,S(.09),0,S(.08),S(.09),S(.08),glass('#4fb6ff',.82),g);tube([0,0,0],[0,S(.012),0],S(.012),'#2a8fd6',g);break
   case 'bowling':bulb(0,S(.11),0,S(.11),S(.11),S(.11),new T.MeshPhysicalMaterial({color:'#1b2a6b',roughness:.08,clearcoat:1}),g);for(const [x,z] of [[-.014,.018],[.014,.018],[0,-.022]])bulb(S(x),S(.213),S(z),S(.0095),S(.007),S(.0095),'#05060c',g);break

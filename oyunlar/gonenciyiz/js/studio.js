@@ -88,7 +88,7 @@ export function studio($,hooks){
   for(const [flag] of goals)if(flags&flag)await api({action:'reward',flag})
  }
  const goals=[[1,'Çift zıplama','Havadayken tekrar zıpla.',25],[2,'Biraz dinlen','Bir koltuğa veya sandalyeye otur.',25],[4,'Gönen yolcusu','Salondaki geçitten Gönen’e git.',50],[16,'Kombo ustası','Üç vuruşluk kombo yap: yumruk, alttan, dönerek.',30],
-  [8,'Buzdolabı felsefesi','Buzdolabını 5 kez açıp bir şey almadan kapat.',20,1],[32,'Meyhane','Bir oturuşta 10 içki iç.',40,1],[64,'Yerçekimiyle kavgalı','Sarhoşken 3 kez yere düş.',25,1],[128,'Disko 34','Gizli kodu gir.',34,1],[256,'Martı vergisi','Logoya üst üste 7 kez tıkla.',7,1],[512,'Kartal 34','Kum torbasına toplam 34 kez vur.',34,1],[1024,'Marmara’ya karşı','Gece terasta 20 saniye kıpırdamadan denize bak.',20,1]]
+  [2048,'Yerçekimi benim','34. kattan havuza 800 puanlık atla.',34],[8,'Buzdolabı felsefesi','Buzdolabını 5 kez açıp bir şey almadan kapat.',20,1],[32,'Meyhane','Bir oturuşta 10 içki iç.',40,1],[64,'Yerçekimiyle kavgalı','Sarhoşken 3 kez yere düş.',25,1],[128,'Disko 34','Gizli kodu gir.',34,1],[256,'Martı vergisi','Logoya üst üste 7 kez tıkla.',7,1],[512,'Kartal 34','Kum torbasına toplam 34 kez vur.',34,1],[1024,'Marmara’ya karşı','Gece terasta 20 saniye kıpırdamadan denize bak.',20,1]]
  let flags=0,barKey='',face=false,total=250
  function wallet(){
   let n=250

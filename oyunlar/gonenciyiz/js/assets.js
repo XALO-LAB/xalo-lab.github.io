@@ -54,7 +54,7 @@ const gltf=new GLTFLoader(),cache=new Map()
 export function loadModel(name){
  const p='models/'+name+'.glb'
  if(!cache.has(p))cache.set(p,gltf.loadAsync(assetURL(p)).catch(e=>{console.warn('model',name,e);return null}))
- return cache.get(p).then(g=>g&&{scene:g.animations?.length?skClone(g.scene):g.scene.clone(true),animations:g.animations})
+ return cache.get(p).then(g=>g&&{scene:g.animations?.length||(g.skinned??=(()=>{let s=false;g.scene.traverse(o=>{if(o.isSkinnedMesh)s=true});return s})())?skClone(g.scene):g.scene.clone(true),animations:g.animations})
 }
 // Modeli verilen yüksekliğe ölçekle, tabanı y=0'a ve merkezi orijine oturt
 export function fit(obj,height,{shadow=true}={}){

@@ -27,27 +27,34 @@ async function istemci() {
   const ws = new WebSocket(`ws://${adres}/ws`, { origin: ORIGIN });
   await new Promise((r, h) => { ws.on('open', r); ws.on('error', h); });
   let i = 0;
-  const durum = {}, olaylar = [];
-  ws.on('message', (ham) => { const m = JSON.parse(ham); if (m.o) olaylar.push(...m.o); });
-  const c = { ws, olaylar, token: undefined, iste: (b, r = 'room') => new Promise((tamam) => {
-    const no = ++i;
-    ws.on('message', function dinle(ham) {
-      const m = JSON.parse(ham);
-      if (m.i !== no) return;
-      ws.off('message', dinle);
-      if (m.f) durum[r] = uygula(durum[r], m.f);
-      tamam({ s: m.s, d: m.f ? durum[r] : m.d });
-    });
-    ws.send(JSON.stringify({ i: no, r, t: c.token, b }));
-  }) };
-  c.gir = async (b) => { const y = await c.iste({ pose: poz(), ...b }); c.token = y.d.token; c.pid = y.d.pid; return y; };
-  c.esitle = (o, ek) => c.iste({ action: 'sync', pose: poz(o), ...ek });
+  // oda: tarayıcıdaki kopya. ag.js'in yaptığını en kısa haliyle yapar.
+  const c = { ws, olaylar: [], oda: null, pozlar: [], bekleyen: new Map() };
+  const isle = (m) => {
+    const { oy, k, ...ote } = m;
+    Object.assign(c.oda, ote);
+    for (const pid in oy) if (oy[pid]) c.oda.oy[pid] = oy[pid]; else delete c.oda.oy[pid];
+  };
+  ws.on('message', (ham) => {
+    const m = JSON.parse(ham);
+    if (m.k === 'a') { c.bekleyen.get(m.i)?.({ s: m.s, d: m.b }); c.bekleyen.delete(m.i); }
+    else if (m.k === 'o') isle(m);
+    else if (m.k === 'P') { c.pozlar.push(...m.d); for (const [pid, d] of m.d) for (let n = 0; n < (d.p?.length ?? 0); n += 2) c.oda.oy[pid].p[d.p[n]] = d.p[n + 1]; }
+    else if (m.k === 'e') c.olaylar.push(m);
+    else if (m.k === 'kv') { if (m.v === null) delete c.oda.kv[m.a]; else c.oda.kv[m.a] = m.v; }
+  });
+  c.yolla = (m) => ws.send(JSON.stringify(m));
+  c.iste = (r, b) => new Promise((tamam) => { c.bekleyen.set(++i, tamam); c.yolla({ k: 'q', i, r, b }); });
+  c.gir = async (b, r = 'gir') => { const y = await c.iste(r, { pose: poz(), ...b }); if (y.s === 200) { c.token = y.d.token; c.pid = y.d.pid; c.oda = y.d.oda; } return y; };
+  c.dur = (o, x) => c.yolla({ k: 'p', d: { t: 1, p: Object.entries(o).flatMap(([n, v]) => [+n, v]), x } });
   return c;
 }
+// Gönderilen her şey işlenip iki tarafa da ulaşsın.
+const otur = async (...l) => { await new Promise((r) => setTimeout(r, 70)); for (const c of l) await c.iste('ekran', null); };
 async function ikili() {
   const a = await istemci(), b = await istemci();
   const { d } = await a.gir({ action: 'create', name: 'Ali', coat: 2, appearance: {} });
   await b.gir({ action: 'join', code: d.code.toLowerCase(), name: 'Bora', coat: 3, appearance: {} });
+  await otur(a);
   return [a, b, d.code];
 }
 
@@ -60,95 +67,85 @@ test('fark: her değişiklik geri kurulabilir', () => {
 
 test('iki oyuncu aynı odada birbirini görür, ayrılan düşer', async () => {
   const [a, b] = await ikili();
-  await b.esitle({ 0: 5, 2: 3 });
-  let { d } = await a.esitle();
-  assert.deepEqual(d.players.map((p) => p.name), ['Ali', 'Bora']);
-  assert.equal(d.players[1].pose[0], 5);
-  assert.equal(d.players[1].coat, 3);
-  assert.equal(d.owner, a.pid);
-  await b.iste({ action: 'leave' });
-  ({ d } = await a.esitle());
-  assert.equal(d.players.length, 1);
-  assert.equal((await b.esitle()).s, 410);
+  b.dur({ 0: 5, 2: 3 }, { h: 80 });
+  await otur(a);
+  assert.deepEqual(Object.values(a.oda.oy).map((p) => p.name), ['Ali', 'Bora']);
+  assert.equal(a.oda.oy[b.pid].p[0], 5);
+  assert.equal(a.oda.oy[b.pid].coat, 3);
+  assert.deepEqual(a.pozlar.at(-1), [b.pid, { t: 1, p: [0, 5, 2, 3], x: { h: 80 } }]);
+  assert.equal(b.pozlar.length, 0);                       // kendi duruşu geri gelmez
+  await b.iste('cik');
+  await otur(a);
+  assert.deepEqual(Object.keys(a.oda.oy), [a.pid]);
+  assert.equal((await b.iste('bildir', {})).s, 410);
 });
 
-test('görünüm ve hareket odaya olduğu gibi yayılır', async () => {
-  const [a, b] = await ikili();
-  const bak = { body: 'Female', top: 'futbol', colors: { top: '#ff7a1a', top2: '#111111' }, extras: {}, skins: { m4a1: 'altin' } };
-  await a.esitle({}, { bak, canli: { hava: 1, vur: 5, sk: { crouch: 0.4 }, tahta: [0, 0.1, 0, 0.2] } });
-  let p = (await b.esitle()).d.players[0];
-  assert.deepEqual(p.bak, bak);
-  assert.deepEqual(p.canli, { hava: 1, vur: 5, sk: { crouch: 0.4 }, tahta: [0, 0.1, 0, 0.2] });
-  await a.esitle({}, { canli: { hava: 0, vur: 5 } });
-  p = (await b.esitle()).d.players[0];
-  assert.deepEqual([p.bak, p.canli], [bak, { hava: 0, vur: 5 }]);
-  await a.esitle({}, { bak: { top: 'x'.repeat(100), ...Object.fromEntries(Array.from({ length: 39 }, (_, i) => ['k' + i, 'y'.repeat(200)])) } });
-  assert.deepEqual((await b.esitle()).d.players[0].bak, bak);
+test('görünüm ve ışıklar odaya yayılır, sonradan giren de aynısını görür', async () => {
+  const [a, b, code] = await ikili();
+  const v2 = { body: 'Female', top: 'futbol', colors: { top: '#ff7a1a' }, skins: { m4a1: 'altin' } };
+  await a.iste('bildir', { appearance: { v2 }, lights: 5 });
+  await b.iste('bildir', { lights: 7, toggle: 1 });
+  a.dur({ 0: 9 }, { h: 60, z: 'maden' }); a.dur({}, { z: null });
+  a.yolla({ k: 'kv', a: 'ates', v: { yanik: 1 } });
+  await otur(a, b);
+  assert.deepEqual(b.oda.oy[a.pid].appearance.v2, v2);
+  assert.equal(b.oda.lights, 7);                          // ilk giren 5 dedi, ikincisi 1. lambayı çevirdi
+  const c = await istemci();
+  await c.gir({ action: 'join', code, name: 'C' });
+  assert.deepEqual([c.oda.oy[a.pid].p[0], c.oda.oy[a.pid].x, c.oda.lights, c.oda.kv], [9, { h: 60 }, 7, { ates: { yanik: 1 } }]);
 });
 
 test('olmayan oda ve dokuzuncu oyuncu reddedilir', async () => {
   const [a, , code] = await ikili();
-  const c = await istemci();
-  assert.equal((await c.gir({ action: 'join', code: 'YOKYOKYO', name: 'C' })).s, 404);
-  for (let i = 0; i < 6; i++) assert.equal((await c.gir({ action: 'join', code, name: 'C' + i })).s, 200);
-  assert.equal((await c.gir({ action: 'join', code, name: 'Son' })).s, 409);
-  assert.equal((await a.esitle()).d.players.length, 8);
-});
-
-test('yumruk yalnızca öndeki ve yakındaki oyuncuya değer', async () => {
-  const [a, b] = await ikili();
-  await b.esitle({ 2: -1.2 });                       // yön 0 iken ön taraf -z
-  assert.equal((await a.esitle({ 3: Math.PI }, { attack: true })).d.victim, null);
-  await new Promise((r) => setTimeout(r, 260));
-  const { d } = await a.esitle({ 3: 0 }, { attack: true });
-  assert.deepEqual(d.victim, { pid: b.pid, hp: 84 });
-  assert.equal(d.players[1].hurt, 1);
+  assert.equal((await (await istemci()).gir({ action: 'join', code: 'YOKYOKYO', name: 'C' })).s, 404);
+  for (let i = 0; i < 6; i++) assert.equal((await (await istemci()).gir({ action: 'join', code, name: 'C' + i })).s, 200);
+  assert.equal((await (await istemci()).gir({ action: 'join', code, name: 'Son' })).s, 409);
+  await otur(a);
+  assert.equal(Object.keys(a.oda.oy).length, 8);
 });
 
 test('hediye: alan ekler, veren siler, onaylanınca paket kalkar', async () => {
   const [a, b] = await ikili();
-  const elde = { 15: 5, 16: 0.5, 21: 1, 22: 777 };
-  await a.esitle(elde); await b.esitle({ 0: 1, 21: 1 });
-  assert.equal((await a.iste({ action: 'offer', pid: b.pid, id: 't1', serial: 777 })).s, 200);
-  const teklif = (await b.esitle({ 0: 1, 21: 1 })).d.offer;
-  assert.equal(teklif.sender, 'Ali');
-  assert.deepEqual(teklif.a, { kind: 5, left: 0.5, lit: 0 });
-  assert.equal((await a.iste({ action: 'accept', id: 't1' })).s, 409);   // veren kendisi kabul edemez
-  assert.equal((await b.iste({ action: 'accept', id: 't1' })).s, 200);
-  assert.equal((await b.iste({ action: 'accept', id: 't1' })).s, 200);   // tekrar zararsız
-  const pb = (await b.esitle({ 0: 1 })).d.parcel, pa = (await a.esitle(elde)).d.parcel;
+  a.dur({ 15: 5, 16: 0.5, 21: 1, 22: 777 }); b.dur({ 0: 1, 21: 1 });
+  await otur(a, b);
+  assert.equal((await a.iste('teklif', { pid: b.pid, id: 't1', serial: 777 })).s, 200);
+  await otur(b);
+  assert.equal(b.oda.offer.sender, 'Ali');
+  assert.deepEqual(b.oda.offer.a, { kind: 5, left: 0.5, lit: 0, serial: 777 });
+  assert.equal((await a.iste('kabul', { id: 't1' })).s, 409);   // veren kendisi kabul edemez
+  assert.equal((await b.iste('kabul', { id: 't1' })).s, 200);
+  await otur(a, b);
+  const pb = b.oda.parcel, pa = a.oda.parcel;
   assert.equal(pb.kind, 5); assert.equal(pb.left, 0.5); assert.equal(pb.from, 'Ali');
   assert.equal(pa.remove, 777); assert.equal(pa.left, 0);
-  assert.equal((await b.esitle({ 0: 1 }, { ack: pb.id })).d.parcel, null);
+  assert.equal(b.oda.offer, null);
+  await b.iste('bildir', { ack: pb.id });
+  assert.equal(b.oda.parcel, null);
 });
 
 test('takas iki eşyayı değiştirir', async () => {
   const [a, b] = await ikili();
-  const ea = { 15: 5, 16: 1, 22: 11 }, eb = { 0: 1, 15: 8, 16: 0.25, 22: 22 };
-  await a.esitle(ea); await b.esitle(eb);
-  assert.equal((await a.iste({ action: 'offer', pid: b.pid, id: 't2', serial: 11, swap: true, otherSerial: 22 })).s, 200);
-  await b.iste({ action: 'accept', id: 't2' });
-  const pa = (await a.esitle(ea)).d.parcel, pb = (await b.esitle(eb)).d.parcel;
-  assert.deepEqual([pa.kind, pa.left, pa.remove], [8, 0.25, 11]);
-  assert.deepEqual([pb.kind, pb.left, pb.remove], [5, 1, 22]);
+  a.dur({ 15: 5, 16: 1, 22: 11 }); b.dur({ 0: 1, 15: 8, 16: 0.25, 22: 22 });
+  await otur(a, b);
+  assert.equal((await a.iste('teklif', { pid: b.pid, id: 't2', serial: 11, swap: true, otherSerial: 22 })).s, 200);
+  await b.iste('kabul', { id: 't2' });
+  await otur(a, b);
+  assert.deepEqual([a.oda.parcel.kind, a.oda.parcel.left, a.oda.parcel.remove], [8, 0.25, 11]);
+  assert.deepEqual([b.oda.parcel.kind, b.oda.parcel.left, b.oda.parcel.remove], [5, 1, 22]);
 });
 
 test('GM işlemleri yalnızca GM hesabına açık, odayı kurana değil', async () => {
-  let [a, b] = await ikili();
-  const hava = { action: 'world', sky: 2, weather: 3 };
-  assert.equal((await b.iste(hava, 'profile')).s, 403);
-  assert.equal((await b.iste({ jeton: 'sahte' }, 'gm')).s, 403);
-  assert.equal((await b.iste(hava, 'profile')).s, 403);
-  [a, b] = [b, a];                                     // GM odaya sonradan giren de olabilir
-  assert.equal((await b.iste(hava, 'profile')).s, 403);
-  assert.equal((await a.iste({ jeton: 'gm-jetonu' }, 'gm')).s, 200);
-  assert.equal((await a.iste(hava, 'profile')).s, 200);
-  assert.deepEqual((await b.esitle()).d.world, { sky: 2, weather: 3, auto: false });
-  await a.iste({ action: 'give', pid: b.pid, gear: 2 }, 'profile');
-  await a.iste({ action: 'effect', key: 'disco', value: true }, 'profile');
-  const { d } = await b.esitle();
-  assert.equal(d.players.find((p) => p.pid === b.pid).gear, 2);
-  assert.equal(d.effects.disco, 1);
+  const [b, a] = await ikili();                            // GM odaya sonradan giren de olabilir
+  const hava = { sky: 2, weather: 3 };
+  assert.equal((await b.iste('dunya', hava)).s, 403);
+  assert.equal((await b.iste('gm', { jeton: 'sahte' })).s, 403);
+  assert.equal((await b.iste('dunya', hava)).s, 403);
+  assert.equal((await a.iste('gm', { jeton: 'gm-jetonu' })).s, 200);
+  assert.equal((await a.iste('dunya', hava)).s, 200);
+  await a.iste('etki', { key: 'disco', value: true });
+  await otur(b);
+  assert.deepEqual(b.oda.world, { sky: 2, weather: 3, auto: false });
+  assert.equal(b.oda.effects.disco, 1);
 });
 
 test('GM jetonu: yalnızca Google imzalı, doğru projeye ait ve doğru e-postalı olan geçer', async () => {
@@ -167,44 +164,80 @@ test('GM jetonu: yalnızca Google imzalı, doğru projeye ait ve doğru e-postal
 
 test('ortak TV: eski sürümle gelen kumanda 409 alır', async () => {
   const [a, b] = await ikili();
-  const yukle = await a.iste({ slot: 'tv', action: 'load', video: 'dQw4w9WgXcQ', start: 3, revision: 0 }, 'screens');
+  const yukle = await a.iste('ekran', { slot: 'tv', action: 'load', video: 'dQw4w9WgXcQ', start: 3, revision: 0 });
   assert.equal(yukle.d.screens[0].state.playing, 1);
-  assert.equal((await b.iste({ slot: 'tv', action: 'pause', revision: 0 }, 'screens')).s, 409);
-  assert.equal((await b.iste({ slot: 'tv', action: 'pause', revision: 1 }, 'screens')).d.screens[0].state.playing, 0);
-  assert.equal((await b.iste({ slot: 'tv', action: 'load', video: '"><script>' }, 'screens')).s, 400);
+  assert.equal((await b.iste('ekran', { slot: 'tv', action: 'pause', revision: 0 })).s, 409);
+  assert.equal((await b.iste('ekran', { slot: 'tv', action: 'pause', revision: 1 })).d.screens[0].state.playing, 0);
+  assert.equal((await b.iste('ekran', { slot: 'tv', action: 'load', video: '"><script>' })).s, 400);
 });
 
-test('kural: ölen doğar, patlama bulaşır, dolu koltuk verilmez, sessiz oyuncu düşer', () => {
-  const o = new Oda('K', [], null, 0);
-  const a = o.katil({ name: 'A', pose: poz() }, 0), b = o.katil({ name: 'B', pose: poz() }, 0);
-  o.esitle(a, { pose: poz({ 9: 3 }) }, 100);
-  const d = o.esitle(b, { pose: poz({ 9: 3 }) }, 100);
-  assert.equal(d.players[1].pose[9], 0);
-  o.esitle(a, { pose: poz(), burst: 'x' }, 200);
-  assert.equal(a.can, 0);
-  assert.ok(b.kirli > 200);
-  o.esitle(a, { pose: poz(), burst: 'x' }, 4300);
-  assert.equal(a.can, 100);
-  o.esitle(a, { pose: poz() }, 95_000);
-  assert.equal(o.liste.length, 1);
+test('sorumlular: donan ya da çıkan oyuncunun işi başkasına geçer, maç yürüten korunur', () => {
+  const o = new Oda('K', [], null, 0), G = poz({ 8: 1 });
+  const a = o.katil({ name: 'A', pose: G }, 0), b = o.katil({ name: 'B', pose: G }, 0), c = o.katil({ name: 'C', pose: poz() }, 0);
+  assert.deepEqual([o.yonetici, o.sahip], [a.pid, { g: a.pid, k: c.pid }]);
+  o.botEkle(b, { pid: 'x' });                              // yönetici değil
+  o.bildir(a, { mesgul: 1 });
+  assert.throws(() => o.yoneticiIste(b, 0), /yürütüyor/);
+  assert.equal(o.botlar.size, 0);
+  o.poz(b, { t: 1 }, undefined, 13000); o.poz(c, { t: 1 }, undefined, 13000);
+  o.adim(13000);                                            // a 13 sn'dir kare çizmiyor
+  assert.deepEqual([o.yonetici, o.sahip.g], [b.pid, b.pid]);
+  o.poz(b, { t: 2, p: [8, 0] }, undefined, 4100);          // b Kartal'a geçti, Gönen'de uyanık kimse yok
+  assert.equal(o.sahip.g, '');
+  o.poz(a, { t: 2 }, undefined, 4200); o.adim(4200);
+  assert.equal(o.sahip.g, a.pid);
+  o.ayril(b.token, 4200);
+  assert.notEqual(o.yonetici, b.pid);
+  o.adim(200_000);
+  assert.equal(o.bos, true);
+});
+
+test('olay: herkese, tek kişiye, aynı haritadakilere ve bot için yöneticiye gider', async () => {
+  const [a, b, code] = await ikili(), c = await istemci();
+  await c.gir({ action: 'join', code, name: 'C' });
+  a.dur({ 8: 1 }); b.dur({ 8: 1 });
+  await otur(a, b, c);
+  b.yolla({ k: 'e', t: 'atis', d: [1] }); b.yolla({ k: 'e', t: 'yakin', d: 1, yer: 1 }); b.yolla({ k: 'e', t: 'ozel', d: 1, to: c.pid }); b.yolla({ k: 'e', t: '_left', d: a.pid });
+  a.yolla({ k: 'bot', b: { pid: 'bot1', name: 'Bot<b>', pose: poz({ 0: 4 }) } });
+  await otur(a, b, c);
+  c.yolla({ k: 'e', t: 'vur', d: 9, to: 'bot1' });
+  await otur(c, a);
+  const ad = (q) => q.olaylar.map((o) => o.t);
+  assert.deepEqual([ad(a), ad(b), ad(c)], [['atis', 'yakin', 'vur'], [], ['atis', 'ozel']]);
+  assert.deepEqual([a.olaylar[2].to, a.olaylar[2].f], ['bot1', c.pid]);
+  assert.equal(c.oda.oy.bot1.p[0], 4); assert.doesNotMatch(c.oda.oy.bot1.name, /</);
+  a.yolla({ k: 'p', d: { t: 1, p: [0, 6] }, q: 'bot1' }); b.yolla({ k: 'p', d: { t: 1, p: [0, 99] }, q: 'bot1' });
+  await otur(a, b, c);
+  assert.equal(c.oda.oy.bot1.p[0], 6);                     // botu yalnız yönetici oynatır
+});
+
+test('kopan bağlantı aynı oyuncuyla sürer', async () => {
+  const [a, b, code] = await ikili();
+  b.ws.terminate();
+  const b2 = await istemci();
+  assert.equal((await b2.gir({ kod: code, token: b.token }, 'devam')).s, 200);
+  assert.equal(b2.pid, b.pid);
+  await otur(b2, a);
+  assert.deepEqual([Object.keys(a.oda.oy).length, a.olaylar.at(-1).t, a.olaylar.at(-1).f], [2, '_geri', b.pid]);
+  assert.equal((await (await istemci()).gir({ kod: code, token: 'yok' }, 'devam')).s, 410);
 });
 
 test('takım maçı: paketler odadakilere dağılır, çıkan düşer', async () => {
   const [a, b] = await ikili();
-  await a.iste({ d: { n: 'Ali', team: 0, p: [1, 2, 0, 0], kicks: [] } }, 'match');
-  await b.iste({ d: { n: 'Bora', team: 1, p: [3, 4, 0, 0], kicks: [[7, 1, 0, 0, 0, 'sut']] } }, 'match');
-  const { s, d } = await a.iste({ d: { team: 0, p: [1.5, 2, 0, 0], host: { st: 'play', score: [1, 0], pl: [[a.pid, 0, 'Oyuncu-1'], ['b00', 0, 'Kaan']] } } }, 'match');
+  const mac = (c, body) => c.iste('mac', body).then(({ s, d }) => ({ s, d: s === 200 ? (c.mac = uygula(c.mac, d)) : d }));
+  await mac(a, { d: { n: 'Ali', team: 0, p: [1, 2, 0, 0], kicks: [] } });
+  await mac(b, { d: { n: 'Bora', team: 1, p: [3, 4, 0, 0], kicks: [[7, 1, 0, 0, 0, 'sut']] } });
+  const { s, d } = await mac(a, { d: { team: 0, p: [1.5, 2, 0, 0], host: { st: 'play', score: [1, 0], pl: [[a.pid, 0, 'Oyuncu-1'], ['b00', 0, 'Kaan']] } } });
   assert.equal(s, 200);
   assert.equal(d.me, a.pid);
   assert.deepEqual(d.all.map((q) => [q.pid, q.name, q.d.team]), [[a.pid, 'Ali', 0], [b.pid, 'Bora', 1]]);
   assert.deepEqual(d.all[1].d.kicks, [[7, 1, 0, 0, 0, 'sut']]);
-  const host = (await b.iste({ d: { team: 1 } }, 'match')).d.all[0].d.host;
+  const host = (await mac(b, { d: { team: 1 } })).d.all[0].d.host;
   assert.equal(host.st, 'play');
   assert.deepEqual(host.pl.map((o) => o[2]), ['Ali', 'Kaan']);
-  assert.equal((await b.esitle()).d.players.length, 2);          // maç farkı oda farkını bozmaz
-  await b.iste({ action: 'leave' });
-  assert.equal((await a.iste({ d: { team: 0 } }, 'match')).d.all.length, 1);
-  assert.equal((await a.iste({}, 'match')).s, 400);
+  await b.iste('cik');
+  assert.equal((await mac(a, { d: { team: 0 } })).d.all.length, 1);
+  assert.equal((await mac(a, {})).s, 400);
 });
 
 test('takım maçı: tek pakette gelen bitiş düdüğü kaçmaz, sonra kalkar', () => {
@@ -237,67 +270,24 @@ test('HTTP: durum sayfası açılır, yabancı site odaya bağlanamaz', async ()
 
 test('bozuk ileti sunucuyu düşürmez', async () => {
   const [a] = await ikili();
-  for (const b of [null, { action: 'sync', pose: 'x' }, { action: 'sync', pose: Array(26).fill(null) }, { action: 'accept' }]) await a.iste(b);
-  assert.equal((await a.esitle()).s, 200);
+  for (const m of [{ k: 'p' }, { k: 'p', d: { p: 'x' } }, { k: 'p', d: { p: [99, 1, 0, null, 'a', 2] } }, { k: 'e' }, { k: 'e', t: {} }, { k: 'kv' }, { k: 'bot' }, { k: 'yok' }, { k: 'p', d: { x: { a: { b: { c: { d: {} } } } } } }]) a.yolla(m);
+  for (const [r, b] of [['bildir', null], ['kabul', {}], ['yok', {}], ['__proto__', {}], ['teklif', { id: 5 }]]) await a.iste(r, b);
+  assert.equal((await a.iste('bildir', {})).s, 200);
+  assert.equal((await new Promise((r) => { a.ws.on('message', (h) => { const m = JSON.parse(h); if (m.i === 77) r(m); }); a.yolla({ i: 77, r: 'room', b: { action: 'sync' } }); })).s, 410);   // eski sayfa
   const c = await istemci();
   c.ws.send('null');
   await new Promise((r) => c.ws.on('close', r));
-  assert.equal((await a.esitle()).s, 200);
+  assert.equal((await a.iste('bildir', {})).s, 200);
 });
 
-test('silah: atış herkese, hasar vurulana gider; can yalnızca vurulan bildirince düşer', async () => {
-  const [a, b] = await ikili(), G = { 8: 1 };
-  await a.esitle(G); await b.esitle({ ...G, 0: 20 });
-  const y = await a.iste({ l: [{ k: 'ates', s: 'g_a1', a: [0, 1, 0], b: [20, 1, 0], h: [[b.pid, 34, 1], ['p99', 50], [a.pid, 50]] }] }, 'olay');
-  assert.deepEqual([y.s, y.d], [200, { hp: 100 }]);
-  await b.esitle(G);
-  assert.deepEqual(b.olaylar.map((o) => o.k), ['ates', 'hasar']);
-  assert.deepEqual([b.olaylar[1].n, b.olaylar[1].kafa, b.olaylar[1].kim, b.olaylar[1].y], [34, 1, a.pid, [20, 0]]);
-  assert.equal(a.olaylar.length, 0);
-  assert.equal((await b.iste({ l: [{ k: 'yara', n: 30, kim: a.pid }] }, 'olay')).d.hp, 70);
-  const { d } = await a.esitle(G);
-  assert.deepEqual([d.players[1].hp, d.players[1].hurt], [70, 1]);
-  assert.deepEqual(a.olaylar, [{ k: 'sonuc', pid: b.pid, n: 30, hp: 70 }]);
-  await b.iste({ l: [{ k: 'yara', n: 240, kim: a.pid }] }, 'olay');
-  await a.iste({ l: [{ k: 'vur', s: 'sopa', h: [[b.pid, 20]] }] }, 'olay');        // düşene vurulmaz
-  await b.esitle(G);
-  assert.equal(b.olaylar.length, 2);
-  await a.esitle({}); await a.iste({ l: [{ k: 'at', s: 'terlik', a: [0, 1, 0], b: [1, 1, 1] }] }, 'olay');   // başka haritaya geçmez
-  await b.esitle(G);
-  assert.equal(b.olaylar.length, 2);
-  assert.equal((await a.iste({}, 'olay')).s, 400);
-});
-
-test('yumruk: yuvarlanan kaçar, savunan az yara alır', () => {
-  const o = new Oda('K', [], null, 0), p = poz({ 2: 1 }), q = poz({ 3: Math.PI });
-  const a = o.katil({ name: 'A', pose: p }, 0), b = o.katil({ name: 'B', pose: q }, 0);
-  o.esitle(b, { pose: q, canli: { roll: 0.4 } }, 0); o.esitle(a, { pose: p, attack: true }, 0);
-  assert.equal(b.can, 100);
-  o.esitle(b, { pose: q, canli: { block: 1 } }, 0); o.esitle(a, { pose: p, attack: true }, 500);
-  assert.equal(b.can, 95);
-});
-
-test('Alice: tek oyuncu yürütür, susarsa ya da çıkarsa son haliyle başkasına geçer', () => {
-  const o = new Oda('K', [], null, 0), G = poz({ 8: 1 });
-  const a = o.katil({ name: 'A', pose: G }, 0), b = o.katil({ name: 'B', pose: G }, 0), c = o.katil({ name: 'C', pose: poz() }, 0);
-  o.esitle(a, { pose: G, alice: { x: 1, m: 1 } }, 0);
-  assert.deepEqual(o.esitle(b, { pose: G, alice: { x: 9 } }, 100).alice, { sahip: a.pid, d: { x: 1, m: 1 } });
-  assert.equal(o.esitle(c, { pose: poz() }, 100).alice, null);
-  const ilet = (p, l) => [...o.olay(p, { l }, 200).giden];
-  assert.equal(ilet(b, [{ k: 'alice', is: 'hit', g: 2, y: [1, 0] }])[0][0], a);
-  assert.equal(ilet(b, [{ k: 'vur', s: 'alice', h: [[a.pid, 18]] }]).length, 0);
-  assert.equal(ilet(a, [{ k: 'vur', s: 'alice', h: [[b.pid, 18]] }])[0][1][0].s, 'alice');
-  assert.deepEqual(o.esitle(b, { pose: G }, 2000).alice, { sahip: b.pid, d: { x: 1, m: 1 } });
-});
-
-test('takım maçı: kurulum odaya ortak, maç sürerken kilitli; rakip arayan odada görünür', () => {
+test('takım maçı: kurulum odaya ortak, maç sürerken kilitli', () => {
   const o = new Oda('K', [], null, 0);
   const a = o.katil({ name: 'A', pose: poz() }, 0), b = o.katil({ name: 'B', pose: poz() }, 0);
   assert.deepEqual(o.macEsle(a, { d: { team: 0 }, ayar: { size: 9, len: 7, diff: 2, bot: 1 } }, 0).ayar, { size: 4, len: 7, diff: 2, bot: 1 });
-  assert.deepEqual(o.esitle(b, { pose: poz() }, 0).futbol, { m: 0, b: [a.pid] });
+  assert.equal(o.macVar(0), false);
   o.macEsle(a, { d: { team: 0, host: { st: 'play', mid: '1' } } }, 100);
   assert.equal(o.macEsle(b, { d: {}, ayar: { size: 1 } }, 100).ayar.size, 4);
-  assert.deepEqual(o.esitle(b, { pose: poz() }, 100).futbol, { m: 1, b: [] });
+  assert.equal(o.macVar(100), true);
 });
 
 test('kendini güncelleme: surum.json depodaki dosyalarla aynı; inen sürüm çalışır, bozuk dosya reddedilir', async () => {
