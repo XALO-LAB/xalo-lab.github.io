@@ -162,7 +162,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   const b={mesh,r,mass,bounce,friction,shape,kind,sleep,roll,h:h??r,pos:mesh.position,vel:v3(),ang:spin||v3(),home:mesh.position.clone(),homeQ:mesh.quaternion.clone(),age:0,moved:0,lastY:mesh.position.y,dead:false,onHit:null,onRest:null,onStep:null,airborne:0,falling:false}
   mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);bodies.push(b);return b
  }
- function wake(b){if(b.sleep){b.sleep=false;b.restT=0}}
+ function wake(b){GONENCIYIZ_ORTAK.dokundu(b);if(b.sleep){b.sleep=false;b.restT=0}}
  function kill(b){b.dead=true;root.remove(b.mesh);const i=bodies.indexOf(b);if(i>=0)bodies.splice(i,1)}
  const statics=[] // {x,y,z,r} sabit küreler (pota çemberi)
  const rings=[]   // {c:Vector3,R,r} yatay halka: pota çemberi, tam torus çarpışması
@@ -270,12 +270,12 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function sweep(b){
   if(b.dead||b.sleep||b.x0===undefined)return;if(b.trail&&b.airborne>0&&b.vel.lengthSq()>60)bits.emit(b.pos.x,b.pos.y,b.pos.z,0,0,0,{color:b.trail,s:.017,life:.16,g:0,d:0,fade:1});const dx=b.pos.x-b.x0,dy=b.pos.y-b.y0,dz=b.pos.z-b.z0,L=hypot(dx,dy,dz);if(L<b.r*1.2&&L<.12)return
   let best=null,bt=2;for(const o of bodies){if(o===b||o.dead||o.kind===b.kind&&PUNCH[b.kind]||b.lastBody===o&&b.age-b.lastBodyT<.25)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,o.pos.x,o.pos.y+(o.shape==='can'?0:0),o.pos.z,b.r+max(o.r,o.h*.8));if(t>=0&&t<bt){bt=t;best=o}}
-  let T_=null;for(const q of targets){if((q.env==='g')!==!!env||q.live&&!q.live(b)||q.last&&performance.now()-q.last<350)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,q.x,q.y,q.z,b.r+q.r);if(t>=0&&t<bt){bt=t;T_=q;best=null}}
+  let T_=null;for(const q of targets){if((q.env==='g')!==!!env||q.live&&!q.live()||b.uzak||q.last&&performance.now()-q.last<350)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,q.x,q.y,q.z,b.r+q.r);if(t>=0&&t<bt){bt=t;T_=q;best=null}}
   if(!best&&!T_)return
   const sp=b.vel.length(),dir=new T.Vector3(dx/L,dy/L,dz/L),p=new T.Vector3(b.x0+dx*bt,b.y0+dy*bt,b.z0+dz*bt)
   if(T_){T_.last=performance.now();T_.on(b,sp,p,dir);if(!T_.through&&!b.dead){b.pos.copy(p);b.vel.multiplyScalar(-.25);b.vel.y+=1}return}
   b.lastBody=best;b.lastBodyT=b.age
-  const m=PUNCH[b.kind];if(m){nudge(best,dir,sp*m*(b.kind==='tas'?.5:.55),p);b.pos.copy(p);b.vel.multiplyScalar(-.22);b.vel.y+=1.2;b.onHit?.(b,'body',sp,best);best.onHit?.(best,'body',sp,b);clack(min(9,sp*.4),best.kind);spark(p,6);event(best.kind==='can'||best.kind==='pin'?'canShot':'propShot',best.kind==='can'||best.kind==='pin'?20:12,p);hooks.shotBody?.(best,b,sp)}
+  const m=PUNCH[b.kind];if(m){nudge(best,dir,sp*m*(b.kind==='tas'?.5:.55),p);GONENCIYIZ_ORTAK.bulas(b,best);b.pos.copy(p);b.vel.multiplyScalar(-.22);b.vel.y+=1.2;b.onHit?.(b,'body',sp,best);best.onHit?.(best,'body',sp,b);clack(min(9,sp*.4),best.kind);spark(p,6);event(best.kind==='can'||best.kind==='pin'?'canShot':'propShot',best.kind==='can'||best.kind==='pin'?20:12,p);hooks.shotBody?.(best,b,sp)}
   else{b.pos.copy(p)} // ağır cisim: aşağıdaki küre çarpışması çözsün
  }
  const spark=(p,n)=>{for(let i=0;i<n;i++)sparks.emit(p.x,p.y,p.z,(rnd()-.5)*4,rnd()*3,(rnd()-.5)*4,{color:'#fff2c0',s:.03,life:.18,g:5,d:3})}
@@ -290,7 +290,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    if(d2>=R*R||d2<1e-8)continue
    const d=sqrt(d2),nx=dx/d,ny=dy/d,nz=dz/d,pen=R-d,ia=a.sleep?0:1/a.mass,ic=c.sleep?0:1/c.mass
    const rv=(c.vel.x-a.vel.x)*nx+(c.vel.y-a.vel.y)*ny+(c.vel.z-a.vel.z)*nz
-   if(a.sleep&&rv<-.8){wake(a);a.lastHitBy=c.kind}if(c.sleep&&rv<-.8){wake(c);c.lastHitBy=a.kind}
+   if(a.sleep&&rv<-.8){wake(a);GONENCIYIZ_ORTAK.bulas(c,a);a.lastHitBy=c.kind}if(c.sleep&&rv<-.8){wake(c);GONENCIYIZ_ORTAK.bulas(a,c);c.lastHitBy=a.kind}
    const ia2=a.sleep?0:1/a.mass,ic2=c.sleep?0:1/c.mass,sum=ia2+ic2;if(!sum)continue
    a.pos.x-=nx*pen*ia2/sum;a.pos.y-=ny*pen*ia2/sum;a.pos.z-=nz*pen*ia2/sum;c.pos.x+=nx*pen*ic2/sum;c.pos.y+=ny*pen*ic2/sum;c.pos.z+=nz*pen*ic2/sum
    if(rv<0){const j=-(1+min(a.bounce,c.bounce))*rv/sum;a.vel.x-=j*nx*ia2;a.vel.y-=j*ny*ia2;a.vel.z-=j*nz*ia2;c.vel.x+=j*nx*ic2;c.vel.y+=j*ny*ic2;c.vel.z+=j*nz*ic2
@@ -338,7 +338,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   const el=document.createElement('div');el.className='chFloat'+(big?' big':'');el.textContent=text;document.body.append(el)
   floats.push({el,p:new T.Vector3(x,y,z),t:0,dx:(rnd()-.5)*40});if(floats.length>24){const f=floats.shift();f.el.remove()}
  }
- function stat(k,n=1){store.stats[k]=(store.stats[k]||0)+n;return store.stats[k]}
+ function stat(k,n=1){if(GONENCIYIZ_ORTAK.sus)return store.stats[k]||0;store.stats[k]=(store.stats[k]||0)+n;return store.stats[k]}
  const queue=[]
  function unlock(id){
   if(store.badges[id])return
@@ -354,7 +354,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   if(!S('jingles_PIZZA00',{vol:.55,jitter:0})){tone({f:660,dur:.12,vol:.08,type:'triangle'});tone({f:990,dur:.18,vol:.08,type:'triangle',delay:.1});tone({f:1320,dur:.35,vol:.07,type:'triangle',delay:.22})}
   setTimeout(()=>el.classList.add('out'),2000);setTimeout(()=>{el.remove();queue.shift();showBadge()},2500)
  }
- function event(key,pts,at){
+ function event(key,pts,at){if(GONENCIYIZ_ORTAK.sus)return;
   if(pts){
    if(comboT>0&&key!==lastKey||comboT>0&&pts>=40)combo=min(12,combo+1);else if(comboT<=0)combo=1
    comboT=3.2*MOD('combo');lastKey=key
@@ -462,7 +462,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   const m=model(kind);m.position.copy(from)
   const speed=throwSpeed(kind)
   if(kind==='konfeti'){confettiBlast(from,dir);return}
-  if(kind==='bowling'){m.removeFromParent?.();const b=bowlBall(from.x,from.z);b.pos.copy(from);b.pos.y=min(from.y,.55);b.sleep=false;if(vel){b.vel.copy(vel);b.vel.y=min(1.2,b.vel.y)}else b.vel.copy(dir).multiplyScalar(speed);b.thrown=true;bowl={t:0,down:pinsDown()};event('bowl',10,from);return b}
+  if(kind==='bowling'){m.removeFromParent?.();const b=bowlBall(from.x,from.z);b.pos.copy(from);b.pos.y=min(from.y,.55);b.sleep=false;if(vel){b.vel.copy(vel);b.vel.y=min(1.2,b.vel.y)}else b.vel.copy(dir).multiplyScalar(speed);b.thrown=true;bowl={t:0,down:pinsDown(),done:GONENCIYIZ_ORTAK.sus?1:0};event('bowl',10,from);return b}
   if(kind==='lobut'){const g=pinMesh();g.position.copy(from);const b=body(g,{r:.055,h:.19,mass:.45,bounce:.28,friction:1.4,shape:'can',kind:'pin',sleep:false});if(vel)b.vel.copy(vel);else b.vel.copy(dir).multiplyScalar(speed);b.ang.set(rnd()*8,0,rnd()*3);b.thrown=true;b.pickup='lobut';b.onHit=(b,w,v)=>{if(v>1.2)S('impact_wood_medium',{vol:min(.6,v*.07),rate:1.5})};return b}
   const b=body(m,{r:{dart:.03,tas:.025,terlik:.09,balon:.09,domates:.055,muz:.07,fisek:.08}[kind],h:{terlik:.03,muz:.03,fisek:.1}[kind],mass:{dart:.05,tas:.04,terlik:.25,balon:.4,domates:.15,muz:.1,fisek:.2}[kind],bounce:kind==='terlik'?.35:.15,friction:3,sleep:false,roll:false,kind,shape:'box'})
   if(vel)b.vel.copy(vel);else b.vel.copy(dir).multiplyScalar(speed)
@@ -529,7 +529,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   for(const b of bodies){const d=b.pos.distanceTo(tip);if(d<2.6&&b.pos.clone().sub(from).dot(dir)>0){wake(b);const k=1.6/max(.15,b.mass)*(1-d/2.6);b.vel.addScaledVector(dir,k);b.vel.y+=k*.2;if(rnd()<.3)event('squirt',3,b.pos)}}
   setTimeout(()=>{const p=from.clone().addScaledVector(dir,6);p.y=0;if(floorAt(p.x,p.z)===0)decal(p.x,p.z,'water',.6)},500)
  }
- function onKick(b,sp){
+ function onKick(b,sp){GONENCIYIZ_ORTAK.dokundu(b);
   if(b.kickT&&b.age-b.kickT<.3)return;b.kickT=b.age
   event('kick',Math.round(8+sp*4),b.pos)
   if(sp>4)floatText(pick(SAY.kick),b.pos.x,b.pos.y+.7,b.pos.z)
@@ -553,7 +553,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  }
  // hareketli eşya da alınır; elden yeni çıkan şey yarım saniye beklemede
  function nearestPickup(P,fx=0,fz=0){let best=null,bs=9,bd=0;for(const b of bodies){if(!b.pickup||b.dead||b.falling||b.age<.45&&!b.sleep||b.pos.y>P.y+2.2)continue;const dx=b.pos.x-P.x,dz=b.pos.z-P.z,d=hypot(dx,dz),front=d>.01?(dx*fx+dz*fz)/d:1,reach=1.35+(b.sleep?0:.45)+(front>.6?.35:0);if(d>reach)continue;const sc=d-front*.3;if(sc<bs){bs=sc;bd=d;best=b}}return best?{b:best,d:bd,kind:best.pickup}:null}
- function take(b){kill(b)}
+ function take(b){GONENCIYIZ_ORTAK.alindi(b);kill(b)}
  // ─────────────────────── Yeniden kur
  function reset(){
   for(const b of [...bodies])kill(b)

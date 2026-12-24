@@ -3,6 +3,8 @@ import * as T from './three.js'
 
 // Grade −110 m. Four retail floors at 4.30 m, then 29 floors at 3.20 m
 // put the open deck of floor 34 at the game's datum (y=0).
+// atlama havuzu: 34. katın tam altında, AVM çatısında
+export const POOL={x:0,z:-18,w:24,d:12.4,y:-90.4,r:-92.8,g:-110}
 export function istMarina({parent,box,add,cyl,cones,round,glow,flush,ground,gpu}){
  const {sin,cos,PI}=Math
  const pearl=0xe7dece,stone=0xbab7b2,ink=0x253449,blue=0x2c5064,bronze=0xb98050,strip=0xffce79
@@ -78,8 +80,11 @@ export function istMarina({parent,box,add,cyl,cones,round,glow,flush,ground,gpu}
   box(x,base+.36,43,13,.72,21,blue)
   for(let j=-4;j<=4;j++)box(x+1.35*j,base+.97-.076*abs(j),43,1.25,.64,20.51,0x789fa8)
  }
+ {const p=POOL,h=2.75,y=base+h/2
+  for(const s of [-1,1]){box(p.x+s*(p.w/2+.45),y,p.z,.9,h,p.d+1.8,pearl);box(p.x,y,p.z+s*(p.d/2+.45),p.w,h,.9,pearl);box(p.x+s*(p.w/2+.02),base+h-.16,p.z,.05,.3,p.d,0x1d7fa6);box(p.x,base+h-.16,p.z+s*(p.d/2+.02),p.w,.3,.05,0x1d7fa6)}
+  for(const s of [-1,1]){box(p.x+s*(p.w/2+2.6),base+.6,p.z,3.4,1.2,p.d+1.8,0xb98a5a);box(p.x+s*(p.w/2+2.6),base+1.55,p.z-3,.95,.3,2.1,0xf6f0dd);box(p.x+s*(p.w/2+2.6),base+1.55,p.z+3,.95,.3,2.1,0xf6f0dd)}}
  for(let j=0;j<56;j++){
-  let x=-118+j*4.27,z=-22.89+sin(.29*j)
+  let x=-118+j*4.27,z=-22.89+sin(.29*j);if(abs(x-POOL.x)<18.5)continue
   box(x,base+.16,z,4.4,.45,3.95,0x588060)
   add(cyl,x,base+1.24,z,.24,2.21,.24,bronze)
   add(round,x,base+2.89,z,2.71,3.31,2.91,rand()>.6?0x528249:0x276854)

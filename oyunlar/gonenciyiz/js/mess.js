@@ -14,15 +14,17 @@ export function mess(scene,parent,hooks){
  // birikinti: düzensiz kenarlı, parlak
  let tex=null
  const poolTex=()=>tex||(tex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.filter='blur(3px)';for(let i=0;i<34;i++){const a=i*2.4,d=8+(i*37%74),q=20+(i*53%30);g.beginPath();g.arc(128+Math.cos(a)*d,128+Math.sin(a)*d,q,0,7);g.fill()}for(let i=0;i<9;i++){const a=i*.71+.3,d=96+(i*29%20);g.beginPath();g.arc(128+Math.cos(a)*d,128+Math.sin(a)*d,5+i%4*2,0,7);g.fill()}return new T.CanvasTexture(c)})())
- function pool(x,z,kind='pee',size=.2){let q=pools.find(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<.4*Math.max(.5,p.s));if(q){q.s=Math.min(1.9,q.s+size);return q}
+ function pool(x,z,kind='pee',size=.2){let q=pools.find(p=>p.kind===kind&&Math.hypot(p.x-x,p.z-z)<.4*Math.max(.5,p.s));if(q){q.s=Math.min(1.9,q.s+size);save(1);return q}
   const m=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshPhysicalMaterial({color:kind==='pee'?'#d9b81c':kind==='kus'?'#a3954a':'#5f4a22',alphaMap:poolTex(),transparent:true,opacity:kind==='pee'?.74:.9,roughness:.04,metalness:0,clearcoat:1,clearcoatRoughness:.03,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3}));m.rotation.set(-Math.PI/2,0,Math.random()*6);m.position.set(x,.007+pools.length%9*.0006+(hooks.y?.(x,z)||0),z);m.scale.setScalar(.01);m.receiveShadow=true;group.add(m)
-  q={m,x,z,kind,s:size,v:.01};pools.push(q);if(pools.length>24){const o=pools.shift();o.m.removeFromParent()}save();return q}
- let saveT=0;const save=()=>{if(!KEY)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({s:splats.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),+q.r.toFixed(3)]),p:pools.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),q.kind,+q.s.toFixed(2)])}))}catch{}},400)}
+  q={m,x,z,kind,s:size,v:.01};pools.push(q);if(pools.length>24){const o=pools.shift();o.m.removeFromParent()}save(1);return q}
+ let saveT=0;const AD=KEY||'gz-gonen';GONENCIYIZ_ORTAK.leke(AD,0,{al:()=>({s:splats.slice(-130).map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),+q.r.toFixed(2)]),p:pools.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),q.kind,+q.s.toFixed(2)])}),ver(d){if(!d&&KEY)try{d=JSON.parse(localStorage.getItem(KEY))}catch{}
+  for(const q of pools)q.m.removeFromParent();splats.length=pools.length=0;for(const q of d?.s||[])addSplat(...q);for(const q of d?.p||[])pool(...q);dirty=true}})
+ const save=benden=>{if(GONENCIYIZ_ORTAK.leke(AD,benden)||!KEY)return;clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify({s:splats.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),+q.r.toFixed(3)]),p:pools.map(q=>[+q.x.toFixed(2),+q.z.toFixed(2),q.kind,+q.s.toFixed(2)])}))}catch{}},400)}
  if(KEY)try{const d=JSON.parse(localStorage.getItem(KEY));for(const q of d?.s||[])addSplat(...q);for(const q of d?.p||[])pool(...q)}catch{}
  // vileda: (x,z) çevresini siler; silinen miktar (0-1 leke) döner
  function mop(x,z,r,dt){let done=0,touch=false
-  for(let i=splats.length-1;i>=0;i--){const q=splats[i];if(Math.hypot(q.x-x,q.z-z)<r+q.r){touch=true;q.k-=dt*2.6;dirty=true;if(q.k<=.12){splats.splice(i,1);done++;save()}}}
-  for(let i=pools.length-1;i>=0;i--){const q=pools[i];if(Math.hypot(q.x-x,q.z-z)<r+q.v*.42){touch=true;q.s-=dt*.5;if(q.s<=.12){q.m.removeFromParent();pools.splice(i,1);done+=3;save()}}}
+  for(let i=splats.length-1;i>=0;i--){const q=splats[i];if(Math.hypot(q.x-x,q.z-z)<r+q.r){touch=true;q.k-=dt*2.6;dirty=true;if(q.k<=.12){splats.splice(i,1);done++;save(1)}}}
+  for(let i=pools.length-1;i>=0;i--){const q=pools[i];if(Math.hypot(q.x-x,q.z-z)<r+q.v*.42){touch=true;q.s-=dt*.5;if(q.s<=.12){q.m.removeFromParent();pools.splice(i,1);done+=3;save(1)}}}
   return {done,touch}}
  function blob(r){const m=new T.Mesh(geo,tones[Math.floor(Math.random()*tones.length)]);m.scale.setScalar(r);m.castShadow=true;return m}
  function explode(pos,count=90){

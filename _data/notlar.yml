@@ -1,5 +1,16 @@
 # Güncelleme notları. En yeni en üstte. Uygulamanın sitede görünen sürümü, buradaki ilk kaydından gelir.
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "21"
+  tarih: 24 Aralık 2026
+  notlar:
+    - Yeni PvP. Serbest dövüş, herkes tek, takım savaşı, son kalan ve silah yarışı. Üç harita, isteyene bot.
+    - Mahzen seferi. Dört kişilik kadro (tank, iki hasarcı, şifacı) kat kat iniyor, boş yerlere bot giriyor.
+    - Canavar Alice artık üç aşamalı bir dövüş. Herkes aynı Alice'i görüyor, verdiği hasar aynı cana işliyor.
+    - Orman büyüdü. Kristal mağara, eski maden, tel hat, orman koşusu, gizli hedefler, girilebilen köy evleri ve köylüler.
+    - Odada kurtlar, geyikler, köylüler, yerdeki eşyalar, ateşler, bahçe kapıları, radyo ve lekeler herkeste aynı.
+    - Odayı ya da maçı kuran çıkınca oda, maç ve sefer kalanlarla sürüyor.
 - uygulama: site
   ad: XALO LAB
   surum: "2.3"

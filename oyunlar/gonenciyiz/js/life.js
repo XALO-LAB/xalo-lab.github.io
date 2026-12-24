@@ -1,4 +1,5 @@
 
+import {makeBoss} from './boss.js'
 import * as T from './three.js'
 import {loadModel,fit} from './assets.js'
 import {rects as YR,builder} from './gonen.js'
@@ -7,7 +8,7 @@ import {rects as YR,builder} from './gonen.js'
 // havai fişek/şimşekte kaçar, ıslanınca silkelenir. Teras salonu: koltuk, sehpa, sandalyeler, saksılar, lambalar,
 // tekmelenebilir çöp kovası ve prosedürel lo-fi çalan radyo.
 const {sin,cos,atan2,hypot,PI:pi,random:rnd,min,max,abs,floor}=Math
-export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMode,getWeather,getRivals,onBite,onShake,navOk,others,isDown,onPeerBite,world=()=>null,mods={}}){
+export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMode,getWeather,getRivals,onBite,onShake,navOk,others,isDown,onPeerBite,world=()=>null,onBossDown,mods={}}){
  const MOD=k=>mods[k]?mods[k]():1
  const root=new T.Group();root.name='life';scene.add(root);const yard=new T.Group();yard.name='alice';yard.visible=false;scene.add(yard);let active=false,yardBuilt=false
  const {tb,terrace}=chaos,walk=(x,z)=>{try{return !!free(x,z)}catch{return false}}
@@ -65,7 +66,7 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
   dog={g,mixer,play,clips,get cur(){return cur},state:'idle',t:0,tx:sx,tz:sz,speed:0,yaw:0,wet:0,barkT:3,name:'Alice',fetchT:0,carry:null,ball:null,giveUp:0,r0:.5,
    hunger:.35,anger:0,bond:0,monster:false,mhp:0,atkT:0,sitT:0,tag,bar:tag.querySelector('u'),label:tag.querySelector('em'),hurtT:0,base:g}
   // canavar modeli önceden hazırla
-  loadModel('Alice').then(w=>{if(!w)return;const mg=fit(w.scene,2.75);mg.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.color=new T.Color('#5a2a26');m.roughness=.7;m.emissive=new T.Color('#4a0502');m.emissiveIntensity=.35})
+  loadModel('Alice').then(w=>{if(!w)return;const mg=fit(w.scene,3.2);mg.traverse(o=>{if(!o.isMesh)return;const m=o.material;m.color=new T.Color('#5a2a26');m.roughness=.7;m.emissive=new T.Color('#4a0502');m.emissiveIntensity=.35})
    // köz gibi yanan gözler
    {const hb=(()=>{let h=null;mg.traverse(o=>{if(o.isBone&&/^Head$/i.test(o.name))h=o});return h})();if(hb){mg.updateMatrixWorld(true);const ws=hb.getWorldScale(new T.Vector3()).x;mg.userData.head=hb;for(const sx of [-1,1]){const e=new T.Mesh(new T.SphereGeometry(.036/ws,12,8),new T.MeshBasicMaterial({color:new T.Color(6,.35,.1),toneMapped:false}));let sk=null;mg.traverse(o=>{if(o.isSkinnedMesh)sk=o});const bi=sk?.skeleton.bones.indexOf(hb)??-1;if(bi<0)continue;e.position.set(sx*.00168,-.02085,.0266).applyMatrix4(sk.bindMatrix).applyMatrix4(sk.skeleton.boneInverses[bi]);hb.add(e)}}}
    mg.visible=false;yard.add(mg);const mm=new T.AnimationMixer(mg),mc={};for(const c of w.animations)mc[c.name.split('|').pop()]=mm.clipAction(c);monsterModel={g:mg,mixer:mm,clips:mc,cur:null}})
@@ -78,20 +79,21 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
  }
  function bark(n=1,vol=.45,rate=1.15){if(!dog)return;const P=getP(),d=hypot(dog.base.position.x-P.x,dog.base.position.z-P.z);for(let i=0;i<n;i++)sfx.play('bark',{vol:vol/(1+d*.1),rate,delay:i*.32,lowpass:rate<.7?900:0})}
  function hearts(){const p=dog.base.position;for(let i=0;i<14;i++)chaos.sparks.emit(p.x+(rnd()-.5)*.4,p.y+.8+rnd()*.3,p.z+(rnd()-.5)*.4,(rnd()-.5)*.6,1+rnd(),(rnd()-.5)*.6,{color:rnd()<.5?'#ff5a8a':'#ffb3c8',s:.07,life:1.2,g:-.5,d:1.2})}
- function pet(){if(GONENCIYIZ_PVP.ilet('pet'))return;if(!dog||dog.monster)return;dropBall();dog.state='pet';dog.t=0;dog.speed=0;dog.bond=min(1,dog.bond+.1);dog.anger=max(0,dog.anger-.25);dog.play('Idle_2',.2);bark(2,.35);hearts();chaos.event('pet',20,dog.base.position);notify('Alice kuyruk sallıyor.',1100)}
- function sit(){if(GONENCIYIZ_PVP.ilet('sit'))return;if(!dog||dog.monster)return;dropBall();dog.state='sit';dog.t=0;dog.speed=0;dog.play('Idle_2_HeadLow',.3);notify('Alice oturdu.',900);chaos.event('dogSit',10,dog.base.position)}
- function feed(){if(GONENCIYIZ_PVP.ilet('feed'))return;if(!bowl)return;bowl.food.visible=true;sfx.play('c_chips-stack-2',{vol:.5,rate:.7});notify('Mama kabı doldu.',1000);if(dog&&!dog.monster){dropBall();dog.state='toBowl';dog.t=0}}
- function scare(){if(GONENCIYIZ_PVP.ilet('scare'))return;if(!active||!dog||dog.monster||dog.tied||dog.state==='scared')return;dropBall();const P=getP(),p=dog.base.position;const a=atan2(p.x-P.x,p.z-P.z)+(rnd()-.5);const [x,z]=dspot(p.x+sin(a)*5,p.z+cos(a)*5);dog.state='scared';dog.t=0;dog.tx=x;dog.tz=z;bark(3,.5)}
- function hit(power=1,dir=null){if(GONENCIYIZ_PVP.ilet('hit',power,dir))return; // oyuncu/eşya Alice'e vurdu
+ function pet(){if(GONENCIYIZ_ORTAK.ilet('pet'))return;if(!dog||dog.monster)return;dropBall();dog.state='pet';dog.t=0;dog.speed=0;dog.bond=min(1,dog.bond+.1);dog.anger=max(0,dog.anger-.25);dog.play('Idle_2',.2);bark(2,.35);hearts();chaos.event('pet',20,dog.base.position);notify('Alice kuyruk sallıyor.',1100)}
+ function sit(){if(GONENCIYIZ_ORTAK.ilet('sit'))return;if(!dog||dog.monster)return;dropBall();dog.state='sit';dog.t=0;dog.speed=0;dog.play('Idle_2_HeadLow',.3);notify('Alice oturdu.',900);chaos.event('dogSit',10,dog.base.position)}
+ function feed(){if(GONENCIYIZ_ORTAK.ilet('feed'))return;if(!bowl)return;bowl.food.visible=true;sfx.play('c_chips-stack-2',{vol:.5,rate:.7});notify('Mama kabı doldu.',1000);if(dog&&!dog.monster){dropBall();dog.state='toBowl';dog.t=0}}
+ function scare(){if(GONENCIYIZ_ORTAK.ilet('scare'))return;if(!active||!dog||dog.monster||dog.tied||dog.state==='scared')return;dropBall();const P=getP(),p=dog.base.position;const a=atan2(p.x-P.x,p.z-P.z)+(rnd()-.5);const [x,z]=dspot(p.x+sin(a)*5,p.z+cos(a)*5);dog.state='scared';dog.t=0;dog.tx=x;dog.tz=z;bark(3,.5)}
+ const boss=makeBoss({scene,chaos,sfx,notify,getAC,getP,gy:(x,z)=>gy(x,z),walkY:(x,z,y)=>walkY(x,z,y),shake:v=>onShake?.(v),players:()=>(others?.()||[]).filter(o=>hypot(o.x-HOME.x,o.z-HOME.z)<110).length,hurt:(n,dir)=>onBite?.(n,dir,dog?.base.position),onDown:t=>{calm(true);onBossDown?.(t)}})
+ function hit(power=1,dir=null,raw=0,head=false){if(!dog?.monster&&GONENCIYIZ_ORTAK.ilet('hit',power,dir))return; // oyuncu/eşya Alice'e vurdu
   if(!dog)return
-  if(dog.monster){dog.mhp-=12*power;dog.hurtT=.3;if(dir){dog.kx=(dog.kx||0)+dir.x*2.2*power;dog.kz=(dog.kz||0)+dir.z*2.2*power}sfx.play('impact_punch_heavy',{vol:.8});chaos.floatText('-'+Math.round(12*power),dog.base.position.x,dog.base.position.y+3.2,dog.base.position.z,true);if(dog.mhp<=0)calm(true);return}
+  if(dog.monster){boss.damage(raw||power*24,dir,dog,head);return}
   dog.anger=min(1.2,dog.anger+.34*power*MOD('anger')*(dog.satedT>0?.35:1));dog.bond=max(0,dog.bond-.15);dog.hurtT=.4;dropBall();sfx.play('bark',{vol:.6,rate:1.6});if(dir){dog.kx=(dog.kx||0)+dir.x*4*power;dog.kz=(dog.kz||0)+dir.z*4*power}if(!dog.tied)scare();dog.play(rnd()<.5?'Idle_HitReact_Left':'Idle_HitReact_Right',.1,true)
   if(dog.anger>=1)transform()
   else notify(dog.anger>.6?'Alice hırlıyor… dikkat!':'Alice incindi.',1200)
  }
  function transform(){
   if(!dog||dog.monster||!monsterModel)return
-  dropBall();dog.monster=true;dog.mhp=140;dog.state='hunt';dog.t=0;dog.ball=null;if(dog.tied)untie()
+  dropBall();dog.monster=true;boss.start();dog.stun=0;dog.state='hunt';dog.t=0;dog.ball=null;if(dog.tied)untie()
   const p=dog.base.position;monsterModel.g.position.copy(p);monsterModel.g.visible=true;dog.base.visible=false;dog.base=monsterModel.g
   dog.mixer=monsterModel.mixer;dog.clips=monsterModel.clips
   dog.play=(n,fade=.25,once=false)=>{const M=monsterModel,a=M.clips[n];if(!a)return null;if(a===M.cur&&!once)return a;a.reset();a.setLoop(once?T.LoopOnce:T.LoopRepeat,once?1:Infinity);a.clampWhenFinished=once;a.setEffectiveWeight(1);if(M.cur&&M.cur!==a)a.crossFadeFrom(M.cur,fade,true);a.play();M.cur=a;return a}
@@ -100,15 +102,15 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
   for(let i=0;i<220;i++)chaos.bits.emit(p.x+(rnd()-.5),p.y+.3+rnd()*2,p.z+(rnd()-.5),(rnd()-.5)*3,rnd()*2.5,(rnd()-.5)*3,{color:rnd()<.5?'#1a0d0d':'#3a1010',s:.25,life:2.5,g:-.6,d:1.6})
   for(let i=0;i<120;i++)chaos.sparks.emit(p.x,p.y+1.2,p.z,(rnd()-.5)*9,rnd()*6,(rnd()-.5)*9,{color:'#ff2a1a',s:.06,life:.8,g:6,d:1.5})
   sfx.play('roar',{vol:1,rate:.8,jitter:.03});sfx.play('growl',{vol:1,rate:.55,delay:.3});sfx.play('sf_explosionCrunch_002',{vol:.6,rate:.5})
-  notify('ALICE CANAVARA DÖNÜŞTÜ! Kaç ya da dövüş — mama da işe yarar.',3200);chaos.event('monster',200,p);onShake?.(1.2)
+  notify('Alice canavara dönüştü. Hücumunu duvara çektir, halkayı zıplayarak geç, başına vur.',4200);chaos.event('monster',200,p);onShake?.(1.2)
  }
- function sated(){if(GONENCIYIZ_PVP.ilet('sated'))return; // canavar oyuncuyu yedi: doydu, uzun süre sakin
+ function sated(){if(GONENCIYIZ_ORTAK.ilet('sated'))return; // canavar oyuncuyu yedi: doydu, uzun süre sakin
   if(!dog||!dog.monster)return
   calm(false,true)
  }
  function calm(beaten,ate=false){
   if(!dog||!dog.monster)return
-  const p=dog.base.position.clone();monsterModel.g.visible=false;dog.base=dog.g;dog.g.position.copy(p);dog.g.visible=true;dog.monster=false;dog.anger=0;dog.hunger=beaten?.5:0
+  boss.reset();const p=dog.base.position.clone();monsterModel.g.visible=false;dog.base=dog.g;dog.g.position.copy(p);dog.g.visible=true;dog.monster=false;dog.anger=0;dog.hunger=beaten?.5:0
   dog.mixer=dog.g.userData.mixer||dog.mixer0;dog.clips=dog.clips0;dog.play=dog.play0
   for(let i=0;i<80;i++)chaos.bits.emit(p.x,p.y+1,p.z,(rnd()-.5)*3,rnd()*2,(rnd()-.5)*3,{color:'#f3e6d0',s:.12,life:1.5,g:-.3,d:1.4})
   dog.state=beaten?'sad':'idle';dog.t=0;dog.play(beaten?'Idle_2_HeadLow':'Idle',.3);bark(1,.3,1.3)
@@ -117,7 +119,7 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
  }
 // ── bağlama: mama kabının yanındaki kazığa tasma ipi
  let leash=null
- function tie(){if(GONENCIYIZ_PVP.ilet('tie'))return;
+ function tie(){if(GONENCIYIZ_ORTAK.ilet('tie'))return;
   if(!dog||dog.monster||!bowl||dog.tied)return
   stakeAt=STAKE
   dropBall();dog.state='toTie';dog.t=0;dog.tx=stakeAt[0];dog.tz=stakeAt[1];notify('Alice kabının yanına gidiyor.',1200)
@@ -128,7 +130,7 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
   if(!leash){const stake=new T.Mesh(new T.CylinderGeometry(.03,.035,.4,10),new T.MeshStandardMaterial({color:'#5a3a22'}));stake.position.set(dog.tied.x,.2,dog.tied.z);stake.castShadow=true
    const rope=new T.Mesh(new T.CylinderGeometry(.013,.013,1,6),new T.MeshStandardMaterial({color:'#d1261c',roughness:.6}));yard.add(stake,rope);leash={stake,rope}}
   leash.stake.visible=leash.rope.visible=true;sfx.play('rpg_beltHandle1',{vol:.5});notify('Alice bağlandı. Sabrı sınırlı.',1600)}
- function untie(){if(GONENCIYIZ_PVP.ilet('untie'))return;if(!dog?.tied)return;dog.tied=null;if(leash){leash.stake.visible=leash.rope.visible=false}sfx.play('rpg_cloth1',{vol:.4})}
+ function untie(){if(GONENCIYIZ_ORTAK.ilet('untie'))return;if(!dog?.tied)return;dog.tied=null;if(leash){leash.stake.visible=leash.rope.visible=false}sfx.play('rpg_cloth1',{vol:.4})}
  function updateLeash(){if(!leash||!dog?.tied)return;const a=new T.Vector3(dog.tied.x,.35,dog.tied.z),b=dog.base.position.clone();b.y+=.42;const m=a.clone().lerp(b,.5);m.y-=.08;leash.rope.position.copy(m);leash.rope.scale.y=a.distanceTo(b);leash.rope.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize())}
  // ── yol bulma: bahçe, ev ve havuz başını kaplayan 0,35 m ızgara; hedeften yayılan mesafe alanı. Kapılar açık sayılır (Alice yaklaşınca açılır).
  // Duvar dışında ızgara yoktur: orada doğrudan yürür, önü kapalıysa yana kırar; içeri ve dışarı yalnız bahçe kapılarından geçer.
@@ -174,9 +176,9 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
  const setState=(d,s)=>{d.state=s;d.t=0}
  // canavar en yakın kişiye saldırır: yerel oyuncu, odadaki arkadaşlar, komşular
  function prey(p){const P=getP();let b={x:P.x,z:P.z,me:true,d:hypot(P.x-p.x,P.z-p.z)-(dog.target?.me?.6:0)};if(isDown?.())b.d=1e9;for(const o of others?.()||[]){const d=hypot(o.x-p.x,o.z-p.z)-(dog.target&&!dog.target.me&&dog.target.id===o.id?.6:0);if(d<b.d)b={...o,me:false,d}}return b}
- const ALICE={get dog(){return dog},get mama(){return bowl?.food},transform,calm,pet,sit,feed,scare,tie,untie,sated,hit,parried,hearts,updateLeash,klip:()=>dog.monster?monsterModel.cur:dog.cur,bagla(){stakeAt=STAKE;tieNow()},kapi(p){G_().pet={x:p.x-O_,z:p.z-O_}}}
+ const ALICE={boss,get dog(){return dog},get mama(){return bowl?.food},transform,calm,pet,sit,feed,scare,tie,untie,sated,hit,parried,hearts,updateLeash,klip:()=>dog.monster?monsterModel.cur:dog.cur,bagla(){stakeAt=STAKE;tieNow()},kapi(p){G_().pet={x:p.x-O_,z:p.z-O_}}}
  function updateDog(dt){
-  const d=dog,p=d.base.position,P=GONENCIYIZ_PVP.yakinOyuncu(getP(),p,d.monster)
+  const d=dog,p=d.base.position,P=GONENCIYIZ_ORTAK.yakinOyuncu(getP(),p,d.monster)
   if(!d.play0){d.play0=d.play;d.clips0=d.clips;d.mixer0=d.mixer}
   d.t+=dt;d.barkT-=dt;d.fetchT-=dt;d.hurtT-=dt
   for(const b of chaos.bodies)if(b.fetch>0)b.fetch-=dt
@@ -195,13 +197,13 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
   if(d.monster){
    const tg=d.target=prey(p),dT=hypot(tg.x-p.x,tg.z-p.z);d.stun=max(0,(d.stun||0)-dt)
    d.tx=tg.x;d.tz=tg.z;d.atkT-=dt
-   const r=route(p,tg.x,tg.z),near_=dT<2&&r&&r.steps<12
-   want=d.stun>0||near_&&dT<1.5?0:5.2;arrive=1.3
-   if(near_&&d.atkT<=0&&!d.stun){d.atkT=1.3;d.play('Attack',.1,true);sfx.play('growl',{vol:.9,rate:.72})||sfx.play('bark',{vol:.9,rate:.45,lowpass:800})
-    setTimeout(()=>{if(!d.monster)return;if(d.stun>0)return;const q=d.base.position;if(tg.me){const dd=hypot(P.x-q.x,P.z-q.z);if(dd<2.4&&abs(P.y-q.y)<1.6)onBite?.(18,{x:P.x-q.x,z:P.z-q.z},q)}else onPeerBite?.(tg.id,{x:tg.x-q.x,z:tg.z-q.z})},380)}
-   if(rnd()<dt*.55)sfx.play('growl',{vol:.6,rate:.66})
-   if(rnd()<dt*30)chaos.bits.emit(p.x+(rnd()-.5)*1.5,p.y+.5+rnd()*1.8,p.z+(rnd()-.5)*1.5,0,.6,0,{color:'#1a0d0d',s:.2,life:1.4,g:-.4,d:1.2})
-   if(bowl?.food.visible&&hypot(bowl.x-p.x,bowl.z-p.z)<30){d.tx=bowl.x;d.tz=bowl.z;want=5;arrive=.8;if(hypot(bowl.x-p.x,bowl.z-p.z)<1.4){bowl.food.visible=false;calm(false);return}}
+   const r=route(p,tg.x,tg.z),near_=dT<2.3&&r&&r.steps<14;if(boss.b)boss.b.lost=r?0:(boss.b.lost||0)+dt
+   const B=boss.step(dt,d);if(!d.monster)return;d.bossBusy=B.busy;want=B.busy||near_&&dT<1.7?0:B.want;arrive=1.5
+   if(!B.busy&&near_&&d.atkT<=0){d.atkT=1.35-.15*(boss.b?.ph||1);d.play('Attack',.1,true);sfx.play('growl',{vol:.9,rate:.72})||sfx.play('bark',{vol:.9,rate:.45,lowpass:800})
+    setTimeout(()=>{if(!d.monster||d.stun>0)return;const q=d.base.position;if(tg.me){const dd=hypot(P.x-q.x,P.z-q.z);if(dd<2.8&&abs(P.y-q.y)<1.8)onBite?.(22,{x:P.x-q.x,z:P.z-q.z},q)}else onPeerBite?.(tg.id,{x:tg.x-q.x,z:tg.z-q.z})},360)}
+   if(rnd()<dt*.4)sfx.play('growl',{vol:.55,rate:.66})
+   if(rnd()<dt*(20+20*(boss.b?.ph||1)))chaos.bits.emit(p.x+(rnd()-.5)*1.5,p.y+.5+rnd()*2.2,p.z+(rnd()-.5)*1.5,0,.6,0,{color:boss.b?.ph===3?'#5a0a05':'#1a0d0d',s:.2,life:1.4,g:-.4,d:1.2})
+   if(bowl?.food.visible&&boss.b&&!B.busy&&hypot(bowl.x-p.x,bowl.z-p.z)<30){d.tx=bowl.x;d.tz=bowl.z;want=5;arrive=.8;if(hypot(bowl.x-p.x,bowl.z-p.z)<1.7){bowl.food.visible=false;if(boss.b.hp<boss.b.max*.5){calm(false);return}sfx.play('impact_tin_medium',{vol:.8,rate:.7});notify('Mama kabını devirdi. Canı yarının altına inmeden yemez.',2600)}}
   }else{
    const calmState=['idle','wander','follow','sniff','pace'].includes(d.state)
    // yeni top atıldıysa kovala
@@ -267,11 +269,11 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
   if(d.tied){const L=1.35,ex=p.x-d.tied.x,ez=p.z-d.tied.z,el=hypot(ex,ez);if(el>L){p.x=d.tied.x+ex/el*L;p.z=d.tied.z+ez/el*L}}
   // oyuncunun içinden geçmesin
   else if(!d.monster&&dP<.55&&dP>.01){const nx=P.x+(p.x-P.x)/dP*.55,nz=P.z+(p.z-P.z)/dP*.55,c=cell(nx,nz);if((c<0||nav[c])&&walkY(nx,nz,p.y)){p.x+=(nx-p.x)*min(1,dt*10);p.z+=(nz-p.z)*min(1,dt*10)}}
-  p.y+=(gy(p.x,p.z)-p.y)*min(1,dt*14)
+  if(!(boss.b?.act==='leap'&&boss.b.t>boss.b.tele))p.y+=(gy(p.x,p.z)-p.y)*min(1,dt*14)
   if(d.carry){const b=d.carry;b.sleep=true;b.fetch=0;b.pos.set(p.x+sin(d.yaw)*.46,p.y+.46,p.z+cos(d.yaw)*.46);b.vel.set(0,0,0)}
   d.base.rotation.y=d.yaw
   d.vis=(d.vis||0)+((moved/max(dt,1e-4))-(d.vis||0))*min(1,dt*10)
-  const busy=['pet','sniff','eat','sit','sad'].includes(d.state)||d.hurtT>0||(d.monster&&(d.atkT>.9||d.stun>0))
+  const busy=['pet','sniff','eat','sit','sad'].includes(d.state)||d.hurtT>0||(d.monster&&(d.atkT>.75||d.stun>0||d.bossBusy))
   if(!busy)d.play(d.vis>2.3?'Gallop':d.vis>.2?'Walk':'Idle',.2)
   const ca=d.monster?monsterModel.cur:d.cur;if(ca)ca.timeScale=busy?1:d.vis>2.3?d.vis/(d.monster?5.5:3.6):d.vis>.2?max(.5,d.vis/(d.monster?2:1.1)):1
   for(const b of chaos.bodies){if(b===d.carry||b===d.ball||b.pos.y-p.y>1)continue;const ddx=b.pos.x-p.x,ddz=b.pos.z-p.z,dd=hypot(ddx,ddz)||1,R=d.monster?1:.22;if(dd<b.r+R&&d.speed>1.5){chaos.wake(b);const k=d.monster?3:.25;b.vel.x+=ddx/dd*d.speed*k;b.vel.z+=ddz/dd*d.speed*k;b.vel.y+=d.monster?2:0}
@@ -282,13 +284,14 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
  }
  function dogHud(cam,on=true){
   if(!dog)return
+  boss.hud(on&&dog.monster);if(dog.monster){dog.tag.style.display='none';return}
   if(!on){dog.tag.style.display='none';return}
   const p=dog.base.position,v=new T.Vector3(p.x,p.y+(dog.monster?3.3:1.1),p.z).project(cam),d=cam.position.distanceTo(p)
   const show=v.z<1&&abs(v.x)<1.1&&abs(v.y)<1.1&&d<14
   dog.tag.style.display=show?'':'none';if(!show)return
   dog.tag.style.transform=`translate(${(v.x*.5+.5)*innerWidth}px,${(-v.y*.5+.5)*innerHeight}px) translate(-50%,-100%)`
   dog.tag.className='rvTag dogTag'+(dog.monster?' angry':'')
-  dog.bar.style.width=(dog.monster?max(0,dog.mhp/140):1-dog.hunger)*100+'%'
+  dog.bar.style.width=(dog.monster?1:1-dog.hunger)*100+'%'
   dog.label.textContent=dog.monster?'CANAVAR':dog.tied?'Bağlı · sabır %'+Math.round((dog.patience||0)*100):dog.satedT>0?'Tok':dog.anger>.6?'Sinirli':dog.hunger>.75?'Çok aç':dog.hunger>.5?'Acıktı':dog.state==='sit'?'Oturuyor':dog.state==='home'?'Eve dönüyor':'Mutlu'
  }
  // ── radyo: prosedürel lo-fi
@@ -339,16 +342,16 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
  function update(dt,{garden,page}){
   if(page==='play'&&!garden)build()
   root.visible=!garden;const g=G_();active=!!(garden&&g?.ready);yard.visible=active
-  if(active){if(!yardBuilt)buildYard();if(dog&&!GONENCIYIZ_PVP.alice(dt,ALICE))updateDog(dt)}
+  if(active){if(!yardBuilt)buildYard();if(dog&&!GONENCIYIZ_ORTAK.alice(dt,ALICE))updateDog(dt)}
   if(garden){if(radio?.node){radio.on=false;stopRadio()}return}
   // radyo sesi uzaklıkla azalır, içeride boğuklaşır
   if(radio?.node){const ac=getAC(),P=getP(),d=hypot(P.x-radio.x,P.z-radio.z),inside=P.z>-.45;radio.node.gain.setTargetAtTime((inside?.35:1)/(1+d*.25)*(page==='play'?1:.3)*((window.gsettings||{}).music??1),ac.currentTime,.2)}
   const night=getMode()===2;for(const m of lamps)m.emissiveIntensity=night?2.4:getMode()===0?.6:0
  }
  // karşılama: canavar sersemler ve geri savrulur
- function parried(dir,power=1){if(GONENCIYIZ_PVP.ilet('parried',dir,power))return;if(!dog?.monster)return;dog.stun=1.5*power;dog.kx=dir.x*7;dog.kz=dir.z*7;dog.atkT=1.6;dog.mhp-=10;dog.play('Idle_HitReact_Left',.08,true);sfx.play('growl',{vol:.8,rate:1.15});if(dog.mhp<=0)calm(true)}
- return {parried,sit,tie,untie,route,get bowl(){return bowl},get radio(){return radio},sated,update,candidates,blocked,scare,pet,hit,feed,hud:dogHud,cast(o,dir,maxD){ // kurşun: gövde ve baş küreleri
-  if(!active||!dog)return null;const q=dog.base.position,k=dog.monster?3.1:1;let b=null;for(const [f,y,r] of [[-.28,.52,.2],[.05,.55,.22],[.34,.62,.19],[.52,.8,.13]]){const x=q.x+sin(dog.yaw)*f*k-o.x,yy=q.y+y*k-o.y,z=q.z+cos(dog.yaw)*f*k-o.z,t=x*dir.x+yy*dir.y+z*dir.z;if(t<0||t>maxD)continue;const e=x*x+yy*yy+z*z-t*t,R=r*k;if(e<R*R&&(!b||t<b.D))b={D:t-Math.sqrt(R*R-e),hit:(dm,d)=>hit(dm/16,{x:d.x,z:d.z})}}return b},
-  hitCone(P,yaw,reach,power=1){if(!active||!dog)return false;const q=dog.base.position,dx=q.x-P.x,dz=q.z-P.z,d=hypot(dx,dz),R=reach+(dog.monster?1.2:.2);if(d<R&&(dx*-sin(yaw)+dz*-cos(yaw))>d*.25){hit(power,{x:dx/(d||1),z:dz/(d||1)});return true}return false},get dog(){return dog},get active(){return active}}
+ function parried(dir,power=1){if(GONENCIYIZ_ORTAK.ilet('parried',dir,power))return;if(!dog?.monster)return;dog.stun=1.5*power;dog.kx=dir.x*7;dog.kz=dir.z*7;dog.atkT=1.6;dog.play('Idle_HitReact_Left',.08,true);sfx.play('growl',{vol:.8,rate:1.15});boss.damage(90,dir,dog)}
+ return {radioToggle,parried,sit,tie,untie,route,get bowl(){return bowl},get radio(){return radio},sated,update,candidates,blocked,scare,pet,hit,feed,hud:dogHud,cast(o,dir,maxD){ // kurşun: gövde ve baş küreleri
+  if(!active||!dog)return null;const q=dog.base.position,k=dog.monster?3.6:1;let b=null;for(const [f,y,r,hd] of [[-.28,.52,.2],[.05,.55,.22],[.34,.62,.19],[.52,.8,.14,1]]){const x=q.x+sin(dog.yaw)*f*k-o.x,yy=q.y+y*k-o.y,z=q.z+cos(dog.yaw)*f*k-o.z,t=x*dir.x+yy*dir.y+z*dir.z;if(t<0||t>maxD)continue;const e=x*x+yy*yy+z*z-t*t,R=r*k;if(e<R*R&&(!b||t<b.D))b={D:t-Math.sqrt(R*R-e),hit:(dm,d)=>hit(dm/16,{x:d.x,z:d.z},dm,!!hd)}}return b},
+  hitCone(P,yaw,reach,power=1){if(!active||!dog)return false;const q=dog.base.position,dx=q.x-P.x,dz=q.z-P.z,d=hypot(dx,dz),R=reach+(dog.monster?1.2:.2);if(d<R&&(dx*-sin(yaw)+dz*-cos(yaw))>d*.25){hit(power,{x:dx/(d||1),z:dz/(d||1)});return true}return false},boss,transform,get dog(){return dog},get active(){return active}}
 }
 

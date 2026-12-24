@@ -9,7 +9,8 @@ export function makeBag({notify,gearName,locked=()=>false}){
  const serial=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1
  const defaults=()=>{const s=Array(SIZE).fill(null);s[0]={kind:'fist'};s[1]={kind:'gear'};s[2]={kind:'beer',left:1};s[3]={kind:'sandwich',left:1};s[4]={kind:'water',left:1};s[5]={kind:'apple',left:1};return s}
  try{const d=JSON.parse(localStorage.getItem(KEY));slots=d.slots.length===SIZE?d.slots:defaults();held=d.held||0;receipt=d.receipt||'';lastBurn=d.lastBurn||Date.now()}catch{slots=defaults()}
- const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({slots,held,receipt,lastBurn}))}catch{}}
+ let kept=null
+ const save=()=>{if(kept)return;try{localStorage.setItem(KEY,JSON.stringify({slots,held,receipt,lastBurn}))}catch{}}
  const fistAt=()=>Math.max(0,slots.findIndex(e=>e?.kind==='fist'))
  slots=slots.map(e=>e&&kinds[e.kind]?e:null)
  if(!slots[held])held=fistAt()
@@ -95,6 +96,12 @@ export function makeBag({notify,gearName,locked=()=>false}){
  }
  return {
   find:k=>slots.findIndex(e=>e?.kind===k),refill(i){if(slots[i]){slots[i].left=1;save();key=''}},add,select,consume,burn,swap,drop,info,receive,locked,
+  // maç: çanta kenara konur, maç silahları verilir, çıkışta geri gelir
+  stash(){if(kept)return;kept={slots,held};slots=Array(SIZE).fill(null);slots[0]={kind:'fist'};held=0;key=''},
+  unstash(){if(!kept)return;const k=kept;kept=null;slots=k.slots;held=slots[k.held]?k.held:fistAt();key='';save()},
+  arm(L){if(!kept)return;slots=Array(SIZE).fill(null);L.slice(0,4).forEach((k,i)=>{slots[i]={kind:k,left:1,serial:serial()}});slots[4]={kind:'fist'};held=0;key=''},
+  armExtra(k){if(!kept)return;const h=slots.findIndex(e=>e?.kind===k),i=h>=0?h:3;slots[i]={kind:k,left:1,serial:serial()};held=i;key=''},
+  get kept(){return !!kept},
   organize(){
    if(locked())return false
    const current=slots[held]

@@ -16,12 +16,18 @@ export const GAMES=[
  ['futbol','Mini kale','circle-dot','gol',0,'60 saniyede robot kalecilere atılan gol. Gönen.'],
  ['mac','Takım maçı','trophy','gol',0,'6–7 dakikalık takım maçlarında attığın goller. Sıralama toplam gole göre.',1],
  ['poligon','Poligon','target','puan',0,'40 saniye. Kafa 100, gövde 50; uzak hedef daha çok yazar. Gönen.'],
+ ['pvp','PvP','crosshair','öldürme',0,'Tek maçta en çok öldürme. Sıralama toplam öldürmeye göre.',1],
+ ['kosu','Orman koşusu','footprints','sn',1,'Orman patikasında 16 halka. En kısa süre. Gönen.'],
+ ['maden','Vagon turu','link','puan',0,'Eski madende bir tur: altın topla, hızlı bitir. Gönen.'],
+ ['kristal','Kristal hafızası','sparkles','nota',0,'Kristal mağarada sırayla çalınan nota sayısı. Gönen.'],
+ ['zindan','Mahzen','swords','kat',0,'Unutulmuş mahzende inilen en derin kat. Gönen.'],
+ ['atlayis','Yüksek atlama','waves','puan',0,'34. kattan havuza tek atlayışın puanı: hareket, giriş ve hedef. Kartal.'],
  ['sarma','Ciguranzi','leaf','%',0,'Ciguranzi kalitesi.'],
  ['dus','Duş','shower-head','sn',1,'En kısa sürede temizlen.'],
  ['ikinma','Tuvalet','toilet','sn',1,'En hızlı rahatlama.'],
  ['pompa','Pompa','wrench','sn',1,'Tıkanıklığı en hızlı aç.']
 ]
-export const FREE=[['three','Üçlük','circle-dot'],['dunk','Smaç','trophy'],['strike','Strike','trophy'],['flip','Geri takla','person-standing'],['assist','Asist','footprints'],['match','Maç','trophy'],['win','Galibiyet','trophy'],['kill','Öldürme','skull'],['ko','Yere serme','hand-metal'],['death','Bayılma','heart'],['alice','Alice’e yem olma','paw-print'],['fall','Düşme','person-standing'],['blackout','Sızma','bed'],['fart','Osuruk','wind'],['wet','Altına kaçırma','droplets'],['burst','Patlama','bomb'],['drink','İçilen','beer'],['puke','Kusma','droplets'],['eat','Yenen','hamburger'],['throw','Fırlatma','rocket'],['goal','Serbest gol','circle-dot'],['kick','Şut','footprints'],['tackle','Kazanılan ikili mücadele','footprints'],['foul','Yaptığın faul','hand-metal'],['cone','Altın kozalak','sparkles'],['wolf','Püskürtülen kurt','paw-print'],['trick','Kaykay hareketi','gamepad-2'],['rail','Korkulukta metre','gamepad-2'],['walk','Yürünen metre','footprints'],['chaos','Kaos puanı','flame']]
+export const FREE=[['pvpKill','PvP öldürme','crosshair'],['pvpWin','PvP galibiyet','trophy'],['pvpDeath','PvP ölüm','skull'],['kat','Mahzen katı','swords'],['kemik','İskelet','skull'],['kral','Kral Kemik','crown'],['three','Üçlük','circle-dot'],['dunk','Smaç','trophy'],['strike','Strike','trophy'],['flip','Geri takla','person-standing'],['assist','Asist','footprints'],['match','Maç','trophy'],['win','Galibiyet','trophy'],['kill','Öldürme','skull'],['ko','Yere serme','hand-metal'],['death','Bayılma','heart'],['alice','Alice’e yem olma','paw-print'],['fall','Düşme','person-standing'],['blackout','Sızma','bed'],['fart','Osuruk','wind'],['wet','Altına kaçırma','droplets'],['burst','Patlama','bomb'],['drink','İçilen','beer'],['puke','Kusma','droplets'],['eat','Yenen','hamburger'],['throw','Fırlatma','rocket'],['goal','Serbest gol','circle-dot'],['kick','Şut','footprints'],['tackle','Kazanılan ikili mücadele','footprints'],['foul','Yaptığın faul','hand-metal'],['cone','Altın kozalak','sparkles'],['wolf','Püskürtülen kurt','paw-print'],['boss','Devrilen canavar','skull'],['trick','Kaykay hareketi','gamepad-2'],['rail','Korkulukta metre','gamepad-2'],['walk','Yürünen metre','footprints'],['chaos','Kaos puanı','flame']]
 const KEY='gonenciyiz.scores'
 export function makeScores({name,notify,bank}){
  let D=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}})();D.users=D.users||[];D.games=D.games||{};D.stats=D.stats||{};D.queue=D.queue||[]

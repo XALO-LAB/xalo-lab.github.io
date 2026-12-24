@@ -28,6 +28,7 @@ export function sfx(getAc){
   lighter(){const ac=live();if(!ac)return;noise(ac,{type:'highpass',f:3000,gain:.2,dur:.05});noise(ac,{type:'bandpass',f:900,q:.8,gain:.12,dur:.5,delay:.08})},
   pee(dur=4.5){const ac=live();if(!ac)return;noise(ac,{type:'bandpass',f:2600,f2:1900,q:1.6,gain:.16,dur,attack:.25,am:9,amDepth:.35})},
   fart(){const ac=live();if(!ac)return;const d=.5+Math.random()*.6;noise(ac,{type:'lowpass',f:180,f2:90,q:4,gain:.5,dur:d,attack:.02,am:22+Math.random()*14,amDepth:.9});tone(ac,{type:'sawtooth',f:95,f2:60,gain:.07,dur:d})},
+  splash(k=1){const ac=live();if(!ac)return;noise(ac,{type:'lowpass',f:2600,f2:240,q:.6,gain:.55*k,dur:1.1,attack:.004});noise(ac,{type:'highpass',f:1700,gain:.22*k,dur:1.5,attack:.02,delay:.03});tone(ac,{f:130,f2:42,gain:.4*k,dur:.45});for(let i=0;i<7;i++)tone(ac,{f:380+Math.random()*500,f2:160,gain:.05,dur:.1,delay:.45+i*.13+Math.random()*.08})},
   plop(){const ac=live();if(!ac)return;tone(ac,{f:520,f2:90,gain:.4,dur:.16});noise(ac,{type:'bandpass',f:1200,q:2,gain:.12,dur:.18,delay:.03})},
   grunt(){const ac=live();if(!ac)return;tone(ac,{type:'sawtooth',f:130,f2:105,gain:.06,dur:.6,attack:.08});noise(ac,{type:'bandpass',f:500,q:3,gain:.05,dur:.6,attack:.1})},
   flush(){const ac=live();if(!ac)return;noise(ac,{type:'lowpass',f:2400,f2:400,q:.7,gain:.35,dur:3,attack:.15});noise(ac,{type:'bandpass',f:700,f2:300,q:1.5,gain:.2,dur:2.6,delay:.4})},
