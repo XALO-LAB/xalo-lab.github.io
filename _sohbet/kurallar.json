@@ -30,6 +30,12 @@
         "$diger": { ".validate": false }
       }
     },
+    "bildirim": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.val() === auth.token.email && auth.token.email_verified === true && root.child('uyeler/' + auth.uid).exists()))"
+      }
+    },
     "adlar": {
       "$ad": {
         ".read": "auth != null",

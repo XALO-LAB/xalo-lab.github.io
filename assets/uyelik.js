@@ -1,4 +1,4 @@
-// Google ile giriş ve üyelik. Veritabanında yalnızca seçilen ad ve yüz durur; Google adı ve e-posta yazılmaz.
+// Google ile giriş ve üyelik. Veritabanında seçilen ad ve yüz durur; e-posta yalnızca bildirim açıkken, başkası okuyamadan durur.
 const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
 let hazirlik = null, A = null, giris = null;
 
@@ -16,7 +16,7 @@ export function hazirla(anahtar, taban, degisti) {
 export const girisYap = () => A.signInWithPopup(giris, new A.GoogleAuthProvider());
 export const cikisYap = () => A.signOut(giris);
 export const kimlik = () => giris?.currentUser?.uid;
-export const eposta = () => giris?.currentUser?.email; // Yalnızca tarayıcıda kalır, hiçbir yere yazılmaz.
+export const eposta = () => giris?.currentUser?.email; // Yalnızca bildirim açılırsa veritabanına yazılır.
 export const jeton = () => giris.currentUser.getIdToken();
 
 export class Red extends Error {} // Kuralların geri çevirdiği istek
@@ -41,6 +41,9 @@ export async function uyeYaz(taban, eski, ad, yuz) {
   await istek(taban, "", veri);
   return veri[`uyeler/${uid}`];
 }
+// Bildirim: kayıt varsa açık, silinince kapalı.
+export const bildirimOku = async (taban) => !!(await istek(taban, `bildirim/${kimlik()}`));
+export const bildirimYaz = (taban, acik) => istek(taban, "", { [`bildirim/${kimlik()}`]: acik ? eposta() : null });
 export const mesajYaz = (taban, uye, metin) => {
   const uid = kimlik(), zaman = { ".sv": "timestamp" };
   return istek(taban, "", { [`sohbet/${crypto.randomUUID()}`]: { uid, ad: uye.ad, yuz: uye.yuz, metin, zaman }, [`son/${uid}`]: zaman });

@@ -1,5 +1,12 @@
 # Güncelleme notları. En yeni en üstte. Uygulamanın sitede görünen sürümü, buradaki ilk kaydından gelir.
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
+- uygulama: site
+  ad: XALO LAB
+  surum: "2.2"
+  tarih: 24 Aralık 2026
+  notlar:
+    - Sahneye El eklendi. Boşluğa tıklayınca oyuncak düşmüyor, herkes tutulup dokunulabiliyor.
+    - Sohbet üyeleri yeni mesaj ve güncellemeleri e-postayla alabiliyor. Ayar mesaj kutusunun altında.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "18.2"
