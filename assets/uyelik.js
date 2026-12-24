@@ -41,9 +41,13 @@ export async function uyeYaz(taban, eski, ad, yuz) {
   await istek(taban, "", veri);
   return veri[`uyeler/${uid}`];
 }
-// Bildirim: kayıt varsa açık, silinince kapalı.
-export const bildirimOku = async (taban) => !!(await istek(taban, `bildirim/${kimlik()}`));
-export const bildirimYaz = (taban, acik) => istek(taban, "", { [`bildirim/${kimlik()}`]: acik ? eposta() : null });
+// Bildirim: açıkken adres durur. Kapatınca adres silinir, yerine kapattığı yazılır ki kendiliğinden yeniden açılmasın.
+// Açık: true, üye kapattı: false, hiç seçilmedi: null.
+export async function bildirimOku(taban) {
+  const [adres, kapali] = await Promise.all([istek(taban, `bildirim/${kimlik()}`), istek(taban, `bildirimKapali/${kimlik()}`)]);
+  return adres ? true : kapali ? false : null;
+}
+export const bildirimYaz = (taban, acik) => istek(taban, "", { [`bildirim/${kimlik()}`]: acik ? eposta() : null, [`bildirimKapali/${kimlik()}`]: acik ? null : true });
 export const mesajYaz = (taban, uye, metin) => {
   const uid = kimlik(), zaman = { ".sv": "timestamp" };
   return istek(taban, "", { [`sohbet/${crypto.randomUUID()}`]: { uid, ad: uye.ad, yuz: uye.yuz, metin, zaman }, [`son/${uid}`]: zaman });

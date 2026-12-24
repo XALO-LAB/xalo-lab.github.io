@@ -2,6 +2,12 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: site
   ad: XALO LAB
+  surum: "2.3"
+  tarih: 24 Aralık 2026
+  notlar:
+    - E-posta bildirimleri bütün sohbet üyelerinde açık başlıyor. İstemeyen mesaj kutusunun altından kapatabilir.
+- uygulama: site
+  ad: XALO LAB
   surum: "2.2"
   tarih: 24 Aralık 2026
   notlar:
