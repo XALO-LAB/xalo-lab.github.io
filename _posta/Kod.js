@@ -2,10 +2,12 @@
 // Beş dakikada bir bakar. Yeni sohbet mesajlarını ve yeni sürüm notlarını bildirimi açık üyelere gönderir.
 const SITE = "https://xalo-lab.github.io";
 const VERI = "https://xalo-lab-default-rtdb.firebaseio.com";
+const GONDEREN = "xalo.lab@gmail.com"; // E-postalar yalnızca bu hesaptan gider. Başka hesapta kurulan görev bir şey göndermez.
 const ARA = 60 * 60 * 1000; // Aynı türden iki e-posta arasında en az bir saat geçer, aradakiler tek e-postada toplanır.
 
 // Bir kez elle çalıştırılır. Eski mesaj ve notlar gönderilmez.
 function kur() {
+  if (!gonderen()) throw new Error(`Bu görevi ${GONDEREN} hesabıyla çalıştır.`);
   for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t);
   uyeler(); // Veritabanı izni yoksa burada durur.
   PropertiesService.getScriptProperties().setProperties({ sonMesaj: String(Date.now()), notlar: JSON.stringify(notlar().map(anahtar)), mesajPosta: "0", notPosta: "0", giden: "[]" });
@@ -23,6 +25,7 @@ function deneme() {
 }
 
 function kontrol() {
+  if (!gonderen()) return;
   const kilit = LockService.getScriptLock();
   if (!kilit.tryLock(1000)) return;
   try {
@@ -57,6 +60,7 @@ function mesajKontrol() {
   for (const [adres, m] of alici) gonder(adres, mesajPostasi(m));
 }
 
+const gonderen = () => Session.getEffectiveUser().getEmail() === GONDEREN;
 const anahtar = (n) => `${n.uygulama} ${n.surum}`;
 const notlar = () => getir(`${SITE}/notlar.json?t=${Date.now()}`);
 const uyeler = () => getir(`${VERI}/bildirim.json`, { Authorization: `Bearer ${ScriptApp.getOAuthToken()}` }) || {};
