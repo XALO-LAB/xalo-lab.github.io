@@ -85,7 +85,7 @@ function sablon(resim, alt, ozet, govde, dugme, adres) {
 <tr><td style="padding:28px 24px 8px;${YAZI};font-size:16px;line-height:1.5">${govde}</td></tr>
 <tr><td style="padding:12px 24px 32px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${S}" style="border:4px solid ${L}"><a href="${adres}" style="display:inline-block;padding:12px 24px;${YAZI};font-size:16px;font-weight:bold;text-decoration:none">${dugme}</a></td></tr></table></td></tr>
 </table>
-<p style="max-width:600px;margin:16px auto 0;${YAZI};font-size:13px;line-height:1.5">Bu e-posta, XALO LAB sohbetinde bildirimi açtığın için geldi.<br><a href="${SITE}/?bildirim=kapat#sohbet" style="color:${L}">Bildirimleri kapat</a></p>
+<p style="max-width:600px;margin:16px auto 0;${YAZI};font-size:13px;line-height:1.5">Bu e-posta, XALO LAB sohbetine üye olduğun için geldi.<br><a href="${SITE}/?bildirim=kapat#sohbet" style="color:${L}">Bildirimleri kapat</a></p>
 </td></tr></table></body></html>`;
 }
 function mesajPostasi(m) {

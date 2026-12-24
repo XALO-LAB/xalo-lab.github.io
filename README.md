@@ -52,7 +52,7 @@ Mesaj silmek için veritabanının **Data** sekmesinde `sohbet` altındaki kayd�
 
 ## E-posta bildirimleri
 
-Yeni sohbet mesajı ve yeni sürüm notu, sohbette bildirimi açık üyelere e-postayla gider. Gönderen, siteye özel bir Gmail hesabındaki Google Apps Script görevidir (`_posta/`). Beş dakikada bir bakar. Aynı türden iki e-posta arasında en az bir saat bırakır, aradakileri tek e-postada toplar. Gmail'in günlük sınırı 100 alıcıdır.
+Yeni sohbet mesajı ve yeni sürüm notu, sohbet üyelerine e-postayla gider. Bildirim her üyede açık başlar, isteyen mesaj kutusunun altından kapatır. Eski bir üyenin adresi, sohbeti giriş yapmış olarak ilk açışında kaydolur. Gönderen, siteye özel bir Gmail hesabındaki Google Apps Script görevidir (`_posta/`). Beş dakikada bir bakar. Aynı türden iki e-posta arasında en az bir saat bırakır, aradakileri tek e-postada toplar. Gmail'in günlük sınırı 100 alıcıdır.
 
 1. Göndereceği Gmail hesabını Firebase'de **Project settings > Users and permissions** altında **Viewer** olarak ekle, gelen daveti o hesapla kabul et.
 2. O hesapla https://script.new adresini aç. `_posta/Kod.js` içeriğini `Code.gs` dosyasına yapıştır.

@@ -100,14 +100,15 @@ async function girisDegisti(k) {
     uye = await uyeOku(taban);
     if (kimlik() !== k.uid) return;
     if (!uye) { zil.checked = true; return kayitAc(); }
-    zil.checked = await bildirimOku(taban).catch(() => false);
+    const secim = await bildirimOku(taban).catch(() => false);
     if (kimlik() !== k.uid) return;
+    zil.checked = secim !== false;
     hazir();
     if (kapatIstegi()) {
       history.replaceState(null, "", "/#sohbet");
       zil.checked = false;
       zilYaz();
-    }
+    } else if (secim === null) zilYaz(); // Daha önce seçim yapmamış üyede açık başlar.
   } catch {
     durum.textContent = "Üyeliğin okunamadı. Sayfayı yenile.";
   }
@@ -119,7 +120,7 @@ async function zilYaz() {
   zil.disabled = true;
   try {
     await bildirimYaz(taban, acik);
-    durum.textContent = acik ? "E-posta bildirimleri açık." : "E-posta bildirimleri kapandı, adresin silindi.";
+    durum.textContent = acik ? "E-posta bildirimleri açık. İstemezsen işareti kaldır." : "E-posta bildirimleri kapandı, adresin silindi.";
   } catch {
     zil.checked = !acik;
     durum.textContent = "Bildirim ayarı kaydedilemedi. Yeniden dene.";
