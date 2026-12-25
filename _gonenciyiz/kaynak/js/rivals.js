@@ -45,7 +45,7 @@ export function makeRivals({scene,buildActor,removeActor,chaos,bank,notify,getP,
  const KIND={fist:{dmg:9,kb:2.2,s:'impact_punch_medium'},kick:{dmg:16,kb:5.5,s:'impact_punch_heavy',down:true},bat:{dmg:20,kb:6,s:'impact_wood_heavy',down:true},hammer:{dmg:26,kb:4.5,s:'impact_plank_medium',down:true},
   pan:{dmg:18,kb:5,s:'impact_metal_light',down:true,line:'pan',col:'#fff2b0'},pillow:{dmg:3,kb:7,s:'impact_soft_heavy',line:'pillow',feathers:true},fish:{dmg:7,kb:3,s:'impact_soft_medium',line:'fish',col:'#9fe0ff'},
   sword:{dmg:12,kb:3.5,s:'impact_wood_medium'},umbrella:{dmg:8,kb:4,s:'impact_generic_light'},slipper:{dmg:8,kb:2.5,s:'impact_plate_light',line:'slipper'},
-  ball:{dmg:7,kb:3.5,s:'impact_soft_heavy'},dart:{dmg:4,kb:1.4,s:'impact_soft_medium'},pebble:{dmg:10,kb:2.2,s:'impact_generic_light'},object:{dmg:6,kb:2.5,s:'impact_wood_medium'},blast:{dmg:30,kb:9,s:'impact_punch_heavy',down:true,line:'boom'}}
+  ball:{dmg:7,kb:3.5,s:'impact_soft_heavy'},dart:{dmg:4,kb:1.4,s:'impact_soft_medium'},pebble:{dmg:10,kb:2.2,s:'impact_generic_light'},object:{dmg:6,kb:2.5,s:'impact_wood_medium'},mermi:{dmg:1,kb:3,s:'impact_punch_medium',line:'boom'},blast:{dmg:30,kb:9,s:'impact_punch_heavy',down:true,line:'boom'}}
  function damage(n,kind,dir,power=1,at=null){
   if(!n||n.mood==='down'&&kind!=='blast')return false
   const K=KIND[kind]||KIND.fist,now=time
@@ -169,6 +169,8 @@ export function makeRivals({scene,buildActor,removeActor,chaos,bank,notify,getP,
    if(!n.bub.hidden){n.bub.style.display=vis?'':'none';n.bub.style.transform=`translate(${x}px,${y-26}px) translate(-50%,-100%)`}
   }
  }
- return {update,hud,melee,damage,spray,blast,scare,get list(){return list}}
+ // kurşun: baş ve gövde küreleri
+ function cast(o,d,m){let r=null;for(const n of list){if(n.mood==='down')continue;for(const [y,R,h] of [[1.63,.17,1],[1.3,.25,0],[.95,.24,0],[.5,.2,0]]){const x=n.pos.x-o.x,v=y-o.y,z=n.pos.z-o.z,t=x*d.x+v*d.y+z*d.z,e=x*x+v*v+z*z-t*t;if(t<0||e>R*R)continue;const D=t-Math.sqrt(R*R-e);if(D<m&&(!r||D<r.D))r={D,hit:h?n.kb1||=(q,v)=>damage(n,'mermi',v,q*1.6,n.pos.clone().setY(1.6)):n.kb0||=(q,v)=>damage(n,'mermi',v,q*.7,n.pos.clone().setY(1.2))}}}return r}
+ return {cast,update,hud,melee,damage,spray,blast,scare,get list(){return list}}
 }
 

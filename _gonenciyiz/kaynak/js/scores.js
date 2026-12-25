@@ -12,7 +12,7 @@ export const GAMES=[
  ['basket','Basket','circle-dot','sayı',0,'Yay içinden 2, dışından 3 sayı. Sıralama toplam sayıya göre.',1],
  ['dart','Dart','target','puan',0,'Üç okun toplamı. En yüksek 180.'],
  ['kaykay','Kaykay','gamepad-2','puan',0,'Tek kombodaki en yüksek puan.'],
- ['strike','Bowling','trophy','strike',0,'On lobutu tek atışta devir. Sıralama toplam strike sayısına göre.',1],
+ ['strike','Bowling','trophy','puan',0,'Devrilen her lobut 1 puan, strike 20 puan. Sıralama toplam puana göre.',1],
  ['futbol','Mini kale','circle-dot','gol',0,'60 saniyede robot kalecilere atılan gol. Gönen.'],
  ['mac','Takım maçı','trophy','gol',0,'6–7 dakikalık takım maçlarında attığın goller. Sıralama toplam gole göre.',1],
  ['bmac','Basket maçı','trophy','sayı',0,'Tek maçta attığın en çok sayı. Sıralama toplam sayıya göre. Gönen.',1],

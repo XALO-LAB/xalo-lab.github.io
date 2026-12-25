@@ -10,7 +10,8 @@ const wrap=a=>atan2(sin(a),cos(a))
 const FLIP={Numpad4:['Kickflip',100,.46,1,0],Numpad6:['Heelflip',110,.46,-1,0],Numpad5:['Pop shuvit',90,.42,0,.5],Numpad7:['360 flip',320,.6,1,1],Numpad9:['Hardflip',260,.55,1,-.5]}
 const GRIND={'':['50-50',0,0,0],Numpad5:['Boardslide',pi/2,0,0],Numpad9:['Nosegrind',0,.2,0],Numpad7:['Smith',.32,-.14,.22],Numpad1:['5-0',0,-.2,0],Numpad3:['Nosegrind',0,.2,0]}
 export const PAD=[['7','360 flip'],['8','Ollie'],['9','Hardflip'],['4','Kickflip'],['5','Shuvit'],['6','Heelflip'],['1','Manual'],['2','Nollie'],['3','Nose manual'],['0','Havada tut: Indy grab']]
-export function makeSkate({P,hero,free,rail,chaos,bank,scores,model,bail,mods={},settings}){
+// v24: her haritada. gnd zemini verir; duz yalnız Kartal’da doğru (korkuluk orada, zemin 0)
+export function makeSkate({P,hero,free,gnd=()=>0,duz=()=>true,rail,chaos,bank,scores,model,bail,mods={},settings}){
  const M=k=>mods[k]?.()??1
  // korkuluk: tek parça çizgi, birikimli uzunluk
  const pts=rail.pts,cum=[0];for(let i=1;i<pts.length;i++)cum.push(cum[i-1]+hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));const LEN=cum[cum.length-1],TOP=rail.y
@@ -43,7 +44,7 @@ export function makeSkate({P,hero,free,rail,chaos,bank,scores,model,bail,mods={}
   S.list=[];S.base=0;S.used={}
  }
  function fail(why){
-  if(S.list.length){hud.className='on bail';hudT=1.4}S.list=[];S.base=0;S.used={};S.trick=S.grind=S.manual=S.hop=null;S.wantManual='';S.grab=0;S.air=false;S.vy=0;P.y=0;const s=S.s;S.s=0;board.visible=false;bank.play('skateland1',{vol:.7,rate:.8});bail(S.h,s,why);stop(true)
+  if(S.list.length){hud.className='on bail';hudT=1.4}S.list=[];S.base=0;S.used={};S.trick=S.grind=S.manual=S.hop=null;S.wantManual='';S.grab=0;S.air=false;S.vy=0;P.y=gnd(P.x,P.z);const s=S.s;S.s=0;board.visible=false;bank.play('skateland1',{vol:.7,rate:.8});bail(S.h,s,why);stop(true)
  }
  const pop=(v,name,pts)=>{S.vy=v*Math.sqrt(M('skateJump'));S.air=true;S.airT=0;S.spin=0;S.manual=null;if(S.grind)leave();bank.play(rnd()<.5?'ollie1':'ollie2',{vol:.75});S.crouch=0;if(name)add(name,pts)}
  function flip(code){const f=FLIP[code];if(S.trick){if(S.trick.code===code&&S.trick.n<3&&S.trick.t<S.trick.dur*.8){S.trick.n++;S.trick.dur+=f[2]*.62}return}S.trick={code,f,t:0,dur:f[2],n:1};bank.play('swing2',{vol:.3,rate:1.4})}
@@ -73,7 +74,7 @@ export function makeSkate({P,hero,free,rail,chaos,bank,scores,model,bail,mods={}
  // ── korkuluk oyunu
  function ride(u,d,s,k=GRIND['']){S.air=false;S.vy=0;S.spin=0;S.hop=null;S.grind={u,d,s:max(3.6,s),k,b:0,v:(rnd()<.5?-1:1)*.1,t:0,acc:0,m:0,score:0,lap:0,mx:0,gust:0,gustT:3.4+rnd(),gustD:0,warn:0,jump:null,flash:0};bank.play('parry1',{vol:.4,rate:.8});add(k[0],70);chaos.event('grind',40,P)}
  // "Demire çık": yakındaki korkuluğa zıplar, uzun kalan yöne doğru kayar
- function reach(){if(S.grind||S.hop||S.exit||S.air||S.trick)return null;const q=near(P.x,P.z);return q&&q.d<1.9?q:null}
+ function reach(){if(!duz()||S.grind||S.hop||S.exit||S.air||S.trick)return null;const q=near(P.x,P.z);return q&&q.d<1.9?q:null}
  function mount(yaw){
   const q=reach();if(!q)return false;if(!S.on)start();endManualQuiet()
   const h=S.s>1?S.h:yaw,c=-(sin(h)*q.tx+cos(h)*q.tz);let d=abs(c)>.3?(c>0?1:-1):(LEN-q.u>q.u?1:-1);if((d>0?LEN-q.u:q.u)<5)d=-d
@@ -96,7 +97,7 @@ export function makeSkate({P,hero,free,rail,chaos,bank,scores,model,bail,mods={}
  }
  const balance=(o,dt,ix)=>{o.t+=dt;o.v+=(o.b*2.1+sin(o.t*2.7+o.t*o.t*.3)*1.1*(1+o.t*.16)+ix*5.2)*dt*M('skateBal');o.v*=Math.exp(-dt*.9);o.b+=o.v*dt;hB.firstChild.style.left=50+o.b*50+'%';return abs(o.b)<1}
  function land(){
-  const ok=!S.trick||S.trick.t>S.trick.dur*.86;S.air=false;S.vy=0;P.y=0
+  const ok=!S.trick||S.trick.t>S.trick.dur*.86;S.air=false;S.vy=0;P.y=gnd(P.x,P.z)
   if(!ok)return fail('Hareketi bitiremedin')
   if(S.trick)done();if(S.grab>0)endGrab();const turns=round(abs(S.spin)/pi);if(turns>0){add(turns*180+'',turns*120);if(turns%2)S.fakie=!S.fakie}S.spin=0
   bank.play('skateland'+(rnd()<.5?1:2),{vol:.55});S.crouch=1;S.idle=0;if(S.wantManual&&S.s>1.2)startManual(S.wantManual);S.wantManual=''
@@ -131,9 +132,10 @@ export function makeSkate({P,hero,free,rail,chaos,bank,scores,model,bail,mods={}
    S.airT+=dt;if(ix&&!S.exit)S.spin-=ix*dt*3.8
    S.vy-=G*dt;P.y+=S.vy*dt
    if(S.trick){S.trick.t+=dt;if(S.trick.t>=S.trick.dur)done()}
-   if(S.grab>0){if(S.grabOn&&P.y>.25)S.grab+=dt;else endGrab()}
+   if(S.grab>0){if(S.grabOn&&P.y-gnd(P.x,P.z)>.25)S.grab+=dt;else endGrab()}
   }
   // yatay
+  const y0=duz()?0:gnd(P.x,P.z)
   const vx=-sin(S.h)*S.s,vz=-cos(S.h)*S.s
   if(S.exit){S.exit.t-=dt;P.x+=S.exit.x*3.4*dt+vx*dt*.5;P.z+=S.exit.z*3.4*dt+vz*dt*.5;if(S.exit.t<=0&&free(P.x,P.z))S.exit=null;else if(S.exit.t<-.4){const c=chaos.spot(P.x,P.z,.3);P.x=c[0];P.z=c[1];S.exit=null}}
   else{
@@ -141,17 +143,22 @@ export function makeSkate({P,hero,free,rail,chaos,bank,scores,model,bail,mods={}
    if(free(nx,nz)){P.x=nx;P.z=nz}
    else{
     // havada, korkuluk hizasında: kay
-    if(S.air&&!(S.cool>0)&&S.s>1.1&&P.y>TOP-.42&&P.y<TOP+.75&&S.vy<3.2){const q=near(P.x,P.z);if(q&&q.d<.62){const c=-(sin(S.h)*q.tx+cos(S.h)*q.tz),d=c>=0?1:-1;if(S.trick&&S.trick.t<S.trick.dur*.7)return fail('Korkuluğa takıldın');if(S.trick)done();if(S.grab>0)endGrab();ride(q.u,d,S.s*max(.6,abs(c)),GRIND[S.held&&GRIND[S.held]?S.held:'']);return}}
+    if(duz()&&S.air&&!(S.cool>0)&&S.s>1.1&&P.y>TOP-.42&&P.y<TOP+.75&&S.vy<3.2){const q=near(P.x,P.z);if(q&&q.d<.62){const c=-(sin(S.h)*q.tx+cos(S.h)*q.tz),d=c>=0?1:-1;if(S.trick&&S.trick.t<S.trick.dur*.7)return fail('Korkuluğa takıldın');if(S.trick)done();if(S.grab>0)endGrab();ride(q.u,d,S.s*max(.6,abs(c)),GRIND[S.held&&GRIND[S.held]?S.held:'']);return}}
     const gx=free(nx,P.z),gz=free(P.x,nz);if(gx)P.x=nx;if(gz)P.z=nz
     if(!gx&&!gz){if(S.s>6.4&&!S.air)return fail('Çarptın');S.s*=.2;S.h+=pi*.0}else{S.s*=Math.exp(-dt*3.2);const t=gx?atan2(-Math.sign(vx),0):atan2(0,-Math.sign(vz));if(!S.air)S.h+=wrap(t-S.h)*min(1,dt*5)}
    }
   }
-  if(S.air&&P.y<=0&&!S.exit)land()
-  if(S.air&&S.exit&&P.y<.02)P.y=.02
+  // engebeli zemin: iniş hızlandırır, çıkış yavaşlatır; tümsekten hızla çıkan havalanır
+  const y1=duz()?0:gnd(P.x,P.z)
+  if(!duz()&&!S.air){const yol=max(.001,S.s*dt),eg=max(-.6,min(.6,(y1-y0)/yol));if(S.s>.3){S.eg=(S.eg||0)+(eg-(S.eg||0))*min(1,dt*9);S.s=max(0,S.s-S.eg*9*dt)}
+   if(P.y-y1>.16&&S.s>2.4){S.air=true;S.airT=0;S.spin=0;S.manual=null;S.vy=max(0,min(5,(S.eg||0)*S.s))}else P.y=y1>P.y?y1:P.y+(y1-P.y)*min(1,dt*22)}
+  if(S.air&&P.y<=y1&&S.vy<=0&&!S.exit)land()
+  else if(S.air&&P.y<y1)P.y=y1
+  if(S.air&&S.exit&&P.y<y1+.02)P.y=y1+.02
   if(!S.air&&!S.manual&&S.list.length){S.idle+=dt;if(S.idle>1.15)bankIt()}
  }
- function start(){make();S.on=true;S.h=hero.rotation.y;S.s=0;S.air=false;S.vy=0;S.trick=S.grind=S.manual=S.exit=S.hop=null;S.list=[];S.base=0;S.used={};S.fakie=false;board.visible=true;pad.classList.toggle('on',settings.skateHelp!==false);bank.play('skateland2',{vol:.5})}
- function stop(q){if(!S.on)return;railEl.className='';if(S.grind){railScore();const p=side(S.grind.u);if(p){P.x=p.x;P.z=p.z}}if(!q)bankIt();S.on=false;board.visible=false;pad.classList.remove('on');bank.level('skateroll',0,{tc:.08});bank.level('grind',0,{tc:.05});if(S.grind||S.exit||S.air||S.hop){const c=chaos.spot(P.x,P.z,.3);if(!free(P.x,P.z)){P.x=c[0];P.z=c[1]}P.y=0}S.grind=S.exit=S.manual=S.trick=S.hop=null;S.air=false}
+ function start(){make();S.on=true;S.eg=0;S.h=hero.rotation.y;S.s=0;S.air=false;S.vy=0;S.trick=S.grind=S.manual=S.exit=S.hop=null;S.list=[];S.base=0;S.used={};S.fakie=false;board.visible=true;pad.classList.toggle('on',settings.skateHelp!==false);bank.play('skateland2',{vol:.5})}
+ function stop(q){if(!S.on)return;railEl.className='';if(S.grind){railScore();const p=side(S.grind.u);if(p){P.x=p.x;P.z=p.z}}if(!q)bankIt();S.on=false;board.visible=false;pad.classList.remove('on');bank.level('skateroll',0,{tc:.08});bank.level('grind',0,{tc:.05});if(S.grind||S.exit||S.air||S.hop){const c=chaos.spot(P.x,P.z,.3);if(duz()&&!free(P.x,P.z)){P.x=c[0];P.z=c[1]}P.y=gnd(P.x,P.z)}S.grind=S.exit=S.manual=S.trick=S.hop=null;S.air=false}
  // görsel: tahta dönüşleri ve gövde pozu
  function frame(dt,hidden){
   if(hudT>0){hudT-=dt;if(hudT<=0)hud.className=''}else if(!S.list.length)hud.className=''
@@ -163,7 +170,7 @@ export function makeSkate({P,hero,free,rail,chaos,bank,scores,model,bail,mods={}
   S.crouch+=((S.air?0:S.s>.5?.42:.12)-S.crouch)*(1-Math.exp(-dt*(S.crouch>.5?6:9)));S.tuck+=((S.air?(t?1:S.grab>0?.95:.55):0)-S.tuck)*k
   const g=S.grind?.k,py=g?g[2]:S.manual?(S.manual.nose?.24:-.24)+S.manual.b*.08:S.air&&S.airT<.16&&!t?-.42:0
   S.pitch+=(py-S.pitch)*k;S.yawO+=((g?g[1]:0)-S.yawO)*(1-Math.exp(-dt*11));S.rollO+=((g?g[3]+S.grind.b*.16:-S.lean*.16)-S.rollO)*k
-  board.rotation.set(0,S.yawO+(t?t.f[4]*TAU*e*t.n:0),0);piv.rotation.set(S.pitch,0,S.rollO+(t?t.f[3]*TAU*e*t.n:0),'YXZ')
+  const egim=S.air?0:max(-.5,min(.5,S.eg||0));board.rotation.set(Math.atan(egim),S.yawO+(t?t.f[4]*TAU*e*t.n:0),0);piv.rotation.set(S.pitch,0,S.rollO+(t?t.f[3]*TAU*e*t.n:0),'YXZ')
   const lift=S.air?(t?.06+sin(p*pi)*.1:S.grab>0?.26:.12):0;S.by+=(lift-S.by)*k;board.position.y=S.by
   hero.rotation.y=S.h+(S.air?S.spin:0)
   hud.classList.toggle('bal',!!S.manual)

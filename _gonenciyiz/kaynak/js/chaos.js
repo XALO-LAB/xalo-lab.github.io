@@ -426,7 +426,10 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  // bowling: atıştan 3,6 sn sonra devrilen lobut sayılır, sonra lobutlar yeniden dizilir
  let bowl=null
  const pinsDown=()=>props.cans.filter(b=>b.dead||b.pos.distanceTo(b.home)>.12).length
- function bowlUpdate(dt){if(!bowl||env)return;bowl.t+=dt;if(bowl.t>3.6&&!bowl.done){bowl.done=1;const n=max(0,pinsDown()-bowl.down);hooks.bowl?.(n,n===10);floatText(n===10?'STRIKE!':n+' lobut',props.cans[0].home.x,1.8,props.cans[0].home.z,n>=7)}
+ // devrilen lobut boyunca uzanır: gittiği yöndeki komşusunu da devirir, yoksa strike hiç çıkmaz
+ function zincir(){for(const b of props.cans){if(b.dead||b.dv===bowl||b.pos.distanceTo(b.home)<.05)continue;b.dv=bowl;const h=max(2.2,min(9,hypot(b.vel.x,b.vel.z)));let vx=b.pos.x-b.home.x,vz=b.pos.z-b.home.z;const l=hypot(vx,vz)||1;vx/=l;vz/=l
+  for(const o of props.cans){if(o===b||o.dead||o.dv===bowl)continue;const dx=o.home.x-b.home.x,dz=o.home.z-b.home.z,d=hypot(dx,dz);if(d>.42||(dx*vx+dz*vz)/d<.3||rnd()<.2)continue;o.sleep=false;o.vel.set((dx/d*.7+vx*.3)*h*.72,.7+rnd()*.8,(dz/d*.7+vz*.3)*h*.72);o.ang.set(vz*8,rnd()*4,-vx*8)}}}
+ function bowlUpdate(dt){if(!bowl||env)return;bowl.t+=dt;if(bowl.t<3.4)zincir();if(bowl.t>3.6&&!bowl.done){bowl.done=1;const n=max(0,pinsDown()-bowl.down);hooks.bowl?.(n,n===10);floatText(n===10?'STRIKE!':n+' lobut',props.cans[0].home.x,1.8,props.cans[0].home.z,n>=7)}
   if(bowl.t>6){bowl=null;rack()}}
  function rack(){for(const b of [...bodies])if(b.kind==='pin'||b.kind==='bowling')kill(b);props.cans=[];strikeDone=false;built=false;buildArena()}
  const hooks={}

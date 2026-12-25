@@ -2,6 +2,15 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "24"
+  tarih: 25 Aralık 2026
+  notlar:
+    - YouTube'dan açılan videonun görüntüsü geri geldi.
+    - Bowlingde devirdiğin her lobut 1 puan, strike 20 puan. Skor tabelası toplam puanı gösteriyor. Lobutlar artık birbirini deviriyor.
+    - Kaykay Gönen'de de sürülüyor. İnişte hızlanıyor, çıkışta yavaşlıyor, tümsekten havalanıyor.
+    - Silahlar Kartal'da da ateş ediyor ve haritalar arasında yanında kalıyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "23"
   tarih: 25 Aralık 2026
   notlar:
