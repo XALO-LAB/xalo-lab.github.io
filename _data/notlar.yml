@@ -9,6 +9,16 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "32"
+  tarih: 25 Aralık 2026
+  notlar:
+    - Poker kuralları turnuva kurallarıyla aynı. Yetmeyen "hepsi" bahsi yeniden artırma hakkı açmıyor, karşılığı olmayan fiş geri dönüyor.
+    - Onuncu Kat'ta tahliye olan oyuncu artık sıradaki oyuncunun turunda dönüyor, kendi turunu beklemiyor.
+    - Satrançta süre bitince karar resmi kurala göre veriliyor. "Tek" oyunu 500 puana oynanıyor, istersen tek ele çevir.
+    - Masada çift tıklama bir hamleyi iki kez yapmıyor. Bağlantı takılırsa hamle kaybolmuyor, kendiliğinden yeniden gidiyor.
+    - Tıklanan kart ve düğme anında tepki veriyor. Sıra sana gelince ses çalıyor, etrafa bakıyorsan yazı da çıkıyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "31"
   tarih: 25 Aralık 2026
   notlar:
