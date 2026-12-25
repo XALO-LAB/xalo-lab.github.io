@@ -51,7 +51,7 @@ dialog{width:min(410px,93vw);background:#272334;border:1px solid #99896d;border-
 @media(max-width:365px){#introFlight svg{display:none}}
 .locked #full,.locked #noise{display:none}
 .locked #tv:before,.locked #cycle:before,.locked #menu:before{font:600 12px Arial;color:#ffdda7;content:"Y"}
-.locked #cycle:before{content:"G"}.locked #menu:before{content:"Esc"}.locked #menu{width:auto;padding:0 12px}.locked #menu svg{width:16px}
+.locked #cycle:before{content:"G"}.locked #menu:before{content:"P"}.locked #menu{width:auto;padding:0 12px}.locked #menu svg{width:16px}
 @media(max-width:1150px){footer .waveKey{display:none}}
 #videoPlane{position:fixed;left:0;top:0;transform-origin:0 0;z-index:5;line-height:0;background:#111525;isolation:isolate;will-change:transform}
 #videoPlane iframe{display:block;width:100%;height:100%;border:none}
@@ -900,7 +900,7 @@ body.v9 #pausePanel #pauseSettings{justify-content:flex-start;gap:8px}
 
 body.v9 footer{display:none!important}
 /* maç, basketbol ve masa pencerelerinin düğme satırı da footer'dır, yukarıdaki kural onları gizlemesin */
-body.v9 :is(#matchPanel,#bkPanel,#msPanel) footer{display:flex!important}
+body.v9 :is(#matchPanel,#bkPanel,#msPanel) footer{display:flex!important;position:static;font-size:inherit}
 #skill.sk-aim .skBar{background:#ffffff14!important;height:6px!important;margin:4px 0 8px!important;box-shadow:none!important}
 #skill.sk-aim .skFill{bottom:0!important;height:100%!important;background:var(--lime,#d4ff1e)!important}
 #skill.sk-aim .skMark,#skill.sk-aim .skZone{display:none}
@@ -1185,6 +1185,7 @@ body.ads::after{content:"";position:fixed;inset:0;z-index:2;pointer-events:none;
 :is(#matchHud,#bkHud) .mh b{padding:9px 14px;font-weight:800;font-size:15px;align-self:center}:is(#matchHud,#bkHud) .mh .a{border-left:5px solid var(--ta)}:is(#matchHud,#bkHud) .mh .b{border-right:5px solid var(--tb)}
 :is(#matchHud,#bkHud) .mh i{font:900 26px/1 Outfit,sans-serif;font-style:normal;display:grid;place-items:center;color:#0b0b0d}:is(#matchHud,#bkHud) .sa{background:var(--ta)}:is(#matchHud,#bkHud) .sb{background:var(--tb)}
 :is(#matchHud,#bkHud) .mh span{display:grid;place-items:center;font:800 21px/1 Outfit,sans-serif}:is(#matchHud,#bkHud).gold .mh span{color:#ffd23f}
+#matchHud .mtop{display:table;margin:6px auto 0;padding:5px 14px 5px 11px;background:#0b0b0de0;border-left:6px solid var(--c,#fff);font:800 16px/1.2 Outfit,sans-serif}#matchHud .mtop:empty{display:none}
 :is(#matchHud,#bkHud) p{margin:7px 0 0;font:700 14px/1.3 Outfit,sans-serif;text-shadow:0 1px 5px #000c;min-height:18px}
 :is(#matchHud,#bkHud) .mf div{margin-top:5px;display:table;margin-inline:auto;padding:5px 12px;background:#0b0b0dc8;font:700 15px/1.25 Outfit,sans-serif}:is(#matchHud,#bkHud) small{opacity:.75;font-weight:600;margin-left:4px}
 :is(#matchPanel,#bkPanel,#msPanel){position:fixed;inset:0;z-index:118;display:grid;place-items:center;background:#07080ab8;font-family:Outfit,sans-serif;color:#f1efe8}:is(#matchPanel,#bkPanel,#msPanel)[hidden]{display:none}
@@ -1368,10 +1369,10 @@ body.sefer #vitals .rings>:not(:first-child){display:none}
 </svg>
 <div id="vignette"></div>
 <header><div class="brand"><svg viewBox="0 0 46 35" class="brandmark"><path d="M3 8Q17 8 23 17Q29 5 43 3M4 24Q10 19 16 23T29 23 42 22M6 31Q11 27 17 30T29 30 40 29" stroke-width="3.1"/></svg>GÖNENCİYİZ</div>
-<div class="location"><button id="menu" title="Duraklat (Esc)" aria-label="Duraklat"><svg><use href="#pause"/></svg></button><span id="place">Kartal</span></div>
+<div class="location"><button id="menu" title="Duraklat (P)" aria-label="Duraklat"><svg><use href="#pause"/></svg></button><span id="place">Kartal</span></div>
 <nav><button id="adminToggle" hidden title="Yönetim paneli (G)" aria-label="Yönetim paneli"><svg><use href="#i-crown"/></svg><span>GM</span></button><a id="login" class="login" hidden target="_top">Kayıt ol / Giriş</a><button id="roster" title="Oda ve davet (R)"><svg><use href="#crew"/></svg><span id="rosterText">Oda</span></button>
 <button id="cycle" tabindex="-1" aria-disabled="true"><svg><use id="phaseIcon" href="#sunset"/></svg><span id="phaseLabel">Gün batımı</span></button>
-<button id="noise" title="Ortam sesi (M)" aria-label="Ortam sesini aç veya kapat"><svg><use id="audioIcon" href="#soundOn"/></svg></button>
+<button id="noise" title="Ortam sesi (V)" aria-label="Ortam sesini aç veya kapat"><svg><use id="audioIcon" href="#soundOn"/></svg></button>
 <button id="helpBtn" title="Kısayollar (F1)" aria-label="Kısayollar"><svg><use href="#i-keyboard"/></svg></button>
 <button id="full" title="Tam ekran" aria-label="Tam ekran"><svg><use href="#screen"/></svg></button>
 </nav></header>
@@ -1383,7 +1384,7 @@ body.sefer #vitals .rings>:not(:first-child){display:none}
 </main>
 <section id="pausePanel" aria-label="Oyun menüsü">
  <div class="pauseMark"><span></span><b id="pausePlace"></b></div>
- <button id="continueGame">Devam et <kbd>Esc</kbd></button>
+ <button id="continueGame">Devam et <kbd>P</kbd></button>
  <button id="pauseBirak" hidden></button>
  <button id="pauseBag">Envanter <kbd>Tab</kbd></button>
  <button id="pausePvp">PvP <kbd>Q</kbd></button>
@@ -1488,19 +1489,19 @@ body.sefer #vitals .rings>:not(:first-child){display:none}
 </dialog>
 <div id="helpCard" hidden><div class="helpInner"><div class="rTop"><span class="studioMark">KISAYOLLAR</span><button data-close aria-label="Kapat">×</button></div>
 <div class="keys">
-<section><h3>Hareket</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Yürü · yüz</p><p><kbd>Shift</kbd> Koş</p><p><kbd>Boşluk</kbd> Zıpla · havada ikinci kez zıpla, üçüncüde geri takla · suda kenara tırman</p><p><kbd>W</kbd><kbd>W</kbd> Çift basış: kaçış taklası</p><p><kbd>.</kbd> Kendini yere bırak</p><p><kbd>C</kbd> Birinci / üçüncü şahıs</p></section>
+<section><h3>Hareket</h3><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Yürü · yüz</p><p><kbd>Shift</kbd> Koş</p><p><kbd>Boşluk</kbd> Zıpla · havada ikinci kez zıpla, üçüncüde geri takla · suda kenara tırman</p><p><kbd>Ctrl</kbd> Eğil: basılı tut ya da kısa basıp eğik kal</p><p><kbd>.</kbd> Kendini yere bırak</p><p><kbd>C</kbd> Birinci / üçüncü şahıs</p></section>
 <section><h3>Etkileşim</h3><p><kbd>E</kbd> Nişangâhtaki şeyi doğrudan kullan</p><p><kbd>E</kbd> basılı: seçenekler, boşta yakındakiler</p><p><kbd>Z</kbd> Otur / kalk</p><p><kbd>F</kbd> Işık</p><p><kbd>T</kbd> Tablo</p><p><kbd>K</kbd> TV’yi gizle</p><p><kbd>1</kbd>–<kbd>9</kbd> Açık menüde seç</p></section>
 <section><h3>Eşya ve dövüş</h3><p><kbd>1</kbd>–<kbd>5</kbd> Eşyayı eline al</p><p><kbd>H</kbd> / sol tık Kullan: vur, ateş et, iç, ye</p><p>Sağ tık basılı: nişan al ve yakınlaş; sopa ve kılıçta savunma</p><p>Darbe gelirken savunmaya geç: karşıla</p><p>Basketbol: sol tık basılı tut, bırak at</p><p>Potanın dibinde çift zıpla, çift tıkla: smaç. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>Shift</kbd> ya da takla çeşidi seçer</p><p>Oyuncak sandığındaki toplar ve frizbi: sol tık basılı tut, bırak at</p><p>Vileda: sol tık basılı, lekenin üstünde</p><p><kbd>J</kbd> Masada sar</p><p><kbd>X</kbd> İptal · ayıl · söndür</p></section>
 <section><h3>Paylaşım</h3><p><kbd>Y</kbd> Ver / kabul et</p><p><kbd>U</kbd> Takas</p><p><kbd>N</kbd> Teklifi reddet</p><p><kbd>Tab</kbd> Envanter</p><p><kbd>R</kbd> Oda ve davet</p></section>
 <section><h3>Menüler</h3><p><kbd>Q</kbd> Hızlı çark: eşya, hareket, animasyon</p><p><kbd>L</kbd> Animasyonlar</p><p><kbd>&lt;</kbd> Osur</p><p><kbd>"</kbd> Komut satırı</p><p><kbd>I</kbd> Yetenekler</p><p><kbd>F2</kbd> Rozetler</p><p><kbd>O</kbd> Fotoğraf · <kbd>Enter</kbd> kaydet</p></section>
-<section><h3>Sistem</h3><p><kbd>Esc</kbd> Menü</p><p><kbd>F1</kbd> Kısayollar</p><p><kbd>P</kbd> Ses</p><p><kbd>B</kbd> Girdiğin etkinliği bırak</p><p>Sahil turu: <kbd>Esc</kbd> menüsünde</p><p><kbd>G</kbd> Yönetim (GM)</p><p><kbd>F3</kbd> Geliştirici</p></section>
+<section><h3>Sistem</h3><p><kbd>P</kbd> Duraklat / devam et</p><p><kbd>Esc</kbd> Yalnız açık pencereyi kapatır</p><p><kbd>F1</kbd> Kısayollar</p><p><kbd>V</kbd> Ses</p><p><kbd>B</kbd> Girdiğin etkinliği bırak</p><p>Sahil turu: <kbd>P</kbd> menüsünde</p><p><kbd>G</kbd> Yönetim (GM)</p><p><kbd>F3</kbd> Geliştirici</p></section>
 <section><h3>Gönen</h3><p><kbd>M</kbd> Harita: gezdikçe açılır, tamamı ormanda saklı</p><p><kbd>T</kbd> El feneri</p><p>Futbol, topla: tık pas, çift tık sert şut, basılı tut güçlü şut (sert vurdukça top kalkar). Sağ tık aşırtma. <kbd>A</kbd> <kbd>D</kbd> falso</p><p>Futbol, topsuz: sol tık ayakta müdahale, sağ tık kayarak müdahale, hava topunda kafa ve vole. Maçta <kbd>E</kbd> pas iste</p><p>Takım maçında taç, korner ve aut yok: top çizgiden seker, oyun yalnız faulde durur.</p><p>Takım maçı: orta yuvarlakta <kbd>E</kbd> ya da <kbd>Q</kbd> çarkı</p><p>Silahlar: poligondaki duvardan al. Sağ tık nişan, sol tık ateş (otomatiklerde basılı tut), <kbd>R</kbd> doldur. <kbd>C</kbd> ile birinci şahısta gez-arpacık</p><p>Bahçe kapıları: üstten <kbd>E</kbd> ile aç</p><p>YouTube: TV’lerin ya da balkondaki hoparlörlerin yanında <kbd>E</kbd></p><p>Kurtlar gece avlanır. Ateşe ya da eve sığın.</p><p>Köy: garaj kapısından çıkıp yolu izle. Evlerin kapısı yaklaşınca açılır, köylülerle <kbd>E</kbd> ile konuş.</p><p>Yeraltı: kristal mağara ve eski madene <kbd>E</kbd> ile girilir. Vagonda <kbd>A</kbd> <kbd>D</kbd> yana yat, <kbd>Boşluk</kbd> kırık raydan atla, <kbd>S</kbd> fren</p><p>Canavar Alice: atağını savuştur ya da duvara toslat, sersemken vur. Canı yarının altına inince mama sakinleştirir</p></section>
 <section><h3>Basket maçı</h3><p>Gönen’deki potada <kbd>E</kbd> ya da <kbd>Q</kbd> çarkı. 1v1, 2v2, 3v3; boş yerleri bot doldurur</p><p>Top sende: sol tık basılı tut, bırak şut · sağ tık pas · çemberin altında <kbd>Boşluk</kbd>, sonra tık smaç</p><p>Smaca giderken bir daha tık: turnikeye çevirir</p><p>Savunmada: tık çal · sağ tık basılı kolları kaldır · <kbd>Boşluk</kbd> blok. Smaca karşı tam zamanında zıplarsan bloklarsın, geç kalırsan üstünden basar</p></section>
 <section><h3>Oyun masası</h3><p>Evin doğusundaki kameriyede <kbd>E</kbd> ya da <kbd>Q</kbd> çarkı. Poker ve batak var; boş yerlere bot eklenir</p></section>
 <section><h3>Orman ve köy</h3><p><kbd>Q</kbd> → Oyunlar → Orman ve köy ya da bahçe kapısının dışındaki tahta: sekiz etkinlik</p><p>Balık: vurunca <kbd>E</kbd> basılı makara sarar. İp kızarınca bırak</p><p>Doğa defteri: hayvana yaklaş, bir saniye bak</p></section>
 <section><h3>Mahzen seferi</h3><p><kbd>Q</kbd> çarkı ya da mahzen kapısında <kbd>E</kbd>: kadro. Rol seç, hazır ol; herkes hazır olunca başlar, boş yerleri bot doldurur.</p><p>Roller: tank, ADC, şifacı. Her rolün silahı ve yeteneği ayrı; çantan kapıda kalır, çıkınca geri gelir.</p><p><kbd>1</kbd>–<kbd>4</kbd> Yetenek · sol tık saldırı · <kbd>Tab</kbd> basılı: tablo</p><p>Düşen arkadaşın yanında <kbd>E</kbd>: kaldır. Hepiniz düşerseniz bir can gider; üç can var.</p><p>Anahtarı bul, kilitli odadaki merdivenden in. Beşinci katta kral.</p></section>
 <section><h3>Yüksek atlama</h3><p>Terasta korkuluğa koş ve zıpla: atlayış hemen başlar. Öne, sola ya da sağa atla; üç havuz var.</p><p><kbd>W</kbd> <kbd>S</kbd> takla · <kbd>A</kbd> <kbd>D</kbd> burgu · <kbd>Boşluk</kbd> toparlan, hızlı dön · <kbd>Shift</kbd> düzleş</p><p><kbd>1</kbd>–<kbd>5</kbd> poz · <kbd>←</kbd> <kbd>→</kbd> süzül</p><p>Suya dik gir: puan 1,6 katı. Yan girersen canın gider. Havuzun dışı beton.</p></section>
-<section><h3>PvP</h3><p><kbd>Q</kbd> çarkı ya da <kbd>Esc</kbd> menüsü: maç kur, maça katıl</p><p><kbd>Tab</kbd> basılı: skor tablosu</p><p>Botlarla tek başına ya da odadakilerle. Maçı odayı kuran başlatır.</p><p>Serbest dövüş: odada maç dışında da vurulur. Kuran kişi kapatabilir.</p><p>Silah yarışı: her öldürme sıradaki silahı verir. Son kalan: elenen izler, sol tık sonraki oyuncu.</p></section>
+<section><h3>PvP</h3><p><kbd>Q</kbd> çarkı ya da <kbd>P</kbd> menüsü: maç kur, maça katıl</p><p><kbd>Tab</kbd> basılı: skor tablosu</p><p>Botlarla tek başına ya da odadakilerle. Maçı odayı kuran başlatır.</p><p>Serbest dövüş: odada maç dışında da vurulur. Kuran kişi kapatabilir.</p><p>Silah yarışı: her öldürme sıradaki silahı verir. Son kalan: elenen izler, sol tık sonraki oyuncu.</p></section>
 <section><h3>Kaykay (sayı tuşları)</h3><p><kbd>8</kbd> Ollie · <kbd>2</kbd> Nollie · korkuluk yanında <kbd>E</kbd>: demire çık</p><p><kbd>4</kbd> Kickflip · <kbd>6</kbd> Heelflip · <kbd>5</kbd> Pop shuvit</p><p><kbd>7</kbd> 360 flip · <kbd>9</kbd> Hardflip · <kbd>0</kbd> Tutuş</p><p><kbd>1</kbd> Manual · <kbd>3</kbd> Nose manual · <kbd>H</kbd> İn</p><p>Demirde tahta kendi kayar. <kbd>A</kbd> <kbd>D</kbd> ya da fareyle dengede kal, <kbd>Boşluk</kbd> ile in</p></section>
 </div><p class="tip">Kalp canını gösterir. Çatal ve bardak halkaları acıktıkça ve susadıkça azalır. Damla çişi, yanındaki simge kakayı gösterir. Kaka %100 olursa patlarsın. Koku %35’ten itibaren can götürür.</p><p class="tip credit">Ses kayıtları CC-BY 3.0: jzdnvdoosj (yay), Ryan Conway (yumruk), kwahmah_02 (tıpa), freesound.org, düzenlendi. Diğerleri CC0; kart, fiş ve zar sesleri Kenney. Bağlantı: PeerJS (MIT).</p></div></div>
 <div id="load">Kartal hazırlanıyor…</div>

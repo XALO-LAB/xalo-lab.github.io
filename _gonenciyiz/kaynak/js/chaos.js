@@ -56,7 +56,7 @@ export const BADGES=[
  ['bulut','Bulutun İçinden','Kanatla buluttan geçip Gönen’e çık.','wind',150],
  ['kanatEv','Eve Dönüş','Kanatla terasa in.','house',120],
  ['akbilsiz','Akbilsiz','Vapurun güvertesine in.','trophy',150],
- ['dodge','Matrix','Bir saldırıdan takla atarak kaç.','person-standing',60]
+ ['dodge','Matrix','Canavar Alice’in halkasının üstünden atla.','person-standing',60]
 ]
 const SAY={
  kick:['Tekme!','Pof!','Gitti!','Uçtu!'],slip:['Muz!','Pataaak!','Ayağın kaydı!'],

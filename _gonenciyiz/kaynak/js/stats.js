@@ -11,7 +11,7 @@ export const SKILLS=[
  ['kaykay','Kaykay','gamepad-2','Kaykayla gezdikçe ve trick yaptıkça.',[[5,'Denge','Kaykay %10 daha hızlı.'],[10,'Rüzgâr','Kaykay %10 daha hızlı.'],[15,'Akıcı','Kaykay ivmesi %50 artar.'],[20,'Tony','Kickflip iki kat puan.']]],
  ['bmx','BMX','gamepad-2','Bisiklet sürdükçe ve havada hareket yaptıkça.',[[5,'Kondisyon','Bisiklet %8 daha hızlı.'],[10,'Yumuşak iniş','İniş payı 5° artar.'],[15,'Yay bacak','Zıplama %15 daha yüksek.'],[20,'Dirt kralı','Temiz inişte kombo 1,5 katı.']]],
  ['hayvan','Hayvan dostu','paw-print','Alice’le ilgilendikçe.',[[5,'Can dostu','Alice daha geç acıkır.'],[10,'Sadık','Alice daha zor sinirlenir.'],[15,'Fısıldayan','Alice daha da geç acıkır.'],[20,'Sürü lideri','Alice kurtlara havlayıp onları kaçırır.']]],
- ['dayanik','Dayanıklılık','shield','Darbe aldıkça, takla atıp kaçtıkça.',[[5,'Kalın deri','Alınan hasar -%10.'],[10,'Çevik','Takla daha sık atılır.'],[15,'Kaya','Darbede yere düşmezsin.'],[20,'Ölümsüz','Can yavaşça kendiliğinden dolar.']]],
+ ['dayanik','Dayanıklılık','shield','Darbe aldıkça.',[[5,'Kalın deri','Alınan hasar -%10.'],[10,'Çevik','Eğilerek daha hızlı yürürsün.'],[15,'Kaya','Darbede yere düşmezsin.'],[20,'Ölümsüz','Can yavaşça kendiliğinden dolar.']]],
  ['parti','Parti','party-popper','Havai fişek, konfeti, radyo, kaos.',[[5,'Ev sahibi','Kaos kombosu daha uzun sürer.'],[10,'Konfeti yağmuru','Konfeti iki kat.'],[15,'Şov','Havai fişekler daha büyük.'],[20,'Efsane gece','Kaos puanı +%25.']]]
 ]
 const XP={rollPerfect:['sarma',45],rollTry:['sarma',12],hitNpc:['kavga',8],heavyHit:['kavga',15],ko:['kavga',40],punchProp:['kavga',3],kick:['kavga',2],
@@ -35,7 +35,7 @@ export function makeStats({notify,bank,icon,fx}){
   basketZone:()=>(1+.04*lv('basket'))*(perk('basket',5)?1.25:1),basketSide:()=>(1-.035*lv('basket'))*(perk('basket',10)?.2:1),
   bmx:()=>(1+.006*lv('bmx'))*(perk('bmx',5)?1.08:1),skate:()=>(1+.012*lv('kaykay'))*(perk('kaykay',5)?1.1:1)*(perk('kaykay',10)?1.1:1),skateAccel:()=>perk('kaykay',15)?1.5:1,
   hunger:()=>(perk('hayvan',5)?.6:1)*(perk('hayvan',15)?.7:1),anger:()=>perk('hayvan',10)?.6:1,
-  taken:()=>(1-.015*lv('dayanik'))*(perk('dayanik',5)?.9:1),rollCd:()=>perk('dayanik',10)?.6:1,noKnock:()=>perk('dayanik',15),regen:()=>perk('dayanik',20),
+  taken:()=>(1-.015*lv('dayanik'))*(perk('dayanik',5)?.9:1),egil:()=>perk('dayanik',10)?1.4:1,noKnock:()=>perk('dayanik',15),regen:()=>perk('dayanik',20),
   chaos:()=>perk('parti',20)?1.25:1,combo:()=>perk('parti',5)?1.5:1,confetti:()=>perk('parti',10)?2:1,bigFw:()=>perk('parti',15)?1.6:1,mvp:()=>perk('basket',20)?2:1,three:()=>perk('basket',15)
  }
  // XP kazanımı + seviye atlama
@@ -61,7 +61,7 @@ export function makeStats({notify,bank,icon,fx}){
   panel.innerHTML=`<div class="stCard"><div class="bpHead"><div><small>KARAKTER</small><h2>Yetenekler</h2></div><div class="bpStats"><span><b>${total}</b>toplam seviye</span></div><button class="bpX">${icon('x')}</button></div>
   <div class="stAttr">${attr().map(([n,v])=>`<div><span>${n}</span><b>${v}</b><i><u style="width:${Math.min(100,v/60*100)}%"></u></i></div>`).join('')}</div>
   <div class="stGrid">${SKILLS.map(([id,name,ic,desc,perks])=>{const {l,x,n}=level(id);return `<div class="st"><div class="stTop"><div class="bpI">${icon(ic)}</div><div><b>${name}</b><span>${desc}</span></div><em>${l}</em></div><i class="stBar"><u style="width:${l>=20?100:x/n*100}%"></u></i><small>${l>=20?'MAKS':Math.round(x)+' / '+n+' XP'}</small><ul>${perks.map(([pl,pn,pd])=>`<li class="${l>=pl?'on':''}"><b>${pl}</b>${pn}<span>${pd}</span></li>`).join('')}</ul></div>`}).join('')}</div>
-  <div class="bpFoot"><kbd>I</kbd> kapat · Yaptıkça gelişirsin: ciguranzi, kavga, nişan, basket, kaykay, Alice, takla, parti.</div></div>`
+  <div class="bpFoot"><kbd>I</kbd> kapat · Yaptıkça gelişirsin: ciguranzi, kavga, nişan, basket, kaykay, Alice, parti.</div></div>`
   panel.querySelector('.bpX').onclick=()=>toggle(false)
  }
  function toggle(v=panel.hidden){panel.hidden=!v;if(v)render();return v}

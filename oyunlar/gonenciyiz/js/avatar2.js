@@ -182,6 +182,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(fight.ride)want=air?'Jump_Loop':'Idle_Loop',opt={fade:.25}
   else if(air){want=vy>1?'Jump_Start':'Jump_Loop';opt={fade:.12,restart:!!fight.jump2&&!lastJ2}}
   else if(wasAir&&!air)want='Jump_Land',opt={once:true,fade:.06,rate:1.3}
+  else if(fight.egil)want=speed>.15?'Crouch_Fwd_Loop':'Crouch_Idle_Loop',opt={fade:.16,rate:speed>.15?Math.max(.6,speed/1.5):1}
   else if(fight.gesture&&speed<.3)want=['','Idle_Loop','Dance_Loop','Idle_Loop','Yes','Idle_No_Loop','Idle_FoldArms_Loop','Idle_Loop','Idle_Loop'][fight.gesture]||'Idle_Loop'
   else if(speed>5.6)want='Sprint_Loop',opt={rate:Math.max(.8,speed/7)}
   else if(speed>3.2)want='Jog_Fwd_Loop',opt={rate:Math.max(.7,speed/4.6)}
