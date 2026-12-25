@@ -6,7 +6,7 @@ const DEF={
  preset:'ultra',res:1,shadows:true,shadowRes:4096,bloom:1,rays:1,lens:true,grain:1,vignette:1,ca:1,fov:0,shake:1,fps:false,weatherFx:true,
  master:.9,sfx:1,amb:1,music:.8,ui:.8,
  uiScale:1,cb:false,contrast:false,reduceMotion:false,bigText:false,assist:false,dodgeTap:true,bubbles:true,flash:true,aniKorku:true,
- xStyle:'nokta',xColor:'#ffffff',xSize:1,xGap:1,xWidth:2,xOpacity:.9,shoulder:1,skateHelp:true
+ xStyle:'nokta',xColor:'#ffffff',xSize:1,xGap:1,xWidth:2,xOpacity:.9,shoulder:1,skateHelp:true,bmx:[0,3,4]
 }
 const PRESETS={ultra:{res:1,shadows:true,shadowRes:4096,bloom:1,rays:1,lens:true,weatherFx:true},yuksek:{res:.9,shadows:true,shadowRes:2048,bloom:1,rays:1,lens:true,weatherFx:true},orta:{res:.75,shadows:true,shadowRes:1024,bloom:.7,rays:.5,lens:false,weatherFx:true},dusuk:{res:.6,shadows:false,shadowRes:1024,bloom:.4,rays:0,lens:false,weatherFx:false}}
 export const S=(()=>{let v={};try{v=JSON.parse(localStorage.getItem('gonenciyiz.settings')||'{}')}catch{}return {...DEF,...v}})()

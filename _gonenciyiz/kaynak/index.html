@@ -1050,13 +1050,13 @@ body[data-page=play] #cross.on{display:block}
 #dial .dlCore{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:30%;text-align:center;display:grid;gap:4px;color:#fff}
 #dial .dlCore small{font:600 11px/1.2 Outfit,sans-serif;color:#a9a69d}#dial .dlCore b{font:800 clamp(15px,2.8vmin,21px)/1.12 Outfit,sans-serif;color:#d4ff1e}#dial .dlCore span{font:600 12px/1.25 Outfit,sans-serif;color:#cfccc2}
 /* kaykay puanı ve atan kişinin adı */
-#skateHud{position:fixed;left:50%;bottom:17vh;z-index:32;transform:translateX(-50%);text-align:center;font-family:Outfit,sans-serif;pointer-events:none;display:none;color:#fff;text-shadow:0 2px 6px #000c}
-#skateHud.on{display:block}#skateHud .skT{font:800 20px/1.25 Outfit,sans-serif;max-width:74vw}
-#skateHud .skP{font:800 40px/1.05 Outfit,sans-serif;font-variant-numeric:tabular-nums}#skateHud .skP em{font-style:normal;color:#d4ff1e;margin-left:10px}
-#skateHud.bank .skP{color:#d4ff1e;animation:skb .5s}#skateHud.bail{color:#ff5b4a}#skateHud.bail .skP{text-decoration:line-through}
+:is(#skateHud,#bmxHud){position:fixed;left:50%;bottom:17vh;z-index:32;transform:translateX(-50%);text-align:center;font-family:Outfit,sans-serif;pointer-events:none;display:none;color:#fff;text-shadow:0 2px 6px #000c}
+:is(#skateHud,#bmxHud).on{display:block}:is(#skateHud,#bmxHud) .skT{font:800 20px/1.25 Outfit,sans-serif;max-width:74vw}
+:is(#skateHud,#bmxHud) .skP{font:800 40px/1.05 Outfit,sans-serif;font-variant-numeric:tabular-nums}:is(#skateHud,#bmxHud) .skP em{font-style:normal;color:#d4ff1e;margin-left:10px}
+:is(#skateHud,#bmxHud).bank .skP{color:#d4ff1e;animation:skb .5s}:is(#skateHud,#bmxHud).bail{color:#ff5b4a}:is(#skateHud,#bmxHud).bail .skP{text-decoration:line-through}
 @keyframes skb{30%{transform:scale(1.22)}}
-#skateHud .skB{position:relative;width:220px;height:8px;margin:8px auto 0;background:#0b0b0dc0;display:none}#skateHud.bal .skB{display:block}
-#skateHud .skB i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;background:#d4ff1e}#skateHud .skB::before{content:"";position:absolute;left:35%;right:35%;inset-block:0;background:#ffffff40}
+:is(#skateHud,#bmxHud) .skB{position:relative;width:220px;height:8px;margin:8px auto 0;background:#0b0b0dc0;display:none}:is(#skateHud,#bmxHud).bal .skB{display:block}
+:is(#skateHud,#bmxHud) .skB i{position:absolute;top:-4px;width:6px;height:16px;margin-left:-3px;background:#d4ff1e}:is(#skateHud,#bmxHud) .skB::before{content:"";position:absolute;left:35%;right:35%;inset-block:0;background:#ffffff40}
 #skateKeys{position:fixed;right:20px;bottom:110px;z-index:31;display:none;grid-template-columns:repeat(3,62px);gap:4px;font:700 10px/1.1 Outfit,sans-serif;color:#fff;pointer-events:none}
 #skateKeys.on{display:grid}#skateKeys div{height:46px;padding:4px;background:#0b0b0dba;border:1px solid #ffffff22;display:grid;align-content:space-between}#skateKeys b{font:800 13px/1 Outfit,sans-serif;color:#d4ff1e}#skateKeys .w2{grid-column:span 3}
 #skateKeys div.hit{background:#d4ff1e;color:#0b0b0d}#skateKeys div.hit b{color:#0b0b0d}
@@ -1142,7 +1142,7 @@ body.looting>*:not(canvas):not(#loot):not(#toast):not(script):not(style){visibil
 #railHud .rh{all:unset;display:block;visibility:hidden;margin-top:12px;font:700 14px/1.6 Outfit,sans-serif;text-shadow:0 1px 4px #000d;white-space:nowrap}#railHud.tip0 .rh{visibility:visible}#railHud .rh span{margin-left:16px}#railHud kbd{margin-right:4px}
 body[data-page]:not([data-page=play]) #railHud{display:none}
 
-body:has(#railHud.on) #skateHud{display:none}
+body:has(#railHud.on) :is(#skateHud,#bmxHud){display:none}
 @media(max-height:540px) and (orientation:landscape){
 #loot .lTop{height:46px}#loot .lNav button{height:46px;line-height:46px;font-size:17px}#loot .lNav button.on::after{bottom:5px}
 #loot .lLeft,#loot .lRight{top:52px!important;bottom:36px!important;height:auto!important}#loot .lLeft{width:min(44vw,330px)!important;overflow-y:auto;scrollbar-width:none}#loot .lLeft>h2{font-size:18px;margin:0 0 3px}#loot .lLeft>h3{margin:4px 0 2px;font-size:12px}

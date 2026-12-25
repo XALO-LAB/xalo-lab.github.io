@@ -2,6 +2,7 @@
 import * as T from './three.js'
 import {loadModel,assetURL} from './assets.js'
 import {izgara,geoTris} from './ustu.js'
+import {RAMPA,PUMP,acik,duzluk} from './parkur.js'
 // ═══════════════ v16 Gönen arazisi ═══════════════
 // Yerel koordinatlar: x doğu, z güney, metre. Dünya konumu = yerel + O.
 // Yükselti haritası tek kaynaktır: görünen arazi, ayak basma, çim ve fizik aynı ızgarayı okur.
@@ -36,7 +37,7 @@ export const PATHS=[
  {w:.9,k:'trail',p:[[-122,168],[-150,180],[-184,184],[-216,182],[-238,175]]}  // maden
 ]
 export const POI={
- ev:{x:-2,z:-2,n:'Ev',ic:'house'},park:{x:36,z:5,n:'Park yeri',ic:'map-pin'},poligon:{x:32,z:23,n:'Poligon',ic:'crosshair'},koy:{x:176,z:-34,n:'Köy',ic:'house'},gol:{x:LAKE.x,z:LAKE.z,n:'Kayıp göl',ic:'droplets'},mera:{x:MERA.x,z:MERA.z,n:'Mera',ic:'leaf'},
+ ev:{x:-2,z:-2,n:'Ev',ic:'house'},park:{x:36,z:5,n:'Park yeri',ic:'map-pin'},poligon:{x:32,z:23,n:'Poligon',ic:'crosshair'},koy:{x:176,z:-34,n:'Köy',ic:'house'},gol:{x:LAKE.x,z:LAKE.z,n:'Kayıp göl',ic:'droplets'},bmx:{x:PUMP.x,z:PUMP.z,n:'BMX parkuru',ic:'gamepad-2'},mera:{x:MERA.x,z:MERA.z,n:'Mera',ic:'leaf'},
  cember:{x:-192,z:-98,n:'Taş çember',ic:'moon'},kamp:{x:-126,z:168,n:'Kamp yeri',ic:'flame'},kule:{x:-398,z:120,n:'Seyir kulesi',ic:'eye'},in:{x:-14,z:-202,n:'Kurt ini',ic:'paw-print'},zindan:{x:-72,z:-184,n:'Unutulmuş mahzen',ic:'swords'},magara:{x:-336,z:-118,n:'Kristal mağara',ic:'sparkles'},maden:{x:-240,z:168,n:'Eski maden',ic:'link'},kulube:{x:-4,z:216,n:'Eski kulübe',ic:'house'}
 }
 export const SPIRE={x:-420,z:-186},ZIP=[-396,118,-294,-24],BOOTH=[-58,146],DOOR=[-206,31] // tel hat: kule → göl
@@ -58,6 +59,7 @@ function raw(x,z){
  // düzlükler: ev, otopark, poligon
  const flat=min(rd(x,z,PLOT),rd(x,z,PARK),rd(x,z,RANGE));h=lerp(0,h,sst(2.5,x>49?34:26,flat))
  if(x<RANGE.x0+5&&rd(x,z,RANGE)<4&&z>PLOT.z1+2)h+=2.8*sst(RANGE.x0+3,RANGE.x0-2,x)*(1-sst(1.5,4,rd(x,z,{x0:RANGE.x0-5,x1:RANGE.x0+4,z0:RANGE.z0+2.5,z1:RANGE.z1-1}))) // kurşun setti
+ {const k=duzluk(x,z);if(k)h=lerp(h,PUMP.y,k)} // bmx parkuru düz durur
  // göl çanağı
  const l=hypot((x-LAKE.x)/LAKE.rx,(z-LAKE.z)/LAKE.rz),ang=Math.atan2(z-LAKE.z,x-LAKE.x),wob=1+.10*sin(ang*3+1)+.07*sin(ang*5);const q=l/wob
  if(q<1.7){const bed=LAKE.level-2.7*(1-sst(.25,1,q))+.55*sst(.92,1.25,q);h=lerp(bed,h,sst(1.12,1.65,q))}
@@ -93,6 +95,7 @@ export const forestEdge=z=>50+(vn(z*.045+3,11)-.5)*9+(abs(z)<60?-1:0)
 const fr_=v=>v-floor(v),h21=(x,y)=>{let a=fr_(x*.1031),b=fr_(y*.1030);const d=a*(b+33.33)+b*(a+33.33);a+=d;b+=d;return fr_((a+b)*a)}
 export function fieldAt(x,z){const qx=.966*x+.259*z,qy=-.259*x+.966*z,R=floor(qy/38),w=44+14*h21(R,3),o=h21(R,9)*w,c=floor((qx+o)/w),fx=fr_((qx+o)/w)*w,fy=fr_(qy/38)*38;return {b:min(fx,w-fx,fy,38-fy),t:h21(c*1.7+11,R*2.3+5)}}
 export function prepare(){if(prepared)return;prepared=true;seed=90210
+{let s=0,c=0;PUMP.y=0;for(let a=-2;a<3;a++)for(const b of [-1,1]){s+=raw(PUMP.x+a*10,PUMP.z+b*15.5);c++}PUMP.y=s/c}
 for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++)G[j*NX+i]=raw(X0+i*CELL,Z0+j*CELL)
 // patika zemini: iniş çıkışı yumuşat
 {const S=Float32Array.from(G);for(let j=1;j<NZ-1;j++)for(let i=1;i<NX-1;i++){const x=X0+i*CELL,z=Z0+j*CELL,{d}=pathDist(x,z);if(d<4){let s=0,c=0;for(let v=-2;v<=2;v++)for(let u=-2;u<=2;u++){const a=i+u,b=j+v;if(a<0||b<0||a>=NX||b>=NZ)continue;s+=S[b*NX+a];c++}G[j*NX+i]=lerp(s/c,S[j*NX+i],sst(.5,4,d))}}}
@@ -121,6 +124,8 @@ scatter('L1',90,{s0:.9,s1:.7,path:1.6});scatter('L2',90,{s0:.8,s1:.6,path:1.6});
 for(const p of props)if(p.k==='L1'||p.k==='L2'){const L=(p.k==='L1'?1.4:1.8)*p.s;for(const t of [-.8,-.4,0,.4,.8])addSolid(p.x+cos(p.r)*L*t,p.z-sin(p.r)*L*t,.2*p.s,.45).p=p}
 // göl kıyısı taşları
 for(let i=0;i<46;i++){const a=i/46*6.283+rnd()*.1,q=1.06+rnd()*.1,w=1+.10*sin(a*3+1)+.07*sin(a*5),x=LAKE.x+cos(a)*LAKE.rx*q*w,z=LAKE.z+sin(a)*LAKE.rz*q*w;if(pathDist(x,z).d<1)continue;const s=.35+rnd()*.7;props.push({x,z,y:ground(x,z)-.12*s,s,r:rnd()*6.28,k:'R'+floor(rnd()*12),lx:0,lz:0});if(s>.6)addSolid(x,z,.5*s,.6).p=props[props.length-1]}
+// rampaların yerini aç: yerleşimden sonra, rastgele sıra kaymasın
+{const cik=q=>acik((q.p||q).x,(q.p||q).z),sil=L=>{let n=0;for(const q of L)if(!cik(q))L[n++]=q;L.length=n};for(const L of [trees,props,solids,...grid.values()])sil(L)}
 
 }
 // ═══════════════ çizim ═══════════════
@@ -165,7 +170,7 @@ function maskTexture(){
  const k=2,S=SX*k,S2=SZ*k,c=document.createElement('canvas');c.width=S;c.height=S2;const g=c.getContext('2d',{willReadFrequently:true}),X=v=>(v-X0)*k,Z=v=>(v-Z0)*k
  const chan=draw=>{g.globalCompositeOperation='source-over';g.filter='none';g.fillStyle='#000';g.fillRect(0,0,S,S2);draw(g);const d=g.getImageData(0,0,S,S2).data,o=new Uint8Array(S*S2);for(let i=0;i<o.length;i++)o[i]=d[i*4];return o}
  const line=(q,extra,col)=>{g.strokeStyle=col;g.lineWidth=(q.w*2+extra)*k;g.lineCap=g.lineJoin='round';g.beginPath();q.p.forEach(([x,z],i)=>{if(!i)return g.moveTo(X(x),Z(z));const a=q.p[i-1];g.quadraticCurveTo(X(a[0]),Z(a[1]),X((a[0]+x)/2),Z((a[1]+z)/2));if(i===q.p.length-1)g.lineTo(X(x),Z(z))});g.stroke()}
- const R=chan(()=>{g.filter='blur(1.6px)';for(const q of PATHS){line(q,1.4,'#555');line(q,.1,'#fff')}g.filter='blur(3px)';g.fillStyle='#fff';for(const [p,r] of clear){g.globalAlpha=.55;g.beginPath();g.arc(X(p.x),Z(p.z),r*.62*k,0,7);g.fill()}g.globalAlpha=.8;g.fillRect(X(RANGE.x0+1),Z(RANGE.z0+1),(RANGE.x1-RANGE.x0-1)*k,(RANGE.z1-RANGE.z0-2)*k);for(const [x,z] of VILLAGE){g.beginPath();g.arc(X(x),Z(z),6.5*k,0,7);g.fill()}g.globalAlpha=1})
+ const R=chan(()=>{g.filter='blur(1.6px)';for(const q of PATHS){line(q,1.4,'#555');line(q,.1,'#fff')}g.filter='blur(3px)';g.fillStyle='#fff';for(const [p,r] of clear){g.globalAlpha=.55;g.beginPath();g.arc(X(p.x),Z(p.z),r*.62*k,0,7);g.fill()}g.globalAlpha=.8;g.fillRect(X(RANGE.x0+1),Z(RANGE.z0+1),(RANGE.x1-RANGE.x0-1)*k,(RANGE.z1-RANGE.z0-2)*k);for(const [x,z] of VILLAGE){g.beginPath();g.arc(X(x),Z(z),6.5*k,0,7);g.fill()}g.globalAlpha=1;g.filter='blur(1.6px)';for(const r of RAMPA){g.save();g.translate(X(r.x),Z(r.z));g.rotate(Math.atan2(r.dz,r.dx));const e=r.duz?.4:3;g.fillRect((r.u0-e)*k,-r.W*k,(r.u1-r.u0+2*e)*k,2*r.W*k);g.restore()}g.fillRect(X(-306),Z(-47.4),12*k,2.8*k);g.fillRect(X(-39),Z(3),4*k,5*k)})
  const Gm=chan(()=>{const box=(a,b,c,d)=>g.fillRect(X(a),Z(c),(b-a)*k,(d-c)*k);g.filter='blur(6px)';g.fillStyle='#8a8a8a';g.beginPath();g.arc(X(MERA.x),Z(MERA.z),MERA.r*k*1.06,0,7);g.fill();box(OUT.x0-5,OUT.x1+9,OUT.z0-5,OUT.z1+5);for(const [x,z] of VILLAGE){g.beginPath();g.arc(X(x),Z(z),13*k,0,7);g.fill()}g.filter='blur(4px)';g.fillStyle='#707070';box(RANGE.x0+2,RANGE.x1-2,RANGE.z0+1,RANGE.z1-1)
   g.filter='none';g.fillStyle='#000';box(PLOT.x0,PLOT.x1,PLOT.z0,PLOT.z1);g.fillStyle='#fff';for(const L of LAWN)box(...L);g.fillStyle='#000';for(const L of NOGRASS)box(...L)})
  const Bm=chan(()=>{g.filter='blur(1px)';g.fillStyle='#fff';g.fillRect(X(PARK.x0),Z(PARK.z0),(PARK.x1-PARK.x0+.4)*k,(PARK.z1-PARK.z0)*k);g.beginPath();g.moveTo(X(47),Z(.6));g.lineTo(X(58),Z(2));g.lineTo(X(58),Z(6));g.lineTo(X(47),Z(7.4));g.fill();g.fillRect(X(44),Z(15),2.4*k,3*k)})

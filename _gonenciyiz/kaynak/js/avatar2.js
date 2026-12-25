@@ -1,4 +1,5 @@
 
+import {don,OLCU} from './bisiklet.js'
 import {GUNS,gunPoint} from './guns.js'
 import {shieldModel} from './items.js'
 import * as T from './three.js'
@@ -143,7 +144,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(held?.kind==='gear'&&fight.gear){kind=['','sopa','tokmak','tabanca'][fight.gear]||'';held={...held,kind,type:fight.gear===3?'squirt':'melee'}}
   const melee=held?.type==='melee',gun=held?.type==='gun'||held?.type==='squirt'
   // eller başka işteyken eşya görünmez
-  const t_=fight.task||0,busy=t_===1||t_>=5&&t_<=10||fight.swim||fight.climb||fight.hp===0||fight.lie||fight.ride||fight.horse||fight.zip||(fight.fall||0)>0
+  const t_=fight.task||0,busy=t_===1||t_>=5&&t_<=10||fight.swim||fight.climb||fight.hp===0||fight.lie||fight.ride||fight.bmx||fight.horse||fight.zip||(fight.fall||0)>0
   hold(busy?'':kind,held?.type)
   lock=Math.max(0,lock-dt)
   // hareket, oturma/iniş/kalkış kuyruklarını keser: kayma olmaz
@@ -176,7 +177,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(fight.task===5||fight.task===6)want='Sitting_Idle_Loop'
   else if(t_===1||t_>=8&&t_<=10)want='Idle_Loop'
   else if(fight.zip)want='Jump_Loop',opt={fade:.2}
-  else if(fight.horse)want='Sitting_Idle_Loop',opt={fade:.2}
+  else if(fight.horse||fight.bmx)want='Sitting_Idle_Loop',opt={fade:.2}
   else if(fight.ride)want=air?'Jump_Loop':'Idle_Loop',opt={fade:.25}
   else if(air){want=vy>1?'Jump_Start':'Jump_Loop';opt={fade:.12,restart:!!fight.jump2&&!lastJ2}}
   else if(wasAir&&!air)want='Jump_Land',opt={once:true,fade:.06,rate:1.3}
@@ -199,7 +200,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   gunK+=((heldObj&&GUNS[heldKind]&&!lock&&fight.hp!==0&&!fall&&!fight.roll&&!fight.dunk&&!(t_>=2)?1:0)-gunK)*(1-Math.exp(-dt*16));if(gunK>.03&&heldObj&&GUNS[heldKind])gunPose(dt,fight,speed,gunK)
   {const off=!!fight.eye&&gunK>.03;if(off!==headOff){headOff=off;const h=B('Head');if(h)h.scale.setScalar(off?.0001:1)}}
   // oturma: klip kalçası koltuk yüksekliğine ve öne hizalanır; takla ve kaykay duruşu kökü çevirir
-  const sk=fight.sk||null,sy=fight.seat?(fight.sitH||.53)-.53:fight.cart?.02:fight.horse?.86+.05*Math.sin((fight.hoof||0)*(speed>5?2.1:3.3))*Math.min(1,speed*.35):fight.ride?-.03-.23*(sk?.crouch||0)+(sk?.by||0)*.35:0,sz=fight.seat?(fight.sitZ??-.2):fight.horse?-.02:0,k=1-Math.exp(-dt*(fight.seat?14:10))
+  const bx=fight.bmx||null,sk=fight.sk||null,sy=fight.seat?(fight.sitH||.53)-.53:fight.cart?.02:fight.horse?.86+.05*Math.sin((fight.hoof||0)*(speed>5?2.1:3.3))*Math.min(1,speed*.35):fight.ride?-.03-.23*(sk?.crouch||0)+(sk?.by||0)*.35:bx?.19+.21*bx.ay-.13*bx.ck+.3*bx.sp:0,sz=fight.seat?(fight.sitZ??-.2):fight.horse?-.02:bx?.2-.06*bx.ay+.52*bx.sp:0,k=1-Math.exp(-dt*(fight.seat?14:10))
   offY+=(sy-offY)*k;offZ+=(sz-offZ)*k;rideW+=((fight.ride?1:0)-rideW)*k
     root.rotation.set(0,Math.PI+rideW*1.15,0);if(rideW>.02&&sk)root.quaternion.premultiply(qa.setFromAxisAngle(ZA,-(sk.lean*.24+sk.bal*.2)*rideW))
   root.position.set(0,offY,offZ)
@@ -216,6 +217,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(workW>.01)workPose(workId,workW,time)
   if(rideW>.05&&!lock)ridePose(rideW,sk,time)
   horseW+=((fight.horse?1:0)-horseW)*(1-Math.exp(-dt*12));if(horseW>.02&&!lock)horsePose(horseW,fight.cart?0:speed,fight.hoof||0)
+  bmxW+=((bx?1:0)-bmxW)*(1-Math.exp(-dt*14));if(bx)bmxL=bx;if(bmxW>.02&&bmxL&&!lock)bmxPose(bmxW,bmxL)
   zipW+=((fight.zip?1:0)-zipW)*(1-Math.exp(-dt*12));if(zipW>.02&&!lock){const {up,at,right,fwd}=frame_(),h=wp('Head');for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,at(h,.40,.02,s*.17),right.clone().multiplyScalar(s).addScaledVector(fwd,.3),zipW);leg(sd,at(wp('pelvis'),-.74,.16+.05*Math.sin(time*3+s),s*.11),fwd,zipW)}}
   blockKick=Math.max(0,blockKick-dt*5);blockW+=((fight.block&&!lock?1:0)-blockW)*(1-Math.exp(-dt*18));if(blockW>.01)blockPose(blockW)
   mopW+=((mopObj?1:0)-mopW)*(1-Math.exp(-dt*12));if(mopObj)mopPose(fight.mop?1:0,time,speed)
@@ -237,6 +239,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    const c=v1.set(0,1.0+offY,0),p=root.position.clone().sub(c);qa.setFromAxisAngle(YA,diveT).premultiply(qb.setFromAxisAngle(X,diveF));root.quaternion.premultiply(qa);root.position.copy(p.applyQuaternion(qa)).add(c)
   }else diveF=diveT=0
   const dk=fight.dunk,sa=fl>0&&fl<1?2*Math.PI*(fl-Math.sin(2*Math.PI*fl)*.07):dk?.kind===7&&dk.t<dk.T0*.86?2*Math.PI*(u=>u*u*(3-2*u))(Math.min(1,dk.t/(dk.T0*.86))):0
+  if(bx&&!lock)don(root,bx,true)
   if(sa){const c=v1.set(0,1.02+offY,-.02),p=root.position.clone().sub(c);qa.setFromAxisAngle(X,sa);root.quaternion.premultiply(qa);root.position.copy(p.applyQuaternion(qa)).add(c)}
  }
  // kilolu gövdelerde kollar gövdenin içine girmez
@@ -244,7 +247,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
  let poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
- let gunW=0,gunP=0,horseW=0,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
+ let gunW=0,gunP=0,bmxW=0,bmxL=null,horseW=0,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
  const hit={x:0,z:0,vx:0,vz:0,hx:0,hz:0,hvx:0,hvz:0}
@@ -452,6 +455,22 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   aim(B('spine_01'),B('spine_02'),up.clone().addScaledVector(fwd,.06+.38*run+.06*b),w);aim(B('spine_03'),B('neck_01'),up.clone().addScaledVector(fwd,.05+.2*run),w*.7)
   for(const [sd,s] of [['r',1],['l',-1]]){const f=o.clone().addScaledVector(right,s*.335).addScaledVector(up,-.62+.03*b).addScaledVector(fwd,.16-.16*run);leg(sd,f,fwd.clone().addScaledVector(right,s*.75),w)
    ik(sd,o.clone().addScaledVector(fwd,.44+.12*run+.03*b).addScaledVector(up,.26+.05*b).addScaledVector(right,s*.075),up.clone().multiplyScalar(-1).addScaledVector(right,s*.5),w)}
+ }
+ // BMX: eller gidonda, ayaklar pedalda; superman'de gövde arkaya uzar, no hander'da eller açılır
+ function bmxPose(w,b){
+  const {up,right,fwd}=frame_(),o=root.parent.getWorldPosition(new V()),L=(x,y,f)=>o.clone().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(fwd,f),n=1-b.sp
+  const e=(.42+.5*b.ay+.35*b.ck)*n+2.6*b.sp-.35*b.eh
+  aim(B('spine_01'),B('spine_02'),up.clone().addScaledVector(fwd,e),w);aim(B('spine_02'),B('spine_03'),up.clone().addScaledVector(fwd,e*1.05),w);aim(B('spine_03'),B('neck_01'),up.clone().addScaledVector(fwd,e*.9),w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.12+.5*b.sp),w)
+  scene.updateMatrixWorld(true)
+  const g=b.br?0:b.gd||0,pv=wp('pelvis'),gz=-OLCU.gidonZ
+  for(const [sd,s] of [['r',1],['l',-1]]){
+   const el=L(s*OLCU.gidonW*Math.cos(g),OLCU.gidonY+.035,gz-.03+s*OLCU.gidonW*Math.sin(g)),k=Math.max(b.eh,b.br?.45:0)
+   if(k>.01)el.lerp(wp('spine_03').addScaledVector(right,s*.62).addScaledVector(up,.16),k)
+   ik(sd,el,right.clone().multiplyScalar(s).addScaledVector(up,-.1).addScaledVector(fwd,-.25),w)
+   const a=(b.pd||0)+(s>0?0:Math.PI),f=L(s*.115,OLCU.gobekY-OLCU.krank*Math.cos(a)+.105,-.02+OLCU.krank*Math.sin(a)-.03)
+   if(b.wh)f.lerp(L(s*.13,.62,-.02),.9)
+   if(b.sp>.01)f.lerp(pv.clone().addScaledVector(fwd,-.82).addScaledVector(up,.06).addScaledVector(right,s*.1),b.sp)
+   leg(sd,f,fwd.clone().addScaledVector(right,s*.4),w)}
  }
  function ridePose(w,sk,t){
   sk=sk||{crouch:.2,tuck:0,lean:0,grab:0,by:0,push:0,bal:0,arms:1,yaw:0}

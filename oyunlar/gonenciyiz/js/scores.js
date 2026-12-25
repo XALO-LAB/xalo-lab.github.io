@@ -11,6 +11,7 @@ import * as T from './three.js'
 export const GAMES=[
  ['basket','Basket','circle-dot','sayı',0,'Yay içinden 2, dışından 3 sayı. Sıralama toplam sayıya göre.',1],
  ['dart','Dart','target','puan',0,'Üç okun toplamı. En yüksek 180.'],
+ ['bmx','BMX kombosu','gamepad-2','puan',0,'Bisikletle tek kombodaki en yüksek puan.'],
  ['kaykay','Kaykay','gamepad-2','puan',0,'Tek kombodaki en yüksek puan.'],
  ['strike','Bowling','trophy','puan',0,'Devrilen her lobut 1 puan, strike 20 puan. Sıralama toplam puana göre.',1],
  ['futbol','Mini kale','circle-dot','gol',0,'60 saniyede robot kalecilere atılan gol. Gönen.'],
@@ -29,6 +30,7 @@ export const GAMES=[
  ['tavuk','Kaçan tavuklar','feather','sn',1,'Sekiz tavuğu yakalama süresi. Köy.'],
  ['nal','Nal atma','magnet','puan',0,'Altı atış. Kazığa geçen 3, yakını 1. Köy kahvesi.'],
  ['posta','Posta turu','mail','sn',1,'Altı paketi dağıtma süresi. Bakkal.'],
+ ['inis','Kule inişi','gauge','sn',1,'Seyir kulesinden göle bisikletle.'],
  ['bocek','Ateş böcekleri','sparkles','böcek',0,'Bir dakikada toplanan. Yalnız gece.'],
  ['kristal','Kristal hafızası','sparkles','nota',0,'Kristal mağarada sırayla çalınan nota sayısı. Gönen.'],
  ['zindan','Mahzen','swords','kat',0,'Unutulmuş mahzende inilen en derin kat. Gönen.'],
