@@ -48,7 +48,18 @@ export async function bildirimOku(taban) {
   return adres ? true : kapali ? false : null;
 }
 export const bildirimYaz = (taban, acik) => istek(taban, "", { [`bildirim/${kimlik()}`]: acik ? eposta() : null, [`bildirimKapali/${kimlik()}`]: acik ? null : true });
-export const mesajYaz = (taban, uye, metin) => {
-  const uid = kimlik(), zaman = { ".sv": "timestamp" };
-  return istek(taban, "", { [`sohbet/${crypto.randomUUID()}`]: { uid, ad: uye.ad, yuz: uye.yuz, metin, zaman }, [`son/${uid}`]: zaman });
-};
+export const GUNLUK_FOTO = 30; // _sohbet/kurallar.json ile aynı kalmalı
+export class Dolu extends Error {} // Günlük fotoğraf sınırı
+// foto: { veri, boy } ya da null. Fotoğraf ayrı durur ki sohbeti açan herkes hepsini indirmesin. Mesajın anahtarını döner.
+export async function mesajYaz(taban, uye, metin, foto = null) {
+  const uid = kimlik(), zaman = { ".sv": "timestamp" }, id = crypto.randomUUID();
+  const veri = { [`sohbet/${id}`]: { uid, ad: uye.ad, yuz: uye.yuz, metin, zaman, ...(foto && { foto: foto.boy }) }, [`son/${uid}`]: zaman };
+  if (foto) {
+    const k = await istek(taban, `fotoKota/${uid}`), yeni = !k || k.bas < Date.now() - 86400000;
+    if (!yeni && k.adet >= GUNLUK_FOTO) throw new Dolu();
+    veri[`foto/${id}`] = foto.veri;
+    veri[`fotoKota/${uid}`] = { bas: yeni ? zaman : k.bas, adet: yeni ? 1 : k.adet + 1, mesaj: id };
+  }
+  await istek(taban, "", veri);
+  return id;
+}

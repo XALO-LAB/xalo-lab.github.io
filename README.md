@@ -48,7 +48,7 @@ Mesajlar ve üyelikler ücretsiz bir Firebase projesinde durur. Okumak herkese a
 4. **Authentication > Settings > Authorized domains** listesine `xalo-lab.github.io` ekle.
 5. **Project settings > General** altında bir web uygulaması ekle. Verilen `apiKey` değerini `sohbet_anahtari` alanına yaz. Bu anahtar gizli değildir, erişimi kurallar sınırlar.
 
-Mesaj silmek için veritabanının **Data** sekmesinde `sohbet` altındaki kaydı sil. Bir üyeyi susturmak için mesajındaki `uid` değerini `engelli` altına `true` değeriyle ekle.
+Mesaj silmek için veritabanının **Data** sekmesinde `sohbet` altındaki kaydı sil. Mesajda fotoğraf varsa `foto` altındaki aynı anahtarı da sil, yoksa fotoğraf adresini bilene açık kalır. Fotoğraflar tarayıcıda küçültülür (en fazla 200.000 karakter), üye başına günde 30 fotoğraf sınırı kurallardadır. Bir üyeyi susturmak için mesajındaki `uid` değerini `engelli` altına `true` değeriyle ekle.
 
 ## E-posta bildirimleri
 

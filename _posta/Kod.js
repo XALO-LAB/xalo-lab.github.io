@@ -105,6 +105,7 @@ const L = "#1b1f5e", S = "#ffcf33", YAZI = "font-family:Verdana,Geneva,sans-seri
 const ALT = "<!--alt-->"; // Alt yazı alıcıya göre değişir, gonder doldurur.
 const YUZLER = ["adam", "turuncu", "gri", "slime", "top", "kardan", "alev", "bomba"];
 const kacir = (s) => String(s).replace(/[&<>"']/g, (h) => `&#${h.charCodeAt(0)};`);
+const metin = (m) => m.metin || "Fotoğraf gönderdi.";
 const saat = (z) => Utilities.formatDate(new Date(z), "Europe/Istanbul", "dd.MM.yyyy HH:mm");
 function sablon(resim, alt, ozet, govde, dugme, adres) {
   return `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body style="margin:0;padding:0;background:${S}">
@@ -140,11 +141,11 @@ function mesajPostasi(m) {
   const son = m.slice(-10), fazla = m.length - son.length, tek = m.length === 1;
   const konu = tek ? `${m[0].ad} sohbete yazdı` : `Sohbette ${m.length} yeni mesaj var`;
   const satir = son.map((x) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px"><tr><td width="48" valign="bottom" style="padding-right:14px"><img src="${SITE}/assets/posta/${YUZLER.includes(x.yuz) ? x.yuz : "slime"}.png" width="48" height="48" alt="" style="display:block"></td>
-<td style="${YAZI};font-size:16px;line-height:1.5"><b>${kacir(x.ad)}</b> <span style="font-size:13px">${saat(x.zaman)}</span><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border:4px solid ${L};padding:8px 14px;${YAZI};font-size:16px;line-height:1.5;word-break:break-word">${kacir(x.metin)}</td></tr></table></td></tr></table>`).join("");
+<td style="${YAZI};font-size:16px;line-height:1.5"><b>${kacir(x.ad)}</b> <span style="font-size:13px">${saat(x.zaman)}</span><table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border:4px solid ${L};padding:8px 14px;${YAZI};font-size:16px;line-height:1.5;word-break:break-word">${kacir(metin(x))}${x.foto && x.metin ? "<br><i>Fotoğraf ekledi.</i>" : ""}</td></tr></table></td></tr></table>`).join("");
   return {
     konu,
-    duz: `${konu}\n\n${son.map((x) => `${x.ad} (${saat(x.zaman)}): ${x.metin}`).join("\n")}\n\nSohbet: ${SITE}/#sohbet`,
-    html: sablon("mesaj", "Yeni mesaj var", son[son.length - 1].metin, `${fazla ? `<p style="margin:0 0 20px">Son ${son.length} mesaj burada, ${fazla} mesaj daha sohbette.</p>` : ""}${satir}`, "Sohbeti aç", `${SITE}/#sohbet`),
+    duz: `${konu}\n\n${son.map((x) => `${x.ad} (${saat(x.zaman)}): ${metin(x)}`).join("\n")}\n\nSohbet: ${SITE}/#sohbet`,
+    html: sablon("mesaj", "Yeni mesaj var", metin(son[son.length - 1]), `${fazla ? `<p style="margin:0 0 20px">Son ${son.length} mesaj burada, ${fazla} mesaj daha sohbette.</p>` : ""}${satir}`, "Sohbeti aç", `${SITE}/#sohbet`),
   };
 }
 function notPostasi(n) {
