@@ -1,0 +1,67 @@
+import {registerTableGame,gunluk} from './masa.js'
+// Amiral Battı: 10x10, filo 5-4-3-3-2. Herkes filosunu aynı anda dizer. Başkasının denizinde yalnız atışlar ve batan gemiler görünür.
+const {floor,max,min,abs,random,PI:pi}=Math,GEMI=[['Uçak gemisi',5],['Zırhlı',4],['Kruvazör',3],['Denizaltı',3],['Muhrip',2]],N=10,HRF='ABCDEFGHIJ'
+export const hucre=(g,i)=>Array.from({length:GEMI[i][1]},(_,k)=>g.d?(g.y+k)*N+g.x:g.y*N+g.x+k)
+const sigar=(F,i,g)=>{const n=GEMI[i][1];if(!(g.x>=0&&g.y>=0&&(g.d?g.x<N&&g.y+n<=N:g.x+n<=N&&g.y<N)))return false;const D=new Set(F.flatMap((q,j)=>j===i||!q?[]:hucre(q,j)));return !hucre(g,i).some(c=>D.has(c))}
+export const diz=()=>{for(;;){const F=[];let ok=true;for(let i=0;i<5&&ok;i++){let t=0,g;do{g={x:floor(random()*N),y:floor(random()*N),d:random()<.5?1:0}}while(!sigar(F,i,g)&&++t<200);if(t>=200)ok=false;else F.push(g)}if(ok)return F}}
+const batik=(S,p,i)=>hucre(S.F[p][i],i).every(c=>S.at[p][c]!=='.'),kalan=(S,p)=>GEMI.filter((_,i)=>!batik(S,p,i)).length,yaz=c=>HRF[floor(c/N)]+(c%N+1)
+const hak=(S,p)=>S.mod==='salvo'?kalan(S,p):1
+function kur(S){const A=f=>Array.from({length:S.n},f);S.F=A(diz);S.at=A(()=>'.'.repeat(100));S.hz=A(()=>false);S.ph='diz';S.bitti=null;S.who=floor(random()*S.n);S.son=null;S.log=[];S.wait=0;S.oy++;S.turnKey++}
+const sag=(S,p)=>kalan(S,p)>0
+// en olası kare: kalan gemilerin sığabildiği yerler sayılır, vurulmuş ama batmamış karelerden geçenler ağır basar
+function olasi(a,L){const W=Array(100).fill(0);for(const n of L)for(const d of [0,1])for(let y=0;y<N;y++)for(let x=0;x<N;x++){if(d?y+n>N:x+n>N)continue;let h=0,ok=true;const C=[];for(let k=0;k<n;k++){const c=d?(y+k)*N+x:y*N+x+k;if(a[c]==='o'||a[c]==='b'){ok=false;break}if(a[c]==='x')h++;C.push(c)}if(ok)for(const c of C)if(a[c]==='.')W[c]+=1+h*h*40}return W}
+let GEO=null
+function gemi(T,i,k){const n=GEMI[i][1],c=k.c,L=n*c-.006,w=c*.62,G=new T.Group(),M=k.b?'#5b2b26':['#8d98a3','#7d8894','#8a959c','#4c5a64','#97a0a6'][i],m=new T.MeshStandardMaterial({color:M,roughness:.55,metalness:.25}),k2=new T.MeshStandardMaterial({color:k.b?'#3a1c19':'#59636d',roughness:.6,metalness:.2}),ek=(g,x,y,z,q=m)=>{const o=new T.Mesh(g,q);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;G.add(o)}
+ const s=new T.Shape();s.moveTo(-L/2+w*.1,-w*.36);s.lineTo(L/2-w*.9,-w/2);s.quadraticCurveTo(L/2-w*.2,-w*.35,L/2,0);s.quadraticCurveTo(L/2-w*.2,w*.35,L/2-w*.9,w/2);s.lineTo(-L/2+w*.1,w*.36);s.quadraticCurveTo(-L/2,0,-L/2+w*.1,-w*.36)
+ const h=i===3?c*.22:c*.30;ek(new T.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:8}).rotateX(-pi/2),0,0,0)
+ if(i===0){ek(new T.BoxGeometry(L*.86,.0012,w*.8),-L*.03,h+.0006,0,k2);ek(new T.BoxGeometry(c*.7,c*.42,w*.22),L*.05,h+c*.21,w*.3)}
+ else if(i===3){ek(new T.CapsuleGeometry(w*.24,L*.55,4,12).rotateZ(pi/2),0,h*.8,0);ek(new T.BoxGeometry(c*.4,c*.36,w*.22),0,h+c*.2,0,k2)}
+ else{ek(new T.BoxGeometry(c*(n*.22),c*.34,w*.5),-c*.1,h+c*.17,0,k2);ek(new T.CylinderGeometry(c*.09,c*.11,c*.42,12),-c*.45,h+c*.21,0);for(const u of n>3?[-.32,.2,.33]:[.26])if(n>2||u>0){ek(new T.CylinderGeometry(w*.2,w*.22,c*.16,14),L*u,h+c*.08,0,k2);ek(new T.CylinderGeometry(c*.03,c*.03,c*.5,8).rotateZ(pi/2),L*u+c*.3*(u<0?-1:1),h+c*.11,0)}}
+ return G}
+function deniz(T,k){const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),e=n/11.6,q=(n-e*1.3)/N,o=e;const f=g.createLinearGradient(0,0,n,n);f.addColorStop(0,k.ben?'#1f6f8f':'#173a5e');f.addColorStop(1,k.ben?'#17546f':'#0f2744');g.fillStyle=f;g.fillRect(0,0,n,n)
+ g.strokeStyle='#ffffff12';g.lineWidth=3;for(let i=0;i<90;i++){const x=random()*n,y=random()*n;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+18,y-9,x+36,y);g.quadraticCurveTo(x+54,y+9,x+72,y);g.stroke()}
+ g.strokeStyle='#cfe8f566';g.lineWidth=2.5;for(let i=0;i<=N;i++){g.beginPath();g.moveTo(o+i*q,o);g.lineTo(o+i*q,o+N*q);g.moveTo(o,o+i*q);g.lineTo(o+N*q,o+i*q);g.stroke()}g.fillStyle='#eaf6fb';g.font='800 '+floor(q*.46)+'px Outfit, Arial';g.textAlign='center';g.textBaseline='middle';for(let i=0;i<N;i++){g.fillText(String(i+1),o+(i+.5)*q,o*.52);g.fillText(HRF[i],o*.52,o+(i+.5)*q)}
+ const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=16;const s=k.c*n/q,G=new T.Group(),m=new T.Mesh(new T.PlaneGeometry(s,s).rotateX(-pi/2),new T.MeshStandardMaterial({map:t,roughness:.35,envMapIntensity:.6}));m.position.set(-(o+5*q-n/2)*k.c/q,.003,-(o+5*q-n/2)*k.c/q);m.receiveShadow=true;const b=new T.Mesh(new T.BoxGeometry(s+.012,.0028,s+.012),new T.MeshStandardMaterial({color:'#20262c',roughness:.5}));b.position.set(m.position.x,.0014,m.position.z);b.receiveShadow=true;G.add(m,b);return G}
+// yerleşim: dizerken kendi denizin ortada; savaşta hedef ortada, kendi denizin önünde küçük
+const SAV={c:.060,x:-.05,z:-.05},BEN={c:.0245,x:.45,z:.24},DIZ={c:.060,x:.02,z:.03}
+const xy=(D,c)=>[D.x+(c%N-4.5)*D.c,D.z+(floor(c/N)-4.5)*D.c]
+const hedefi=(v,me,sec)=>{const L=v.names.map((_,p)=>p).filter(p=>p!==me&&v.sag[p]>0),h=sec?.h??v.sonH?.[me];return L.includes(h)?h:L[0]??(me===0?1:0)}
+registerTableGame({id:'amiral',name:'Amiral Battı',kisa:'Filonu gizle, onlarınkini batır',min:2,max:4,izle:1,uzun:1,kam:[1.02,.62,50,.04],info:'Filo 5-4-3-3-2. İki kişiden kalabalıkta herkes tek başına, ayakta kalan son filo kazanır.',
+ options:[{k:'mod',v:[['tek','Sırayla tek atış'],['vur','Vuran devam eder'],['salvo','Salvo']],d:0}],
+ help:'<p>Önce filonu diz: gemiye tıkla, sonra yeni yerine tıkla. Döndür düğmesi seçili gemiyi çevirir. Gemiler çapraz ve üst üste duramaz.</p><p>Sıran gelince rakibin denizinde bir kareye tıkla. Kırmızı isabet, beyaz ıska. Bütün kareleri vurulan gemi batar ve adı söylenir.</p><p>Salvo: her sırada ayakta kalan gemi sayın kadar atış yaparsın, sonuçlar birlikte açıklanır.</p>',
+ setup:({n,names,opt})=>{const S={n,names:[...names],mod:opt.mod,turnKey:0,oy:0,sonH:Array(n).fill(-1)};kur(S);return S},rename(S,p,a){S.names[p]=a},
+ turn:S=>S.bitti?-1:S.ph==='diz'?S.hz.map((h,p)=>h?-1:p).filter(p=>p>=0):S.who,sure:S=>S.ph==='diz'?120:S.mod==='salvo'?60:40,over:S=>!!S.bitti,
+ act(S,p,m,api){if(m.k==='tekrar'){if(!S.bitti)return false;kur(S);return true}if(S.bitti)return false
+  if(S.ph==='diz'){if(S.hz[p])return false;if(m.k==='diz'){S.F[p]=diz();return true}
+   if(m.k==='koy'){const i=m.i|0,g={x:m.x|0,y:m.y|0,d:m.d?1:0};if(!GEMI[i]||!sigar(S.F[p],i,g))return false;S.F[p][i]=g;return true}
+   if(m.k==='hazir'){S.hz[p]=true;gunluk(S,S.names[p]+' hazır');if(S.hz.every(Boolean)){S.ph='savas';S.turnKey++;api.sfx('ui_confirmation_001')}return true}return false}
+  if(m.k!=='ates'||S.who!==p||S.wait>0)return false;const h=m.h|0,L=[...new Set(Array.isArray(m.L)?m.L:[])].map(c=>c|0);if(h===p||!(h>=0&&h<S.n)||!sag(S,h))return false
+  const bos=[...S.at[h]].filter(c=>c==='.').length;if(L.length!==min(hak(S,p),bos)||L.some(c=>c<0||c>99||S.at[h][c]!=='.'))return false
+  const once=GEMI.map((_,i)=>batik(S,h,i)),D=new Set(S.F[h].flatMap(hucre)),a=[...S.at[h]];let v=0;for(const c of L){a[c]=D.has(c)?'x':'o';if(D.has(c))v++}S.at[h]=a.join('');const yeni=GEMI.map((_,i)=>i).filter(i=>!once[i]&&batik(S,h,i));for(const i of yeni)for(const c of hucre(S.F[h][i],i))a[c]='b';S.at[h]=a.join('')
+  S.son={p,h,L};S.sonH[p]=h;S.turnKey++;gunluk(S,S.names[p]+(S.n>2?' > '+S.names[h]:'')+': '+L.map(yaz).join(' ')+(L.length>1?', '+v+' isabet':v?', isabet':', ıska'));for(const i of yeni)gunluk(S,S.names[h]+': '+GEMI[i][0]+' battı');api.sfx(yeni.length?'sf_explosionCrunch_000':v?'impact_metal_light':'watersplash1')
+  if(!sag(S,h)){if(S.n>2)gunluk(S,S.names[h]+' saf dışı');const K=S.names.map((_,q)=>q).filter(q=>sag(S,q));if(K.length===1){S.bitti={g:K[0]};api.galip(K[0],'amiral');return true}}
+  if(!(S.mod==='vur'&&v)){let q=p;do q=(q+1)%S.n;while(!sag(S,q));S.sira=q;S.wait=1.1}else S.wait=.5;return true},
+ next(S){if(S.sira!=null){S.who=S.sira;S.sira=null}S.turnKey++},
+ auto(S,p){if(S.ph==='diz')return {k:'hazir'};const h=S.names.map((_,q)=>q).filter(q=>q!==p&&sag(S,q))[0],B=[...S.at[h]].map((c,i)=>c==='.'?i:-1).filter(i=>i>=0),L=[];for(let n=min(hak(S,p),B.length);n>0;n--)L.push(B.splice(floor(random()*B.length),1)[0]);return {k:'ates',h,L}},
+ bot(v,p){if(v.ph==='diz')return {k:'hazir'};const Q=v.names.map((_,q)=>q).filter(q=>q!==p&&v.sag[q]>0),yarali=Q.filter(q=>v.at[q].includes('x')),h=(yarali.length?yarali:Q)[floor(random()*(yarali.length||Q.length))],W=olasi(v.at[h],GEMI.filter((_,i)=>!v.F[h][i]).map(g=>g[1])),B=[...v.at[h]].map((c,i)=>({i,w:c==='.'?W[i]*(1+random()*.35)+random()*.01:-1})).filter(q=>q.w>=0).sort((a,b)=>b.w-a.w);return {k:'ates',h,L:B.slice(0,v.hak[p]).map(q=>q.i)}},
+ view:(S,p)=>({n:S.n,names:S.names,ph:S.ph,who:S.wait>0||S.bitti?-1:S.who,mod:S.mod,at:S.at,hz:S.hz,sag:S.F.map((_,q)=>kalan(S,q)),hak:S.F.map((_,q)=>hak(S,q)),F:S.F.map((f,q)=>f.map((g,i)=>q===p||S.bitti||S.ph==='savas'&&batik(S,q,i)?g:null)),son:S.son,sonH:S.sonH,bitti:S.bitti,log:S.log,oy:S.oy}),
+ tags:v=>v.names.map((_,p)=>({l:v.ph==='diz'?v.hz[p]?'Hazır':'Diziyor':v.sag[p]+' gemi',dim:v.ph!=='diz'&&!v.sag[p],win:v.bitti?.g===p})),
+ piece(p,T){const k=JSON.parse(p.k);if(p.t==='deniz')return deniz(T,k);if(p.t==='gemi')return gemi(T,k.i,k);const G=new T.Group();if(p.t==='iz'){const m=new T.Mesh(new T.PlaneGeometry(k.c*.98,k.c*.98).rotateX(-pi/2),new T.MeshBasicMaterial({color:'#d4ff1e',transparent:true,opacity:.35,depthWrite:false}));G.add(m);return G}
+  const r=k.v?'#ff3b2a':'#f4f7f8',m=new T.Mesh(new T.CylinderGeometry(k.c*.17,k.c*.13,k.c*.55,14),new T.MeshStandardMaterial({color:r,roughness:.4,emissive:k.v?'#b01505':'#000',emissiveIntensity:.5}));m.position.y=k.c*.27;m.castShadow=true;const t=new T.Mesh(new T.SphereGeometry(k.c*.22,14,10),m.material);t.position.y=k.c*.55;t.castShadow=true;G.add(m,t);return G},
+ table(v,{L,me,sec}){const o=[],J=JSON.stringify,koy=(q,D,ben)=>{const pre=(ben?'b':'h')+q+v.oy+v.ph[0]+'_';o.push({id:pre+'d',t:'deniz',k:J({c:D.c,ben}),...L.mid(D.x,D.z),anlik:1});v.F[q].forEach((g,i)=>{if(!g)return;const C=hucre(g,i),[x0,z0]=xy(D,C[0]),[x1,z1]=xy(D,C[C.length-1]),q2=L.mid((x0+x1)/2,(z0+z1)/2),b=v.ph!=='diz'&&C.every(c=>v.at[q][c]!=='.');o.push({id:pre+'g'+i,t:'gemi',k:J({i,c:D.c,b}),...q2,r:q2.r-(g.d?pi/2:0),y:.004,anlik:1})})
+   for(let c=0;c<100;c++)if(v.at[q][c]!=='.'){const gm=v.at[q][c]==='b'||v.at[q][c]==='x'&&v.F[q].some((g,i)=>g&&hucre(g,i).includes(c)),[x,z]=xy(D,c);o.push({id:pre+c,t:'civi',k:J({v:v.at[q][c]!=='o',c:D.c}),...L.mid(x,z),y:gm?D.c*.34:.004,from:L.mid(x,z)})}
+   if(v.son?.h===q)for(const c of v.son.L){const [x,z]=xy(D,c);o.push({id:pre+'i'+c,t:'iz',k:J({c:D.c}),...L.mid(x,z),y:.0045,anlik:1})}}
+  if(me<0){v.names.forEach((_,q)=>koy(q,{c:.034,x:(v.n<3?0:q%2?.2:-.2)+(v.n<3?(q?.2:-.2):0),z:v.n<3?0:q<2?-.2:.2},false));return o}
+  if(v.ph==='diz')koy(me,DIZ,true);else{koy(hedefi(v,me,sec),SAV,false);koy(me,BEN,true)}return o},
+ hud(v,{me,sec}){const my=me>=0,b=[],sp=[];let line=''
+  if(v.ph==='diz'){line=my&&!v.hz[me]?'Filonu diz, sonra Hazırım de':'Bekleniyor: '+v.names.filter((_,p)=>!v.hz[p]).join(', ')
+   if(my&&!v.hz[me]){const F=v.F[me],i=typeof sec==='number'?sec:null,q=(c,o)=>({orta:xy(DIZ,c),r:DIZ.c/2,y:.004,t:'kare',...o});F.forEach((g,j)=>{for(const c of hucre(g,j))sp.push(q(c,{h:.02,m:{yerel:i===j?null:j},...(i===j?{o:.5}:{gizli:1})}))})
+    if(i!=null){const D=new Set(F.flatMap(hucre)),d=F[i].d;for(let c=0;c<100;c++){const g={x:c%N,y:floor(c/N),d};if(!D.has(c)&&sigar(F,i,g))sp.push(q(c,{renk:'#ffffff',o:.13,m:{k:'koy',kal:1,i,...g}}))}
+     const e=[0,1,2,3,4,5,6,7,8,9].flatMap(a=>[0,1,2,3,4,5,6,7,8,9].map(z=>({x:a,y:z,d:d?0:1}))).filter(g=>sigar(F,i,g)).sort((A,B)=>abs(A.x-F[i].x)+abs(A.y-F[i].y)-abs(B.x-F[i].x)-abs(B.y-F[i].y))[0];b.push({t:GEMI[i][0]+': döndür',m:e?{k:'koy',i,...e}:null,off:!e})}
+    b.push({t:'Karıştır',m:{k:'diz'}},{t:'Hazırım',m:{k:'hazir'},c:'ana'})}}
+  else{const turn=my&&v.who===me,h=my?hedefi(v,me,sec):-1,L=sec?.L||[];line=v.bitti?v.names[v.bitti.g]+' kazandı':turn?v.mod==='salvo'?'Ateş et: '+L.length+'/'+v.hak[me]+' kare seçili':'Ateş et: bir kareye tıkla':v.who>=0?'Sıra: '+v.names[v.who]:v.son?v.names[v.son.p]+' ateş etti':''
+   if(my&&!v.bitti&&v.n>2)v.names.forEach((n,q)=>{if(q!==me&&v.sag[q])b.push({t:n,m:{yerel:{h:q,L:[]}},c:q===h?'ana':''})})
+   if(turn){const s=v.mod==='salvo',H=min(v.hak[me],[...v.at[h]].filter(c=>c==='.').length);for(let c=0;c<100;c++)if(v.at[h][c]==='.'){const var_=L.includes(c);sp.push({orta:xy(SAV,c),r:SAV.c/2,y:.004,t:'kare',...(var_?{o:.6}:{gizli:1}),m:s?var_?{yerel:{h,L:L.filter(q=>q!==c)}}:L.length<H?{yerel:{h,L:[...L,c]}}:null:{k:'ates',h,L:[c]}})}
+    if(s)b.push({t:'Ateş',m:{k:'ates',h,L},c:'ana',off:L.length!==H})}}
+  if(my&&v.bitti)b.push({t:'Yeniden oyna',m:{k:'tekrar'},c:'ana'});return {title:'Amiral Battı'+(my&&v.ph!=='diz'&&v.n>2?' · '+v.names[hedefi(v,me,sec)]:''),line,btn:b,spots:sp,log:v.log}}
+})

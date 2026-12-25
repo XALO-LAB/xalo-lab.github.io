@@ -2,6 +2,18 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "28"
+  tarih: 25 Aralık 2026
+  notlar:
+    - Kameriyedeki oyun masasına beş oyun geldi. Hepsi odadakilerle oynanıyor, boş yerlere bot oturuyor.
+    - Satranç. 5, 10, 30 dakikalık saat ya da süresiz, üç zorlukta bot. Fazla oturanlar maçı izliyor.
+    - Amiral Battı, 2-4 kişi. Tek atış, vuran devam eder ya da salvo.
+    - Tek, UNO kurallarıyla, 2-6 kişi. Tek karta inerken "Tek!" demeyen yakalanıyor.
+    - Adalar, Catan kurallarıyla, 3-4 kişi. Takas, iskele, martı ve gelişme kartları var.
+    - Onuncu Kat, Munchkin kurallarıyla, 3-6 kişi. 155 kartın hepsi bize ait. Kapıyı aç, belayı yen, 10. kata çık.
+    - Adalar ve Onuncu Kat'ta herkes masadan kalkarsa oyun 10 dakika bekliyor. Oyunların kuralları masadaki Kurallar düğmesinde.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "27"
   tarih: 25 Aralık 2026
   notlar:

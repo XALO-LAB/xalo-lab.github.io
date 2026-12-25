@@ -29,7 +29,9 @@ export function oyna(s,m){const b=s.b.slice(),p=b[m.a],T=p.toUpperCase(),w=s.w,a
 const gecerli=(s,m)=>{const n=oyna(s,m);return !sah(n,s.w)}
 export const hamleler=s=>ham(s).filter(m=>gecerli(s,m))
 // üç kez tekrar için: geçerken alma yalnız gerçekten alınabiliyorsa konumu değiştirir
-export const anahtar=s=>s.b.join('')+s.w+s.c+(s.ep>=0&&hamleler(s).some(m=>m.b===s.ep&&s.b[m.a].toUpperCase()==='P')?s.ep:'')
+// kısa özet: iki ayrı 32 bitlik toplam, konum başına 14 harf
+const ozet=t=>{let a=0x811c9dc5,b=5381;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return a.toString(36)+b.toString(36)}
+export const anahtar=s=>ozet(s.b.join('')+s.w+s.c+(s.ep>=0&&hamleler(s).some(m=>m.b===s.ep&&s.b[m.a].toUpperCase()==='P')?s.ep:''))
 export function yetersiz(b){const L=[];b.forEach((p,k)=>{if(p!=='.'&&p!=='K'&&p!=='k')L.push([p.toUpperCase(),((k&7)+(k>>3))&1])});return !L.length||L.length===1&&'NB'.includes(L[0][0])||L.every(([t,r])=>t==='B'&&r===L[0][1])}
 // w tarafı tek başına mat edebilir mi (süre bitince karşı taraf için)
 export const matEder=(b,w)=>{const L=b.filter(p=>p!=='.'&&p.toUpperCase()!=='K'&&beyaz(p)===!!w).map(p=>p.toUpperCase());return L.length>1||L.length===1&&!'NB'.includes(L[0])}
