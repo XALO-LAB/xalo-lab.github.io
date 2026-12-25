@@ -147,8 +147,8 @@ export async function places(ctx,{W,F,H,B,O}){
    if(noteP){noteP.t+=dt;if(hypot(P.x-noteP.x,P.z-noteP.z)>1.2||c.page!=='play'){noteP=null;noteEl.className=''}}
    // ördek ve olta
    if(duck.g){duck.sq=max(0,duck.sq-dt*2.5);const s=1+sin(duck.sq*pi*3)*.12*duck.sq;duck.g.position.y=F.LAKE.level-.28+sin(t*1.1)*.07;duck.g.rotation.set(sin(t*.9)*.04,.6+sin(t*.13)*.6,sin(t*1.3)*.05);duck.g.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s))}
-   if(fish.st){fish.t-=dt;if(hypot(x-44.4,z+112.4)>4.5){fish.st=0;fish.bob.visible=lineM.visible=false}if(fish.st===1&&fish.t<0){fish.st=2;fish.t=1.5;bank.play('plop',{vol:.6})}else if(fish.st===2&&fish.t<0){fish.st=1;fish.t=3+rnd()*6}
-    const bx=50,bz=-113.8,by=F.LAKE.level+.03+sin(t*2)*.02-(fish.st===2?.12+.08*sin(t*26):0);fish.bob.position.set(bx,by,bz);const a=lineG.attributes.position.array;for(let i=0;i<9;i++){const u=i/8;a[i*3]=47.2+(bx-47.2)*u;a[i*3+1]=PI_.y+2.3+(by-PI_.y-2.3)*u-sin(u*pi)*(fish.st===2?.05:.35);a[i*3+2]=-113.6+(bz+113.6)*u}lineG.attributes.position.needsUpdate=true}
+   if(fish.st){fish.t-=dt;if(hypot(x+273.6,z+38.4)>4.5){fish.st=0;fish.bob.visible=lineM.visible=false}if(fish.st===1&&fish.t<0){fish.st=2;fish.t=1.5;bank.play('plop',{vol:.6})}else if(fish.st===2&&fish.t<0){fish.st=1;fish.t=3+rnd()*6}
+    const bx=-268,bz=-39.8,by=F.LAKE.level+.03+sin(t*2)*.02-(fish.st===2?.12+.08*sin(t*26):0);fish.bob.position.set(bx,by,bz);const a=lineG.attributes.position.array;for(let i=0;i<9;i++){const u=i/8;a[i*3]=-270.8+(bx+270.8)*u;a[i*3+1]=PI_.y+2.3+(by-PI_.y-2.3)*u-sin(u*pi)*(fish.st===2?.05:.35);a[i*3+2]=-39.6+(bz+39.6)*u}lineG.attributes.position.needsUpdate=true}
    // asansör
    {const d=hypot(x-AX,z-AZ),want=d<3.2?1:0;if(want!==lift.w){lift.w=want;if(d<20)bank.play('bell',{vol:.3})}lift.t+=(want-lift.t)*min(1,dt*3);lift.d.forEach((g,i)=>g.position.x=AX+(i?1:-1)*(.34+.62*lift.t));lift.r[5]=lift.t>.75?ay-1:ay+2.6}
    // kozalaklar

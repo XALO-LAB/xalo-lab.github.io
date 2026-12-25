@@ -38,7 +38,7 @@ export const YAMALAR = {
     ['if(bT>0)return;bT=.05', 'if(bT>0)return;bT=.1'],
     [' function mkBot(pid,n,t,sk){', ' function mkBot(pid,n,t,sk,ap){'],
     ["coat:t?2:0,appearance:{v2},pose:pose(b)", "coat:t?2:0,appearance:ap||{v2},pose:pose(b)"],
-    ["net.on('mstart',d=>{if(!net.host)enter(d)})", "net.on('mstart',d=>{if(net.host)return;if(ctx.raidOn?.()||ctx.G.foot?.match?.icinde){if(d.pl[me()])net.send('mleave',1);return invite(d.mode!=='son')}S.ayrildi=0;enter(d)})"],
+    ["net.on('mstart',d=>{if(!net.host)enter(d)})", "net.on('mstart',d=>{if(net.host)return;if("+O_+"oyunda()){if(d.pl[me()])net.send('mleave',1);return invite(d.mode!=='son')}S.ayrildi=0;enter(d)})"],
     // Çıkan oyuncu bir sonraki durumla geri çekilmesin; isterse yeniden katılabilsin
     ["if(!M||M.id!==d.id){if(!d.pl[me()]||d.st==='bitti'){if(!d.pl[me()])invite(", "if(!M||M.id!==d.id){const yok=!d.pl[me()]||d.pl[me()].gone||S.ayrildi===d.id;if(yok||d.st==='bitti'){if(yok)invite("],
     ["M.mode!=='son'&&!M.pl[from]){", "M.mode!=='son'&&(!M.pl[from]||M.pl[from].gone)){"],
@@ -253,10 +253,180 @@ export const YAMALAR = {
     ['if(!match.on)return false;match.tackle();return true}', 'if(!match.icinde)return false;match.tackle();return true}'],
     ["if(!state.run&&!match.on&&hypot(x-CX,z-CZ)<1.8)out.push({key:'foot',label:'Takım maçı kur',d:hypot(x-CX,z-CZ)-1.1,", "const kenar=match.kosuyor&&!match.icinde&&inPitch(x,z);if(!state.run&&(!match.on&&hypot(x-CX,z-CZ)<1.8||kenar))out.push({key:'foot',label:kenar?'Maça katıl':'Takım maçı kur',d:kenar?.2:hypot(x-CX,z-CZ)-1.1,"],
   ],
+  // Oyun masası: yönetici yürütür. Kapalı kartlar yalnız onda durur (net.sakla); ayrılırsa oyun yeni yöneticide kaldığı elden sürer.
+  'masa.js': [
+    [' let beat=0\n', ` let beat=0
+ const sakla=()=>{if(!net.odada||!net.host)return;const R=S?.run;net.sakla('masa',S&&S.s.some(Boolean)?{...S,run:R&&{...R,d:R.d.id}}:null)}
+ net.on('_yonetici',()=>{S=null;if(!net.host)return;const k=net.kasa.masa;if(!k)return;S=structuredClone(k);const d=S.run&&GAMES.get(S.run.d);if(d)S.run.d=d;else S.run=null;share()})
+ net.on('_bitti',()=>{S=V=null;refresh();draw()})
+`],
+    ["net.send('ms',viewFor(pid),pid);", "net.send('ms',viewFor(pid),pid);if(!only)sakla();"],
+    ["if(!net.host){hostId=from;got(v)}", "if(!net.host&&from===net.yonetici)got(v)"],
+    ["let hostId='';const ask", "const ask"],
+    ["net.send('mo',o,hostId||undefined)", "net.send('mo',o,net.yonetici)"],
+  ],
+  // Basket maçı: futbol gibi. Geri sayım yok; bot açıksa katılınca başlar, sonradan gelen süren maça girip botun yerini alır.
+  // Maçı oynayanlardan biri yürütür; ayrılır ya da donarsa sıradaki oyuncu kaldığı yerden sürdürür (dev: kaçıncı devir). Oynamayanlar seyreder.
+  'gbasket.js': [
+    ['open:false,view:', "bot:1,av:0,kt:0,ben:false,dev:0,kn:0,sonH:null,sonD:3,open:false,view:"],
+    ['if(g){M.size=g.size||2;', 'if(g){M.bot=g.bot??1;M.size=g.size||2;'],
+    [' const joined=()=>', ' // ═════ giriş ve çıkış', ` const joined=()=>[...(M.mine!=null?[{pid:myId(),name:myName(),team:M.mine,me:true}]:[]),...members().filter(m=>m.team!=null&&!m.hid)]
+ const leader=()=>joined().map(m=>m.pid).sort()[0],surer=()=>members().find(m=>m.hid)
+ const cast=()=>{if(inRoom())net.send('bk',{team:M.mine,n:myName(),size:M.size,diff:M.diff,to:M.to,bot:M.bot,av:M.av,hid:on()&&M.ben?M.hid:undefined,tk:M.ben?me()?.team:undefined})}
+ let bahce=false,haber=-1e9
+ net.on('bk',(d,from)=>{const had=others.get(from),n=performance.now();if((d.team!=null||d.hid)&&had?.team==null&&!had?.hid&&!surer()&&M.mine==null&&!M.open&&!on()&&n-haber>20000&&!${O_}oyunda()){haber=n;notify(d.n+(M.bot&&d.bot||d.hid?' basket oynuyor. Q · Oyunlar’dan katılabilirsin.':' basket maçı için rakip arıyor. Q · Oyunlar'),4200)}
+  others.set(from,{team:d.team,name:d.n,hid:d.hid,tk:d.tk,at:n});if(on())return
+  if(d.av>M.av||d.av===M.av&&leader()===from)Object.assign(M,{size:d.size,diff:d.diff,to:d.to,bot:d.bot,av:d.av});draw()})
+ // oto: kendiliğinden başlar · elle: 'Başlat' açılır
+ function hazir(){const L=joined(),N=[0,1].map(t=>L.filter(p=>p.team===t).length),k=N[0]+N[1]>0;return {N,oto:k&&(!inRoom()||!!M.bot||N[0]>=M.size&&N[1]>=M.size),elle:inRoom()&&N[0]>0&&N[1]>0}}
+ const eksik=()=>{const {N,elle}=hazir();return elle?'Kadro dolunca başlar. Beklemeden de başlatabilirsin.':N[0]+N[1]>0?(N[0]?TEAMS[1].n:TEAMS[0].n)+' takımına rakip bekleniyor':''}
+ function join(t){if(on()&&M.ben)return;bank.play('ui_click_002',{vol:.35});const s=surer(),n=performance.now();
+  if(s||on()){if(n<(M.istek||0))return;M.istek=n+1500;net.send('ba',{k:'gir',t,n:myName()},s?.hid||M.hid);return}
+  M.mine=M.mine===t?null:t;M.kt=n;M.st=joined().length?'count':'off';cast();draw()}
+ function begin(){const L=joined(),N=[0,1].map(t=>L.filter(p=>p.team===t).length),size=max(M.size,...N),names=[...NAMES].sort(()=>rnd()-.5),pl=L.map(p=>[p.pid,p.name,p.team,0,0])
+  if(M.bot||!inRoom())for(const t of [0,1])for(let i=N[t];i<size;i++)pl.push(['b'+t+i,names.pop(),t,1,floor(rnd()*1e6)]);const d={mid:floor(rnd()*1e9).toString(36),host:myId(),pl,size,diff:M.diff,to:M.to,bot:M.bot,dev:0,kn:0,tm:rnd()<.5?0:1}
+  if(inRoom())net.send('bs',d);enter(d)}
+ net.on('bs',(d,from)=>{const ben=d.pl.some(p=>p[0]===myId())
+  if(on()){if(M.mid===d.mid){if(M.st==='yukle'||M.host)return;if(ben===M.ben)return kadro(d);if(!ben)return leave('Bağlantın koptu, maçtan çıktın.')}else if(M.ben)return;leave()}
+  if(ben){if(${O_}oyunda())return net.send('ba',{k:'git'});enter(d)}else if(bahce&&d.st)enter(d)})
+`],
+    [' const spots=t=>', ` // kadro satırı: kimlik, ad, takım, bot, görünüş, yer, sayılar
+ const satirlar=()=>M.pl.map(p=>[p.id,p.name,p.team,p.bot?1:0,p.seed||0,r2(p.x),r2(p.z),p.pt,p.rb,p.as,p.bl,p.sl,p.ps]),doldur=(p,q)=>{if(q.length>7)[p.pt,p.rb,p.as,p.bl,p.sl,p.ps]=q.slice(7);return p}
+ const oyuncu=q=>{const p=doldur(player(...q.slice(0,5)),q);p.x=q[5]??0;p.z=q[6]??0;p.net=!p.bot&&!p.me;return p}
+ const durum=()=>({mid:M.mid,host:M.hid,pl:satirlar(),size:M.size,diff:M.diff,to:M.to,bot:M.bot,dev:M.dev,kn:M.kn,tm:M.tm,s:M.score,st:M.st,c:r2(M.clock)})
+ // yöneticiden gelen kadro: eksileni çıkar, geleni ekle
+ function kadro(d){if(M.ben&&!d.pl.some(q=>q[0]===myId()))return leave('Maçtan çıktın.');M.kn=d.kn;const L=new Map(M.pl.map(p=>[p.id,p]));M.pl=d.pl.map(q=>{const p=L.get(q[0]);L.delete(q[0]);return p?doldur(p,q):oyuncu(q)});for(const p of L.values()){if(M.hold===p)M.hold=null;if(M.sonH===p)M.sonH=null;drop(p)}if(d.m)say(esc(d.m))}
+ const kadroYay=m=>{M.kn++;say(esc(m));if(inRoom())net.yakin('bv',{k:'kadro',mid:M.mid,dev:M.dev,kn:M.kn,pl:satirlar(),m})}
+ // yönetici: süren maça katılan, varsa botun yerini alır
+ function al(from,d){const soz=(m)=>net.send('soz',[m,1800],from);if(M.st==='son')return soz('Maç bitiyor, birazdan yeniden dene.');let p=by(from);if(!p){const t=d.t?1:0,E=M.pl.filter(q=>q.team===t),b=E.find(q=>q.bot);if(E.length-(b?1:0)>=3&&!b)return soz('O takım dolu.')
+   p=oyuncu([from,String(d.n||'Oyuncu').slice(0,16),t,0,0]);if(b){p.x=b.x;p.z=b.z;p.yaw=b.yaw;M.pl[M.pl.indexOf(b)]=p;if(M.hold===b)M.hold=p;if(M.loose?.by===b)M.loose.by=p;if(M.loose?.to===b)M.loose.to=null;if(M.dk?.p===b)M.dk=null;M.last=null;drop(b)}else{const s=spots(t)[E.length%3];p.x=rx()+s[0];p.z=rz()+s[1];M.pl.push(p)}
+   if(M.hold===p&&!team()?.peers?.get(from)?.pose?.[8])birakTop(p);kadroYay(p.name+' maça girdi')}
+  net.send('bs',durum(),from)}
+ const birakTop=p=>{M.hold=null;const q=near(p,M.pl.filter(q=>q!==p)).q;if(q)give(q)}
+ function cikar(p){const ad=p.name;if(M.bot)toBot(p);else{M.pl.splice(M.pl.indexOf(p),1);drop(p);if(M.dk?.p===p)M.dk=null;if(M.hold===p)birakTop(p)}kadroYay(ad+' ayrıldı')
+  if(!M.bot&&M.st!=='son'){const t=[0,1].filter(t=>M.pl.some(p=>p.team===t));if(t.length<2){notify('Rakip kalmadı. Maç bitti.',2200);finish(t[0]??0)}}}
+ // yönetici gitti ya da dondu: sıradaki oyuncu elindeki halden sürdürür
+ const insan=()=>M.pl.filter(p=>!p.bot).map(p=>p.id).sort()
+ function gitti(pid){if(!on()||M.st==='yukle')return;const p=by(pid);if(M.host){if(p&&!p.me)cikar(p);return}if(pid!==M.hid)return;const L=insan().filter(i=>i!==pid);if(!L.length)return leave('Maç bitti.');if(L[0]===myId())devral(pid);else{M.hid=L[0];M.packAt=performance.now()}}
+ function devral(pid){M.host=true;M.hid=myId();M.dev++;M.dk=M.last=null;M.pred=0;packT=0;for(const p of M.pl){p.nx=undefined;p.act=p.plan=null;p.away=0;if(p.bot){p.vx=p.vz=p.vy=0;p.dunk=null;p.net=false}}if(M.next==null)M.next=1-M.tm
+  const b=B(),n=M.nb;if(!M.hold&&M.st==='play'){if(n&&b){b.sleep=false;b.mesh.visible=true;b.py=b.pos.y;M.loose={kind:M.lk||'serbest',by:M.sonH||M.pl[0],t:.5,touched:M.lk!=='sut',d:M.sonD,need:M.need}}else give(M.sonH||M.pl[0])}
+  const g=pid&&by(pid);if(g)cikar(g)}
+ net.on('_left',pid=>gitti(pid));net.on('_bitti',()=>{others.clear();M.av=0;if(on())leave();else{M.mine=null;M.st='off'}})
+ // paket kabulü: yalnız maçın yöneticisinden; devralan, donup geri gelen eskisinden önce gelir
+ function tani(d,from){if(!on()||M.st==='yukle'||d.mid!==M.mid)return false;if(from===M.hid&&!M.host){M.dev=max(M.dev,d.dev);return true}if(d.dev>M.dev||d.dev===M.dev&&from<M.hid){M.host=false;M.hid=from;M.dev=d.dev;M.dk=M.loose=null;return true}return false}
+ const spots=t=>`],
+    [' async function enter(d){', ' function drop(p){', ` async function enter(d){
+  const ben=d.pl.some(p=>p[0]===myId());if(ben)close();M.mid=d.mid;M.hid=d.host;M.host=d.host===myId();Object.assign(M,{ben,dev:d.dev||0,kn:d.kn||0,bot:d.bot??1,size:d.size,diff:d.diff,to:d.to,tm:d.tm,score:d.s||[0,0],feed:[],res:null,hold:null,loose:null,need:false,dk:null,sonH:null,nb:null,next:null,bek:0,st:'yukle',clock:d.c??CLK,packAt:performance.now(),last:null,mine:null})
+  if(ben)try{await ctx.go('orman');if(M.mid!==d.mid||M.st!=='yukle')return}catch(e){M.st='off';M.ben=false;if(inRoom())net.send('ba',{k:'git'});return notify('Saha açılamadı.')}
+  stage();clearPl();for(const q of d.pl)M.pl.push(oyuncu(q));if(ben){bag.stash();arm(false,true);ctx.kit({forma:'forma',top:TEAMS[me().team].c,top2:TEAMS[me().team].d,bottom:TEAMS[me().team].d})}
+  for(const b of [...chaos.bodies])if(b.kind==='bball')chaos.kill(b);M.ball=arcade.matchBall();M.ball.onStep=step;hide();if(ben){const p=me();if(d.st)ctx.warp(p.x+O,p.z+O,atan2(p.x-rx(),p.z-rz()));else place()}M.st=d.st&&d.st!=='yukle'?d.st:'hazir';M.t=2.4;M.packAt=performance.now();cast();if(ben)bank.play('whistle2',{vol:.4,jitter:0});if(!d.st)say('<b>'+TEAMS[M.tm].n+'</b> başlıyor · '+M.to+' sayı')}
+`],
+    [' function leave(msg){', ' // ═════ top', ` function leave(msg){if(!on()){M.st='off';M.mine=null;cast();return}const had=M.st,ben=M.ben;clearPl();if(M.ball&&!M.ball.dead)chaos.kill(M.ball);M.ball=null;M.st='off';M.ben=false;M.mine=null;M.host=true;M.hold=M.loose=M.dk=null;for(const w of walls)w.visible=false;if(ben&&had!=='yukle'){bag.unstash();ctx.kit(null);fight.foot=null;fight.holdBall=false}if(msg&&ben)notify(msg,2200);cast();draw();return had}
+ function quit(){if(on()&&M.ben&&inRoom())net.send('ba',{k:'git'});leave('Maçtan çıktın.')}
+`],
+    [" function ev(d){if(inRoom())net.send('bv',d);show(d)}\n net.on('bv',(d,from)=>{if(on()&&!M.host&&from===M.hid)show(d)})", " function ev(d){if(inRoom())net.yakin('bv',{...d,mid:M.mid,dev:M.dev});show(d)}\n net.on('bv',(d,from)=>{if(tani(d,from))d.k==='kadro'?kadro(d):show(d)})"],
+    ["  if(d.k==='kapat'){return M.host||leave('Yönetici maçı kapattı.')}\n", ''],
+    ['r.sl,r.ps]=q.slice(1)}over();return}}', 'r.sl,r.ps]=q.slice(1)}over(d.w);return}}'],
+    [" function finish(){ev({k:'bitti',", " function finish(w){ev({k:'bitti',w,"],
+    [" function over(){M.st='son';M.t=2.2;M.dk=null;const w=M.score[0]>M.score[1]?0:1,p=me()", " function over(kz){M.st='son';M.t=2.2;M.dk=null;const w=kz??(M.score[0]>M.score[1]?0:1),p=me()"],
+    [" net.on('ba',(d,from)=>{", ' function act(p,d){', ` net.on('ba',(d,from)=>{if(d.k==='git')return gitti(from);if(!M.host||!on()||M.st==='yukle'||!M.ben)return;if(d.k==='gir')return al(from,d);if(d.k==='bak')return net.send('bs',durum(),from);const p=by(from);if(p)act(p,d)})
+`],
+    ['p.net=p.me=false;p.seed=floor(rnd()*1e6)', "p.net=p.me=false;p.id='b'+p.team+floor(rnd()*1e6);p.dunk=null;p.y=p.vy=0;p.seed=floor(rnd()*1e6)"],
+    ["p.name+=' (bot)';say(esc(p.name)+' oyuna girdi')}", "p.name=(NAMES.filter(n=>!M.pl.some(q=>q.name===n))[floor(rnd()*4)])||'Bot'}"],
+    ["if(M.st==='hazir'){M.t-=dt;if(M.t<=0){", "if(M.st==='hazir'){M.t-=dt;if(M.t<=0&&M.pl.some(p=>p.net&&!team()?.peers?.get(p.id)?.pose?.[8])&&(M.bek+=dt)<25)M.t=0;else if(M.t<=0){"],
+    ['const pack=()=>{const b=B();return {st:M.st,', 'const pack=()=>{const b=B();return {mid:M.mid,dev:M.dev,kn:M.kn,nx:M.next,st:M.st,'],
+    ["net.on('bh',(d,from)=>{if(!on()||M.host||from!==M.hid)return;M.packAt=performance.now();", `let sor=0;const bakIste=pid=>{const n=performance.now();if(n<sor)return;sor=n+1200;net.send('ba',{k:'bak'},pid)}
+ net.on('bh',(d,from)=>{if(!on()&&M.mine==null&&bahce&&d.st!=='son'&&team()?.active?.())return bakIste(from);if(!tani(d,from))return;if(d.kn!==M.kn)bakIste(from);M.next=d.nx;M.packAt=performance.now();`],
+    ['if(!d.b)hide();M.lk=d.lk', 'if(h){M.sonH=h;M.sonD=dR(h)}if(!d.b)hide();M.lk=d.lk'],
+    ['let p=by(q[0]);if(!p)continue;if(!p.bot)toBot(p);p.name=q[8];', 'let p=by(q[0]);if(!p||!p.bot)continue;'],
+    ["  if(performance.now()-M.packAt>7000&&M.st!=='yukle')leave('Yöneticiyle bağlantı koptu. Maç bitti.')}", "  const ses=performance.now()-M.packAt;if(!M.ben){if(ses>12000)leave();return}if(ses>3500+2500*insan().filter(i=>i!==M.hid).indexOf(myId()))devral()}"],
+    ['  lobT-=dt;if(lobT<=0){', "  bahce=!!c.garden&&!c.zone;lobT-=dt;if(lobT<=0){"],
+    ["  if(M.st==='count'){", "  if(!on()){", "  if(M.st==='count'){if(!joined().length)M.st='off';else if(leader()===myId()&&performance.now()-M.kt>(inRoom()?700:0)&&hazir().oto&&!surer())begin();hud.show(M.st==='count'&&M.mine!=null&&!M.open&&c.page==='play');hud.tick(0);return}\n"],
+    ["  if(M.st==='yukle')return\n", "  if(M.st==='yukle')return\n  if(!M.ben&&!bahce)return leave()\n"],
+    ['const q=team()?.peers?.get(p.id);if(q){p.net=true;', 'const q=team()?.peers?.get(p.id);if(q&&others.has(p.id)&&!q.pose?.[8])p.net=true;else if(q&&others.has(p.id)){p.net=true;'],
+    ['const o=q.actor.object.position,x=o.x-O', 'const o=q.vis?q.actor.object.position:{x:q.pose[0],y:q.pose[1],z:q.pose[2]},x=o.x-O'],
+    ['if(p.away>6)toBot(p)}}}', 'if(p.away>10){cikar(p);break}}}}'],
+    ["packT=.08;net.send('bh',pack())", "packT=.1;net.yakin('bh',pack())"],
+    ["if(M.t<=0&&M.res){const r=M.res;leave();", "if(M.t<=0&&!M.ben)leave();else if(M.t<=0&&M.res){const r=M.res;leave();"],
+    ["hud.show(c.page==='play'&&!M.open);hud.tick(dt)}\n // ═════ oyuncu", "hud.show(c.page==='play'&&!M.open&&(M.ben||hypot(P.x-O-rx(),P.z-O-rz())<24));hud.tick(dt)}\n // ═════ oyuncu"],
+    [' function shoot(f,v){if(!on())', ' function shoot(f,v){if(!on()||!M.ben)'],
+    ["M.st==='count'?String(max(0,ceil(M.t))):", "M.st==='count'?'–':"],
+    ["set('p',M.st==='count'?'Maç başlıyor':", "set('p',M.st==='count'?eksik():!m?'Seyrediyorsun':"],
+    ["  else{const L=joined(),lk=on()", "  if(pn.dataset.h", `  else{const run=on()||!!surer(),ben=on()&&M.ben,hz=hazir(),L=on()?M.pl:run?members().filter(m=>m.hid).map(m=>({name:m.name,team:m.tk})):joined()
+   const col=t=>{const H_=L.filter(p=>p.team===t).sort((a,b)=>(a.bot?1:0)-(b.bot?1:0)),n=on()?H_.length:max(M.size,H_.length),dolu=H_.filter(p=>!p.bot).length>=3,sec=ben?me()?.team===t:M.mine===t;return '<div class="mcol" style="--c:'+TEAMS[t].c+'"><h3>'+TEAMS[t].n+(on()?' · '+M.score[t]:'')+'</h3><ul>'+Array.from({length:n},(_,i)=>H_[i]?'<li class="'+(H_[i].me?'me':H_[i].bot?'bot':'')+'">'+esc(H_[i].name)+(H_[i].bot?' (bot)':'')+'</li>':'<li class="bot">'+(M.bot||!inRoom()?'Bot':'Boş')+'</li>').join('')+'</ul><button data-t="'+t+'" class="'+(sec?'on':'')+'"'+(ben||dolu&&!sec?' disabled':'')+'>'+(sec?(ben?'Oynuyorsun':'Ayrıl'):'Katıl')+'</button></div>'}
+   const not=run?(ben?'Maç sürüyor.':'Maç sürüyor, istediğin takıma şimdi girebilirsin.'):M.mine!=null?eksik():inRoom()?(M.bot?'Katılınca maç hemen başlar, boş yerlerde bot oynar. Arkadaşların süren maça girip botun yerini alır.':'Bir takıma katıl. İki takım dolunca maç hemen başlar, geç kalan süren maça girer.'):'Takımını seç, maç hemen başlar. Boş yerleri botlar doldurur.'
+   h='<h2>Basket maçı</h2>'+(run?'':'<div class="mrow">'+seg('size',[[1,'1v1'],[2,'2v2'],[3,'3v3']],M.size)+(inRoom()?seg('bot',[[0,'Botsuz'],[1,'Botlu']],M.bot):'')+seg('to',[[11,'11 sayı'],[15,'15'],[21,'21']],M.to)+seg('diff',DIFF.map((d,i)=>[i,d.n]),M.diff)+'</div>')+'<div class="mcols">'+col(0)+col(1)+'</div><p class="mnote">'+not+'</p><footer>'+(ben?'<button data-a="quit">Maçı bırak</button>':M.mine!=null&&hz.elle&&!hz.oto?'<button data-a="basla">Başlat</button>':'')+'<button data-a="close" class="ghost">Kapat</button></footer>'}
+`],
+    ['if(!on()){M[s.dataset.k]=+b.dataset.v;GS.basket={size:M.size,to:M.to,diff:M.diff};ctx.saveGS();', 'if(!on()){M[s.dataset.k]=+b.dataset.v;M.av++;if(!inRoom()){GS.basket={size:M.size,to:M.to,diff:M.diff};ctx.saveGS()}'],
+    ["else if(a==='again'){", "else if(a==='basla'){if(!on()&&hazir().elle)begin()}else if(a==='again'){"],
+    ['get on(){return on()},get live(){return live()}', 'get on(){return on()&&M.ben},get live(){return live()&&M.ben}'],
+    ["if(on())return [];const d=hypot(x-28,z+10.4);return d<2.6?[{key:'bmac',label:'Basket maçı kur'", "if(on()&&M.ben)return [];const d=hypot(x-28,z+10.4);return d<2.6?[{key:'bmac',label:on()||surer()?'Maça katıl':'Basket maçı kur'"],
+  ],
+  // Orman: sandık, göktaşı ve ak geyik odaya ortaktır. Ölçülü oyunların puanı kişiseldir ama ötekiler de olanı görür (etk).
+  'getk.js': [
+    ['const mesgul=()=>ctx.busy', 'const m2=v=>round(v*100)/100,ORTAK=window.GONENCIYIZ_ORTAK,uzakSes=(x,z)=>max(0,1-hypot(Pl().x-O.x-x,Pl().z-O.z-z)/45),surt=(m,g,k)=>{m.position.x+=(g[0]-m.position.x)*k;m.position.y+=(g[1]-m.position.y)*k;m.position.z+=(g[2]-m.position.z)*k}\n const mesgul=()=>ctx.busy'],
+    ['cur=d;d.t=0;d.start();', 'cur=d;d.t=0;d.goster?.(null);d.start();'],
+    ["start(){donat(['iskbalta']);", `yar(k=1){bank.play('impact_wood_heavy',{vol:.9*k,rate:1.1});const a=rnd()*6.28;for(const s of [-1,1]){const m=half[s<0?0:1].clone();m.position.set(x,y+.66,z);B.add(m);parca.push({m,vx:cos(a)*s*(1.6+rnd()),vz:-sin(a)*s*(1.6+rnd()),vy:2.2+rnd(),r:s*(4+rnd()*4),t:0})}for(let i=0;i<12;i++)chaos.bits.emit(x+O.x,y+.8,z+O.z,(rnd()-.5)*3,1+rnd()*2,(rnd()-.5)*3,{color:'#d9ab72',s:.03,life:.7,g:9})},
+   paylas:()=>lg.visible?1:0,goster(v){if(v===0&&lg.visible)this.yar(uzakSes(x,z));lg.visible=v!==0},start(){donat(['iskbalta']);`],
+    ["bank.play('impact_wood_heavy',{vol:.9,rate:1.1});for(const s of [-1,1]){const m=half", '}else{this.sas=.8;', 'this.yar()'],
+    ["start(){this.ns=0;this.b=0;this.st='guc'", `paylas(){const q=this.q;return q&&/uc|bat/.test(this.st)?[m2(q.x),m2(st.position.y),m2(q.z),q.s]:0},goster(v){const e=this.g;this.g=v||null;if(!v){st.visible=false;return}if(!e)st.position.set(v[0],v[1],v[2]);else if(v[3]>e[3]){halka(v[0],v[2],1);bank.play('plop',{vol:.45*uzakSes(v[0],v[2]),rate:1.3})}st.visible=true},start(){this.q=null;this.ns=0;this.b=0;this.st='guc'`],
+    ['A.sektir.her=dt=>{', "A.sektir.her=dt=>{if(cur!==A.sektir&&A.sektir.g)surt(st,A.sektir.g,1-exp(-dt*14));"],
+    ["start(){donat(['sapan']);", `paylas:()=>S.reduce((a,q,i)=>a|(q.on?1<<i:0),0),goster(v){S.forEach((q,i)=>{const on=v===null||!!(v>>i&1);if(q.on&&!on){const p=q.m.position;bank.play('impact_glass_light',{vol:.8*uzakSes(p.x,p.z)});for(let k=0;k<16;k++)chaos.bits.emit(p.x+O.x,p.y+.14,p.z+O.z,(rnd()-.5)*4,rnd()*3,(rnd()-.5)*4,{color:'#8fd0a5',s:.025,life:.9,g:9})}q.on=q.m.visible=on})},start(){donat(['sapan']);`],
+    ['start(){this.k=0;K.forEach(', 'paylas:()=>K.map(q=>q.in?0:[m2(q.x),m2(q.z),m2(wrap(q.a)),r1(q.v)]),goster(v){K.forEach((q,i)=>{const g=v?.[i]||null;if(g&&!q.g){q.x=g[0];q.z=g[1];q.a=g[2]}q.g=g;q.in=1;q.m.visible=!!g})},start(){this.k=0;K.forEach('],
+    ['A.tavuk.her=dt=>{', "A.tavuk.her=dt=>{if(cur!==A.tavuk)for(const q of K)if(q.g){const g=q.g,e=1-exp(-dt*9);q.x+=(g[0]-q.x)*e;q.z+=(g[1]-q.z)*e;q.a+=wrap(g[2]-q.a)*e;q.h+=dt*(2+g[3]*3);q.m.position.set(q.x,g0(q.x,q.z)+(g[3]>3?abs(sin(q.h*4))*.09:0),q.z);q.m.rotation.set(g[3]>.4?.12:.3,q.a,g[3]>3?sin(q.h*8)*.14:0,'YXZ')}"],
+    ["start(){this.ns=0;this.s=0;this.st='guc';this.f=0;for(const q of NS)", "paylas:()=>NS.map(q=>q.m.visible?[q.m.position.x,q.m.position.y,q.m.position.z,q.m.rotation.y].map(m2):0),goster(v){NS.forEach((q,i)=>{const g=v?.[i]||null;if(g&&!q.g)q.m.position.set(g[0],g[1],g[2]);q.g=g;q.m.visible=!!g})},her(dt){if(cur!==A.nal)for(const q of NS)if(q.g){surt(q.m,q.g,1-exp(-dt*14));q.m.rotation.y=q.g[3]}},start(){this.ns=0;this.s=0;this.st='guc';this.f=0;for(const q of NS)"],
+    // sandık ve göktaşı: odanın ortak değeri 'olay'; haritanın sahibi seçer, sonradan giren kaldığı yerden görür
+    [' function baslat(k,x,z,id){', ' function baslat(k,x,z,id,g=0){'],
+    ["if(k==='sandik'){notify('Ormana", "if(g){const s=k==='sandik'?34/2.6:120/95;if(g<s){ev.h*=1-g/s;ev.t=g}else{ev.h=0;ev.st='yerde';ev.t=g-s;eg.position.set(ev.x,ev.y,ev.z);eg.rotation.z=0;san.userData.p.visible=false}}if(g>6)return;if(k==='sandik'){notify('Ormana"],
+    ["else if(!net.host&&W.ready)baslat(d.k,d.x,d.z,d.id)})", '})'],
+    ["notify((ctx.team().peers.get(from)?.name||'Biri')+' sandığa önce vardı.',2200)", "notify((ctx.team().peers.get(from)?.name||'Biri')+(ev.k==='gok'?' göktaşına':' sandığa')+' önce vardı.',2200)"],
+    ["if(net.mode)net.send('gev',{a:'al',id:ev.id});", "net.yakin('gev',{a:'al',id:ev.id});net.koy('olay',null);"],
+    [" function olay(dt,c){", " function olay(dt,c){if(net.odada){const v=net.kv.get('olay');if(v&&v.id!==ev.id){if(ev.st!=='yok')kapat();baslat(v.k,v.x,v.z,v.id,max(.01,(net.saat()-v.t)/1000))}else if(!v&&ev.st!=='yok')kapat()}"],
+    ['(!net.mode||net.host)&&sec(c)', 'ORTAK.yurut()&&sec(c)'],
+    ["baslat(k,p[0],p[1],id);if(net.mode)net.send('gev',{k,x:p[0],z:p[1],id})", "net.koy('olay',{k,x:p[0],z:p[1],id,t:net.saat()});baslat(k,p[0],p[1],id)"],
+    ['if(ev.t>240){kapat()}', "if(ev.t>240){kapat();if(ORTAK.yurut())net.koy('olay',null)}"],
+    // ak geyik: haritanın sahibi yürütür, kim ürkütürse ondan kaçar
+    [' function akStep(dt,c){if(!ak.root)return;', ` const akYok=()=>{ak.st='yok';ak.root.visible=ak.hale.visible=false}
+ net.on('ak',m=>{if(!ak.root||!W.ready||!ORTAK.kukla())return;ak.gel=performance.now();if(!m){if(ak.st!=='yok'){akYok();ak.bk=45}return}const yeni=ak.st==='yok';[ak.st,ak.hx,ak.hz,ak.ha,ak.v,ak.hal]=m;if(yeni||hypot(ak.hx-ak.x,ak.hz-ak.z)>14){ak.x=ak.hx;ak.z=ak.hz;ak.a=ak.ha;ak.y=g0(ak.x,ak.z)}ak.t=4})
+ net.on('akdokun',([a])=>{if(!ak.root||ak.st==='yok')return;bank.play('jingles_NES04',{vol:.3*uzakSes(ak.x,ak.z),rate:.6});chaos.burst(ak.x+O.x,ak.y+1.4,ak.z+O.z,60,{color:'#cfeaff',s:.06,life:2,g:-.4},2,3);if(ORTAK.yurut()){ak.st='git';ak.t=5;ak.a=a}})
+ let akT=0,akVar=false;function akYolla(dt){if((akT-=dt)>0||!net.kalabalik)return;akT=.2;const v=ak.st!=='yok';if(v||akVar)net.yakin('ak',v?[ak.st,m2(ak.x),m2(ak.z),m2(wrap(ak.a)),m2(ak.v),m2(ak.al)]:0);akVar=v}
+ function akKukla(dt,c){if(ak.st==='yok')return;if(performance.now()-ak.gel>5000)return akYok();ak.hx+=sin(ak.ha)*ak.v*dt;ak.hz+=cos(ak.ha)*ak.v*dt;const e=1-exp(-dt*6);ak.x+=(ak.hx-ak.x)*e;ak.z+=(ak.hz-ak.z)*e;ak.a+=wrap(ak.ha-ak.a)*e;ak.al+=(ak.hal-ak.al)*e;akCiz(dt,c)}
+ function akStep(dt,c){if(!ak.root)return;if(ORTAK.kukla())return akKukla(dt,c);akYolla(dt);`],
+    ['const dx=ak.x-c.x,dz=ak.z-c.z,d=hypot(dx,dz);ak.t-=dt;', 'const {dx,dz,d,urk,kim}=ORTAK.urkuten(c,ak);ak.t-=dt;'],
+    ['const urk=d<30&&c.pace>3.3||d<17&&W.torchOn||d<13&&c.pace>1.9;', ''],
+    ["if(d<30)notify('Ürktü. Yavaş git, feneri kapat.',1800)", "if(d<30)ORTAK.soyle(kim,'Ürktü. Yavaş git, feneri kapat.',1800)"],
+    ['ak.y+=(g0(ak.x,ak.z)-ak.y)*min(1,dt*10);akOyna(', 'akCiz(dt,c)}\n function akCiz(dt,c){const d=hypot(ak.x-c.x,ak.z-c.z);ak.y+=(g0(ak.x,ak.z)-ak.y)*min(1,dt*10);akOyna('],
+    ["ak.a=atan2(ak.x-Pl().x+O.x,ak.z-Pl().z+O.z);", "ak.a=ak.ha=atan2(ak.x-Pl().x+O.x,ak.z-Pl().z+O.z);net.yakin('akdokun',[m2(ak.a)]);"],
+    [' let buff=0\n', ` let buff=0
+ // ölçülü oyunu oynayanın kütüğü, taşı, tavukları ötekilerde de görünür
+ let etkT=0,etkS='',etkO=null,etkA=0;const kimin={}
+ net.on('etk',([id,v],from)=>{const d=A[id],k=kimin[id],n=performance.now();if(!d?.goster||cur===d||!W.ready||k&&k.p!==from&&n-k.t<3000)return;if(v===null)delete kimin[id];else kimin[id]={p:from,t:n};d.goster(v)})
+ function paylas(dt){if((etkT-=dt)>0)return;etkT=.12;const n=performance.now();for(const id in kimin)if(n-kimin[id].t>5000||cur===A[id]){delete kimin[id];if(cur!==A[id])A[id].goster(null)}
+  if(!net.kalabalik)return;const d=cur?.paylas?cur:null;if(etkO&&etkO!==d)net.yakin('etk',[etkO.id,null]);etkO=d;if(!d)return;const v=d.paylas(),s=JSON.stringify(v);if(s===etkS&&n-etkA<1500)return;etkS=s;etkA=n;net.yakin('etk',[d.id,v])}
+`],
+    ['if(W.zone){return}olay(dt,c);', 'paylas(dt);if(W.zone){return}olay(dt,c);'],
+  ],
+  // Şafak martısı: Kartal'ın sahibi getirir ve gönderir; besleyen, ürküten herkese bildirir. Getirdiği şey besleyenindir.
+  'kmarti.js': [
+    ["import * as T from './three.js'\n", "import * as T from './three.js'\nimport {net} from './net.js'\n"],
+    [' function ver(){', ` const YOL={gel:[uzak,yer,4.2],gotur:[yer,uzak,3.2],getir:[uzak,yer,4],git:[yer,uzak,3.4]},sahip=()=>net.yurutur('k'),yay=()=>{S.son=performance.now();net.yakin('marti',{st:S.st,t:+S.t.toFixed(2),bk:S.bk,kac:S.kac,kim:S.kim||''})}
+ net.on('marti',d=>{const n=performance.now();if(d.st===S.st||d.nb&&n-(S.son||0)<1500)return;S.son=n;if(YOL[d.st])uc(...YOL[d.st],d.st);else S.st=d.st;S.t=d.t;S.bk=d.bk;S.kac=d.kac;S.kim=d.kim;g.visible=d.st!=='yok';paket.visible=/getir|donus/.test(d.st)})
+ const baskasinin=()=>{const q=S.st==='donus'&&S.kim&&S.kim!==net.pid&&net.room()?.players.get(S.kim);return q&&!q.pose[8]}
+ let nabiz=0
+ function ver(){`],
+    ["uc(yer,uzak,3.2,'gotur')}", "S.kim=net.pid;uc(yer,uzak,3.2,'gotur');yay()}"],
+    ["scores.stat('marti');uc(yer,uzak,3.4,'git')}", "scores.stat('marti');S.kim='';uc(yer,uzak,3.4,'git');yay()}"],
+    ["if(!/^(kon|donus)$/.test(S.st))return [];", "if(!/^(kon|donus)$/.test(S.st)||baskasinin())return [];"],
+    ["if(S.st==='yok'){g.visible=false;", "if(sahip()&&net.kalabalik&&(nabiz-=dt)<0){nabiz=3;net.yakin('marti',{nb:1,st:S.st,t:+S.t.toFixed(2),bk:S.bk,kac:S.kac,kim:S.kim||''})}\n   if(S.st==='yok'){g.visible=false;"],
+    ["if(vakit&&S.bk<=0&&S.kac<=0&&page==='play'&&P.z<2){g.visible=true;uc(uzak,yer,4.2,'gel');", "if(sahip()&&vakit&&S.bk<=0&&S.kac<=0&&page==='play'&&P.z<2){g.visible=true;S.kim='';uc(uzak,yer,4.2,'gel');yay();"],
+    ["notify('Martı döndü. Ağzında bir şey var.',2000)", "if(!baskasinin())notify('Martı döndü. Ağzında bir şey var.',2000)"],
+    ["uc(yer,uzak,3,'git');S.kac=12}", "uc(yer,uzak,3,'git');S.kac=12;yay()}"],
+    ["if(!vakit||S.t>150)uc(yer,uzak,3.4,'git')}}", "if(sahip()&&(!vakit||S.t>150)){uc(yer,uzak,3.4,'git');yay()}}}"],
+  ],
 };
 export const EKLER = {
   'game.js': `
-GONENCIYIZ_CANLI.oyun={skate,heldModel,T}
-GONENCIYIZ_ORTAK.kur({net,T,P,G,team,chaos,bank,arcade,fight,life,scores,smell,pvp,raid,notify,hurtPlayer,garden:()=>!!garden,zone:()=>zoneKey()})
+GONENCIYIZ_CANLI.oyun={skate,heldModel,T,fener:()=>!!garden&&!!G.torchOn}
+GONENCIYIZ_ORTAK.kur({net,T,P,G,team,chaos,bank,arcade,fight,life,scores,smell,pvp,raid,bm,notify,hurtPlayer,garden:()=>!!garden,zone:()=>zoneKey()})
 `,
 };

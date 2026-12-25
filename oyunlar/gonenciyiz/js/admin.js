@@ -21,10 +21,11 @@ export function adminPanel($,gm){
   }))
   let html=''
   if(current==='world'){
-   html+=row('Zaman',select('gmSky',['Gün batımı','Gündüz','Gece'],s.sky))
+   html+=row('Saat',slider('gmHour',0,23.75,.25,Math.round((s.hour??13)*4)/4,h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0')))
    html+=row('Hava',select('gmWeather',['Açık','Yağmurlu','Sisli','Karlı','Fırtına'],s.weather))
-   html+='<div class="gmActions">'+btn('gmApplyWorld','Havayı uygula','cloud-lightning','hot')+'</div>'
-   html+=row('Otomatik gün döngüsü',toggle('gmAuto',s.auto),'Her 2 dakikada saat ilerler')
+   html+='<div class="gmActions">'+btn('gmApplyWorld','Saat ve havayı uygula','cloud-lightning','hot')+'</div>'
+   html+=row('Otomatik gün döngüsü',toggle('gmAuto',s.auto),'24 saat 24 dakikada döner; gece daha kısa')
+   html+=row('Otomatik hava',toggle('gmHava',s.oh),'Gün içinde açık, yağmur, sis, kar')
    html+=row('Yerçekimi',select('gmGravity',['Normal','Ay','Mars','Ağır'],s.gravity))
    html+=row('Tüm ışıklar',btn('gmLightsOn','Aç','lightbulb')+btn('gmLightsOff','Kapat','moon'))
   }
@@ -71,8 +72,9 @@ export function adminPanel($,gm){
  const live=(id,fn,fmt)=>{const el=$(id);if(!el)return;el.oninput=()=>{fn(+el.value);$(id+'Out').textContent=fmt(+el.value)}}
  const flip=(id,fn)=>{const el=$(id);if(!el)return;el.onclick=()=>{const v=el.getAttribute('aria-checked')!=='true';el.setAttribute('aria-checked',String(v));fn(v)}}
  function wire(){
-  on('gmApplyWorld',async()=>{say('Uygulanıyor…');try{await gm.world(+$('gmSky').value,+$('gmWeather').value,gm.state().auto);say('Hava değişti.')}catch(e){say(e.message)}})
-  flip('gmAuto',async v=>{try{const current=gm.state();await gm.world(current.sky,current.weather,v);say(v?'Gün döngüsü açık.':'Saat sabitlendi.')}catch(e){say(e.message);render()}})
+  on('gmApplyWorld',async()=>{say('Uygulanıyor…');try{const q=gm.state(),w=+$('gmWeather').value;await gm.world({...q.clock(+$('gmHour').value),weather:w,oh:q.oh&&w===q.weather});say('Uygulandı.')}catch(e){say(e.message)}})
+  flip('gmHava',async v=>{try{await gm.world({oh:v,...(v?{auto:true}:{})});say(v?'Hava kendiliğinden değişir.':'Hava sabit.');render()}catch(e){say(e.message);render()}})
+  flip('gmAuto',async v=>{try{const q=gm.state();await gm.world({auto:v,oh:v&&q.oh!==false,...q.clock(q.hour)});say(v?'Gün döngüsü açık.':'Saat sabitlendi.')}catch(e){say(e.message);render()}})
   const gsel=$('gmGravity');if(gsel)gsel.onchange=()=>{gm.set('gravity',+gsel.value);say('Yerçekimi: '+gsel.selectedOptions[0].text)}
   on('gmLightsOn',()=>{gm.lights(true);say('Bütün ışıklar açık.')})
   on('gmLightsOff',()=>{gm.lights(false);say('Bütün ışıklar kapalı.')})
@@ -81,7 +83,7 @@ export function adminPanel($,gm){
   on('gmKill',()=>{gm.kill();say('Öldün. Birazdan doğarsın.');panel.close()})
   flip('gmGod',v=>{gm.set('god',v);say(v?'Ölümsüzsün.':'Ölümlüsün.')})
   flip('gmGhost',v=>{gm.set('ghost',v);say(v?'Hayalet modu: duvarlar yok.':'Duvarlar geri geldi.')})
-  live('gmSpeed',v=>gm.set('speed',v),x);live('gmJump',v=>gm.set('jump',v),x);live('gmScale',v=>gm.set('scale',v),x)
+  live('gmHour',()=>{},h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0'));live('gmSpeed',v=>gm.set('speed',v),x);live('gmJump',v=>gm.set('jump',v),x);live('gmScale',v=>gm.set('scale',v),x)
   live('gmDrunk',v=>gm.set('drunk',v),pct);live('gmHigh',v=>gm.set('high',v),pct)
   const r0=n=>Math.round(n);live('gmHunger',v=>gm.set('hunger',100-v),r0);live('gmThirst',v=>gm.set('thirst',100-v),r0);live('gmPee',v=>gm.set('pee',v),r0);live('gmPoop',v=>{gm.set('poop',v);if(v>=100)panel.close()},r0)
   on('gmSober',()=>{gm.set('drunk',0);gm.set('high',0);say('Ayıldın.');render()})

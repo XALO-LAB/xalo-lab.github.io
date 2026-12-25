@@ -133,6 +133,10 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
  function freeShot(from,vel,who){const m=ballMesh();m.position.copy(from);const b=ballBody(m,{sleep:false});b.vel.copy(vel);b.ang.set(vel.z*1.1,0,-vel.x*1.1);b.thrown=true;b.fetch=10;track(b,from,who);return b}
  // smaç: top çemberin içinden aşağı vurulur
  function slam(name='Smaç'){const m=ballMesh(),c=hoop.rimC;m.position.set(c.x,c.y-.16,c.z);const b=ballBody(m,{sleep:false});b.vel.set(0,-7.5,hoop.s*.6);b.thrown=true;hoop.vib=1;hoop.hang=1;bank?.play('dunk',{vol:1});goal(2,name);chaos.event('dunk',220,c);for(let i=0;i<50;i++)chaos.sparks.emit(c.x+(rnd()-.5)*.5,c.y,c.z+(rnd()-.5)*.5,(rnd()-.5)*5,rnd()*3,(rnd()-.5)*5,{color:rnd()<.5?'#ff8a3a':'#fff',s:.05,life:.5,g:6,d:2});return b}
+ // v22 maç: tek top, elle alınmaz; kararları gbasket.js verir
+ function matchBall(){const m=ballMesh();m.position.set(hoop.rimC.x,3,hoop.rimC.z+2);const b=ballBody(m,{sleep:false});b.pickup=null;b.match=true;b.onLost=()=>{};return b}
+ const netFx=()=>{if(hoop){hoop.netY=1;bank?.play('net',{vol:.8})}}
+ function slamFx(){const c=hoop.rimC;hoop.vib=1;hoop.hang=1;hoop.holding=false;bank?.play('dunk',{vol:1});for(let i=0;i<50;i++)chaos.sparks.emit(c.x+(rnd()-.5)*.5,c.y,c.z+(rnd()-.5)*.5,(rnd()-.5)*5,rnd()*3,(rnd()-.5)*5,{color:rnd()<.5?'#ff8a3a':'#fff',s:.05,life:.5,g:6,d:2})}
  // ── Etkileşimler
  function candidates(P){
   const out=[]
@@ -150,6 +154,6 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    hoop.vib*=Math.exp(-dt*4.5);hoop.hang=(hoop.hang||0)*Math.exp(-dt*(hoop.holding?0:6));hoop.rimG.rotation.x=(hoop.holding?.16:0)+sin(hoop.vt*46)*hoop.vib*.07;hoop.net.rotation.x=sin(hoop.vt*9)*hoop.vib*.22}
   if(session){const P=getP(),ref=session.type==='dart'?dart.line:hoop.shot;if(hypot(P.x-ref.x,P.z-ref.z)>1.6){session=null;skill.cancel();notify('Oyundan çıktın.',1000)}}
  }
- return {uzakTop(from,vel){const m=ballMesh();m.position.copy(from);const b=ballBody(m,{sleep:false});b.vel.copy(vel);b.ang.set(vel.z*1.1,0,-vel.x*1.1);b.fetch=10;return b},buildGarden,get mode(){return session?.type||''},freeShot,get rim(){return hoop?.rimC},get hoop(){return hoop},slam,scorePop,missed(){streak=0},get dart(){return dart},get dartLine(){return dart?.line},get shotSpot(){return hoop?.shot},candidates,update,get active(){return !!session},get chest(){return chest},openChest(){if(chest){chest.target=1;bank?.play('chest',{vol:.8})}}}
+ return {uzakTop(from,vel){const m=ballMesh();m.position.copy(from);const b=ballBody(m,{sleep:false});b.vel.copy(vel);b.ang.set(vel.z*1.1,0,-vel.x*1.1);b.fetch=10;return b},buildGarden,get mode(){return session?.type||''},freeShot,get rim(){return hoop?.rimC},get hoop(){return hoop},slam,matchBall,netFx,slamFx,scorePop,missed(){streak=0},get dart(){return dart},get dartLine(){return dart?.line},get shotSpot(){return hoop?.shot},candidates,update,get active(){return !!session},get chest(){return chest},openChest(){if(chest){chest.target=1;bank?.play('chest',{vol:.8})}}}
 }
 

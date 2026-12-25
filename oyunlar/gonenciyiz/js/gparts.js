@@ -9,6 +9,7 @@ import {village} from './gkoy.js'
 import {deep} from './gdeep.js'
 import {fun} from './gfun.js'
 import {alive} from './gcan.js'
+import {etkinlik} from './getk.js'
 // Gönen içerikleri; sıra yükleme sırasıdır
 export function gonenParts(c){
  const KEY='gonenciyiz.gonen',store=c.store={d:{},save(){try{localStorage.setItem(KEY,JSON.stringify(store.d))}catch{}}};try{store.d=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
@@ -23,6 +24,7 @@ export function gonenParts(c){
  w=>alive(c,w),
  async w=>deep(c,w),
  async w=>w.W.fun=fun(c,w),
+ async w=>w.W.etk=await etkinlik(c,w),
  async w=>w.W.map=map(c,w)
 ]}
 

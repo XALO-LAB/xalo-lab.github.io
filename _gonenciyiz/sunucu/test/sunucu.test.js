@@ -40,6 +40,7 @@ async function istemci() {
     else if (m.k === 'o') isle(m);
     else if (m.k === 'P') { c.pozlar.push(...m.d); for (const [pid, d] of m.d) for (let n = 0; n < (d.p?.length ?? 0); n += 2) c.oda.oy[pid].p[d.p[n]] = d.p[n + 1]; }
     else if (m.k === 'e') c.olaylar.push(m);
+    else if (m.k === 'kasa') c.kasa = m.v;
     else if (m.k === 'kv') { if (m.v === null) delete c.oda.kv[m.a]; else c.oda.kv[m.a] = m.v; }
   });
   c.yolla = (m) => ws.send(JSON.stringify(m));
@@ -136,7 +137,7 @@ test('takas iki eşyayı değiştirir', async () => {
 
 test('GM işlemleri yalnızca GM hesabına açık, odayı kurana değil', async () => {
   const [b, a] = await ikili();                            // GM odaya sonradan giren de olabilir
-  const hava = { sky: 2, weather: 3 };
+  const hava = { sky: 2, weather: 3, auto: true, oh: true, o: 5000, hs: 21.5 };
   assert.equal((await b.iste('dunya', hava)).s, 403);
   assert.equal((await b.iste('gm', { jeton: 'sahte' })).s, 403);
   assert.equal((await b.iste('dunya', hava)).s, 403);
@@ -144,7 +145,7 @@ test('GM işlemleri yalnızca GM hesabına açık, odayı kurana değil', async 
   assert.equal((await a.iste('dunya', hava)).s, 200);
   await a.iste('etki', { key: 'disco', value: true });
   await otur(b);
-  assert.deepEqual(b.oda.world, { sky: 2, weather: 3, auto: false });
+  assert.deepEqual(b.oda.world, hava);
   assert.equal(b.oda.effects.disco, 1);
 });
 
@@ -302,4 +303,23 @@ test('kendini güncelleme: surum.json depodaki dosyalarla aynı; inen sürüm ç
   boz = 'oda.js';
   await assert.rejects(indir(kaynak, klasor), /özet/);
   s.close();
+});
+
+test('Yöneticinin gizli durumu yalnızca yeni yöneticiye gider', async () => {
+  const [a, b, kod] = await ikili(), c = await istemci();
+  await c.gir({ action: 'join', code: kod, name: 'Cem', coat: 1, appearance: {} });
+  b.yolla({ k: 'kasa', a: 'masa', v: { kart: 'sahte' } });      // yönetici olmayan yazamaz
+  a.yolla({ k: 'kasa', a: 'masa', v: { kart: 'AS' } });
+  await otur(a, b, c);
+  assert.equal(b.kasa ?? c.kasa, undefined);
+  assert.equal(JSON.stringify([b.olaylar, c.olaylar, b.oda.kv, c.oda.kv]).includes('AS'), false);
+  await b.iste('yonetici', {});
+  await otur(b);
+  assert.deepEqual(b.kasa, { masa: { kart: 'AS' } });
+  assert.equal(c.kasa ?? a.kasa, undefined);
+  b.yolla({ k: 'kasa', a: 'masa', v: { kart: 'KD' } });
+  await otur(b);
+  await b.iste('cik', {});
+  await otur(a, c);
+  assert.deepEqual((a.oda.yon === a.pid ? a : c).kasa, { masa: { kart: 'KD' } });
 });

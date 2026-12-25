@@ -4,10 +4,12 @@
 //   net.send(t, d, to)   olay: herkese ya da tek oyuncuya        net.yakin(t, d)   yalnız aynı haritadakilere
 //   net.pose / flush     duruş akışı, yalnız değişen alanlar
 //   net.koy(a, v)        odanın ortak nesnesi; değişince 'kv:a' olayı, son değeri net.kv'de
+//   net.sakla(a, v)      yöneticinin gizli durumu (masadaki kapalı kartlar): kimseye yayılmaz, yönetici değişince yenisinin net.kasa'sına gelir
+//   net.saat()           odanın saati, herkeste aynı
 //   net.yurutur(yer)     'g' Gönen'in, 'k' Kartal'ın canlılarını bu tarayıcı mı yürütüyor (tek başına oynarken hep evet)
 // Kendi olayları: _pose _left _closed _kopuk _geri (oyundakiler) · _yonetici _sahip _katildi
 const { GONENCIYIZ_SUNUCU: SUNUCU, GONENCIYIZ_HESAP: hesap, GONENCIYIZ_SUNUCU_UYANDIR: uyandir } = window;
-const SURUM = 3;                               // sunucu/cekirdek.js → SURUM
+const SURUM = 4;                               // sunucu/cekirdek.js → SURUM
 const POZ_BOYU = 26, SIK = 60;                 // iki duruş paketi arasında en az bu kadar ms
 const hata = (status, m, data) => Object.assign(Error(m), { status, data });
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -15,7 +17,8 @@ const dinleyen = new Map();
 let mod = '', ws = null, oda = null, jeton = '', yon = '', sahip = { g: '', k: '' }, saatFarki = 0, gm = false, mesgul = 0;
 
 export const net = {
-  pid: '', code: '', ping: 0, back: false, kv: new Map(),
+  pid: '', code: '', ping: 0, back: false, kv: new Map(), kasa: {},
+  saat: () => Date.now() + (mod === 'oda' ? saatFarki : 0),
   get mode() { return mod === 'oda' ? (yon === net.pid ? 'host' : 'guest') : mod; },
   get host() { return mod === 'local' || (mod === 'oda' && yon === net.pid); },
   get on_() { return !!mod; },
@@ -37,6 +40,7 @@ export const net = {
     if (v === null) net.kv.delete(a); else net.kv.set(a, v);
     yolla({ k: 'kv', a, v });
   },
+  sakla(a, v) { if (mod === 'oda' && net.host) yolla({ k: 'kasa', a, v }); },
   pose(d) { oda?.fast.set(net.pid, d); },
   room: () => oda,
   flush() {
@@ -139,6 +143,7 @@ function ac() {
       else if (m.k === 'P') gelenPoz(m.d);
       else if (m.k === 'e') net.emit(m.t, m.d, m.f, m.to);
       else if (m.k === 'o') isle(m);
+      else if (m.k === 'kasa') net.kasa = m.v;
       else if (m.k === 'kv') {
         const ayni = JSON.stringify(net.kv.get(m.a) ?? null) === JSON.stringify(m.v);
         if (m.v === null) net.kv.delete(m.a); else net.kv.set(m.a, m.v);
@@ -182,7 +187,7 @@ function bitir() {
   const y = ws, id = net.pid;
   if (mod === 'oda') yolla({ k: 'q', i: 0, r: 'cik' });
   mod = ''; ws = null; oda = null; jeton = yon = ''; sahip = { g: '', k: '' }; gm = false; mesgul = 0;
-  net.pid = net.code = ''; net.kv = new Map(); giden.clear(); birak(410, 'Oda kapandı.');
+  net.pid = net.code = ''; net.kv = new Map(); net.kasa = {}; giden.clear(); birak(410, 'Oda kapandı.');
   if (y) setTimeout(() => y.close(), 200);
   if (id) net.emit('_bitti', id);
 }

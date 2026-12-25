@@ -5,6 +5,8 @@ import * as T from './three.js'
 // put the open deck of floor 34 at the game's datum (y=0).
 // atlama havuzu: 34. katın tam altında, AVM çatısında
 export const POOL={x:0,z:-18,w:24,d:12.4,y:-90.4,r:-92.8,g:-110}
+// sağdaki ve soldaki çatı havuzları: aşağıdaki avlularla aynı ölçü
+export const POOLS=[POOL,...[-27,26].map(x=>({x,z:-7+4*Math.cos(.083*x),w:11.4,d:26.4,y:-92.8+.333,r:-92.8,g:-110}))]
 export function istMarina({parent,box,add,cyl,cones,round,glow,flush,ground,gpu}){
  const {sin,cos,PI}=Math
  const pearl=0xe7dece,stone=0xbab7b2,ink=0x253449,blue=0x2c5064,bronze=0xb98050,strip=0xffce79

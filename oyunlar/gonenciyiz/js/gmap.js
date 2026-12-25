@@ -35,6 +35,8 @@ export function map(ctx,{W,F,H,O}){
   const put=(x,y,ic,col,edge,rr=9)=>{let [a,b]=pr(x,y);const d=hypot(a-R,b-R);if(d>rim){if(!edge)return;a=R+(a-R)/d*rim;b=R+(b-R)/d*rim}badge(g,a,b,rr*D,ic,col)}
   for(const [k,p] of Object.entries(F.POI)){if(k==='ev')continue;if(visible(k))put(p.x,p.z,p.ic,CREAM,false);else if(hypot(p.x-c.x,p.z-c.z)<95)put(p.x,p.z,'circle-help','#ffcf4a',false)}
   if(W.poi)for(const q of W.poi.cones)if(!q.got&&hypot(q.x-c.x,q.z-c.z)<26)put(q.x,q.z,'sparkles','#ffc93a',false,7)
+  for(const d of W.etk?.L||[])if(hypot(d.x-c.x,d.z-c.z)<75)put(d.x,d.z,d.ic,LIME,false,8)
+  if(W.olay)put(W.olay.x,W.olay.z,W.olay.ic,'#ff9a3a',true,10)
   for(const a of W.wild?.all||[]){const d=hypot(a.x-c.x,a.z-c.z);if(d>62||a===W.riding||a.st==='dead')continue;const w=a.k==='Wolf';if(w&&W.wild.pack.st!=='hunt'&&d>24)continue;const [u,v]=pr(a.x,a.z);if(hypot(u-R,v-R)>rim)continue;g.fillStyle=w?'#ff3b5c':a.S.tame?'#ffe2a8':'#ffffffc0';g.beginPath();g.arc(u,v,(w?3.4:2.2)*D,0,7);g.fill()}
   for(const v of (W.mapOthers||W.others)?.()||[])put(v[0]-O.x,v[2]-O.z,'user',LIME,true,8)
   if(hypot(c.x-12,c.z)>40)put(-3,-6,'house',LIME,true,10)

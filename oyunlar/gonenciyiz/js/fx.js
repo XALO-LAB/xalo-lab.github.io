@@ -8,7 +8,8 @@ export function postFX(renderer,gpu){
  if(!gpu)return {render:(scene,cam)=>renderer.render(scene,cam)}
  const size=new T.Vector2()
  const opts={type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter}
- const target=new T.WebGLRenderTarget(4,4,{samples:4,type:T.HalfFloatType})
+ const target=new T.WebGLRenderTarget(4,4,{samples:4,type:T.HalfFloatType,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)})
+ const vol=[0,1].map(()=>new T.WebGLRenderTarget(4,4,opts))
  const LEVELS=6,down=[],up=[]
  for(let i=0;i<LEVELS;i++){down.push(new T.WebGLRenderTarget(4,4,opts));up.push(new T.WebGLRenderTarget(4,4,opts))}
  const rays=new T.WebGLRenderTarget(4,4,opts)
@@ -39,10 +40,30 @@ export function postFX(renderer,gpu){
    for(int i=0;i<48;i++){vec3 c=texture2D(tex,uv).rgb;col+=c*decay;decay*=.962;uv+=st;}
    float fall=exp(-length((vUv-sun)*vec2(aspect,1.))*1.6);
    gl_FragColor=vec4(col/48.*power*fall,1.);}`,{tex:{value:null},sun:{value:new T.Vector2(.5,.5)},aspect:{value:1},power:{value:0}})
- const uniforms={tex:{value:target.texture},bloom:{value:null},rays:{value:null},time:{value:0},drunk:{value:0},high:{value:0},hit:{value:0},aspect:{value:1},
+ // 4) havadaki ışık: görüş ışını boyunca güneşin gölge haritası örneklenir. Yaprak gölgesi neredeyse huzme orada kesilir;
+ //    doğrultu, kalınlık ve kıpırtı sahnenin kendisinden gelir. Güneşe bakınca belirginleşir (ileri saçılma).
+ const volMat=mat(`#include <packing>
+  uniform sampler2D dep,shm;uniform mat4 inv,smat;uniform vec3 eye,sun,col;uniform vec2 nf;uniform float k,time,far;varying vec2 vUv;
+  float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+  float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+1.),f.x),f.y),f.z);}
+  void main(){
+   float z=texture2D(dep,vUv).r;vec4 w=inv*vec4(vUv*2.-1.,z*2.-1.,1.);vec3 p=w.xyz/w.w,d=p-eye;float L=length(d);d/=L;
+   float M=min(L,far),st=M/18.,j=fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));float a=0.;
+   for(int i=0;i<18;i++){
+    float t=(float(i)+j)*st;vec3 q=eye+d*t;vec4 s=smat*vec4(q,1.);vec3 c=s.xyz/s.w;
+    vec2 e=smoothstep(vec2(0.),vec2(.08),c.xy)*(1.-smoothstep(vec2(.92),vec2(1.),c.xy));float in_=e.x*e.y;
+    float lit=in_>0.?step(c.z-.0012,unpackRGBAToDepth(texture2D(shm,c.xy))):0.;
+    float hz=exp(-max(0.,q.y-eye.y+1.)*.085),mist=.55+.9*n3(q*vec3(.16,.3,.16)+vec3(time*.05,-time*.02,time*.03));
+    a+=lit*in_*hz*mist*exp(-t*.032)*smoothstep(.4,2.5,t);
+   }
+   a*=st;float c=dot(d,sun),g=.62,ph=(1.-g*g)/pow(1.+g*g-2.*g*c,1.5)*.16+.035;
+   gl_FragColor=vec4(col*a*ph*k,L);}`,{dep:{value:null},shm:{value:null},inv:{value:new T.Matrix4()},smat:{value:new T.Matrix4()},eye:{value:new T.Vector3()},sun:{value:new T.Vector3()},col:{value:new T.Color()},nf:{value:new T.Vector2()},k:{value:0},time:{value:0},far:{value:30}})
+ // derinliği gözeten bulanıklık: ağaç kenarından taşmaz, titrek örnekleri eritir
+ const volBlur=mat(`uniform sampler2D tex;uniform vec2 dir;varying vec2 vUv;void main(){vec4 c=texture2D(tex,vUv);vec3 s=c.rgb*.2;float w=.2;for(int i=1;i<5;i++){float f=float(i),g=exp(-f*f*.1)*.2;for(int q=-1;q<2;q+=2){vec4 n=texture2D(tex,vUv+dir*f*float(q));float e=g*exp(-abs(n.a-c.a)/(.25+c.a*.06));s+=n.rgb*e;w+=e;}}gl_FragColor=vec4(s/w,c.a);}`,{tex:{value:null},dir:{value:new T.Vector2()}})
+ const uniforms={vol:{value:null},volK:{value:0},tex:{value:target.texture},bloom:{value:null},rays:{value:null},time:{value:0},drunk:{value:0},high:{value:0},hit:{value:0},aspect:{value:1},
   res:{value:new T.Vector2(1,1)},bloomK:{value:.32},grainK:{value:1},vigK:{value:1},caK:{value:1},wet:{value:0},frost:{value:0},bars:{value:0},exposure:{value:1},night:{value:0},fade:{value:0}}
  const final=mat(`
-  uniform sampler2D tex,bloom,rays;uniform float time,drunk,high,hit,aspect,bloomK,wet,frost,bars,exposure,night,fade,grainK,vigK,caK;uniform vec2 res;varying vec2 vUv;
+  uniform sampler2D tex,bloom,rays,vol;uniform float volK,time,drunk,high,hit,aspect,bloomK,wet,frost,bars,exposure,night,fade,grainK,vigK,caK;uniform vec2 res;varying vec2 vUv;
   // sürücüler isnan'ı atlayabilir: karşılaştırma ile de sınanır
   bool bad(vec3 c){return !(c.r>=-1e4&&c.r<6e4&&c.g>=-1e4&&c.g<6e4&&c.b>=-1e4&&c.b<6e4)||any(isnan(c))||any(isinf(c));}
   vec4 S(vec2 u){u=clamp(u,vec2(.001),vec2(.999));vec4 c=texture2D(tex,u);if(!bad(c.rgb))return vec4(c.rgb,1.);
@@ -93,7 +114,7 @@ export function postFX(renderer,gpu){
     col+=glow*.2*h;}
    vec3 bl=texture2D(bloom,uv).rgb;
    col+=bl*(bloomK+.25*h+.15*d+.25*dm);
-   col+=texture2D(rays,vUv).rgb;
+   col+=texture2D(rays,vUv).rgb;if(volK>.5)col+=texture2D(vol,uv).rgb;
    // damla içi hafif bulanık/aydınlık
    col=mix(col,col*1.06+bl*.4,dm*.6);
    // kırağı: kenarlarda süt beyazı, kristal deseni
@@ -118,13 +139,13 @@ export function postFX(renderer,gpu){
  const pass=(m,to)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(screen,flat)}
  const v=new T.Vector3(),fwd=new T.Vector3()
  return {
-  render(scene,cam,{drunk=0,high=0,hit=0,time=0,wet=0,frost=0,bars=0,sun=null,sunPower=0,night=0,fade=0,exposure=1,bloom=.26,grain=1,vignette=1,ca=1}){
+  render(scene,cam,{drunk=0,high=0,hit=0,time=0,wet=0,frost=0,bars=0,sun=null,sunPower=0,night=0,fade=0,exposure=1,bloom=.26,grain=1,vignette=1,ca=1,volume=null}){
    renderer.getDrawingBufferSize(size)
    if(target.width!==size.x||target.height!==size.y){
     target.setSize(size.x,size.y)
     let w=size.x,h=size.y
     for(let i=0;i<LEVELS;i++){w=Math.max(1,w>>1);h=Math.max(1,h>>1);down[i].setSize(w,h);up[i].setSize(w,h)}
-    rays.setSize(Math.max(1,size.x>>1),Math.max(1,size.y>>1))
+    rays.setSize(Math.max(1,size.x>>1),Math.max(1,size.y>>1));for(const v of vol)v.setSize(Math.max(1,size.x>>1),Math.max(1,size.y>>1))
    }
    const auto=renderer.autoClear
    renderer.setRenderTarget(target);renderer.render(scene,cam)
@@ -153,6 +174,9 @@ export function postFX(renderer,gpu){
    }
    rayMat.uniforms.power.value=power;rayMat.uniforms.aspect.value=size.x/size.y;rayMat.uniforms.tex.value=down[0].texture
    if(power>.01)pass(rayMat,rays);else{renderer.setRenderTarget(rays);renderer.clear()}
+   const sm=volume&&volume.k>.004&&volume.light.shadow.map?.texture;uniforms.volK.value=sm?1:0
+   if(sm){const u=volMat.uniforms,l=volume.light;u.dep.value=target.depthTexture;u.shm.value=sm;u.inv.value.multiplyMatrices(cam.matrixWorld,cam.projectionMatrixInverse);u.smat.value.copy(l.shadow.matrix);u.eye.value.setFromMatrixPosition(cam.matrixWorld);u.sun.value.copy(l.position).sub(l.target.position).normalize();u.col.value.copy(l.color);u.k.value=volume.k;u.time.value=time;u.far.value=volume.far||30
+    pass(volMat,vol[0]);volBlur.uniforms.tex.value=vol[0].texture;volBlur.uniforms.dir.value.set(1/vol[0].width,0);pass(volBlur,vol[1]);volBlur.uniforms.tex.value=vol[1].texture;volBlur.uniforms.dir.value.set(0,1/vol[0].height);pass(volBlur,vol[0]);uniforms.vol.value=vol[0].texture}
    uniforms.bloom.value=up[0].texture;uniforms.rays.value=rays.texture
    uniforms.drunk.value=Math.min(1.3,drunk);uniforms.high.value=Math.min(1.6,high);uniforms.hit.value=hit
    uniforms.time.value=time;uniforms.aspect.value=size.x/size.y;uniforms.res.value.set(size.x,size.y)

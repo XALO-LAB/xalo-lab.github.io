@@ -8,6 +8,7 @@
 //   {k:'p', d, q}         duruş farkı; q: yöneticinin botu
 //   {k:'e', t, d, to, yer} oyunun kendi olayı
 //   {k:'kv', a, v}        odanın ortak nesnesi
+//   {k:'kasa', a, v}      yöneticinin gizli durumu; tarayıcıya {k:'kasa', v: hepsi} yalnız yeni yöneticiye
 //   {k:'bot', b} {k:'botsil', q}
 // Tarayıcıya: {k:'o', …değişen oda durumu} {k:'P', d:[[pid, duruş farkı]…]} {k:'e', t, d, f} {k:'kv', a, v, f} {k:'bye', m}
 // Skorlar ve hesaplar burada durmaz; tarayıcı onları Firebase'e yazar (hesap.js).
@@ -19,7 +20,7 @@ import { Oda, Hata, yeniKod } from './oda.js';
 import { gmMi } from './gm.js';
 import { fark } from './fark.js';
 
-export const SURUM = 3;          // ag.js bundan eskisine bağlanmaz
+export const SURUM = 4;          // ag.js bundan eskisine bağlanmaz
 const ODA_SINIRI = 40;
 const TUR = 50;                  // duruşlar bu aralıkla toplu dağıtılır
 const KOTA = 400, KOTA_HIZI = 0.16;   // en çok 400 ileti birikir, saniyede 160 dolar
@@ -99,7 +100,7 @@ export function sunucuKur({ gmKontrol = gmMi } = {}) {
       kabul: (b) => oda.kabulEt(p, b),
       vazgec: (b) => oda.vazgec(p, b),
       yonetici: (b, now) => oda.yoneticiIste(p, now),
-      dunya: (b, now) => oda.dunyaAyarla(p, b, now),
+      dunya: (b) => oda.dunyaAyarla(p, b),
       etki: (b, now) => oda.etki(p, b, now),
       mac: (b, now) => {
         // Kopya şart: oyuncu nesneleri yerinde değişir, fark eskisine göre alınır.
@@ -128,6 +129,7 @@ export function sunucuKur({ gmKontrol = gmMi } = {}) {
         if (m.k === 'p') oda.poz(p, m.d, m.q, now);
         else if (m.k === 'e') oda.olay(p, m);
         else if (m.k === 'kv') oda.ortakYaz(p, m.a, m.v);
+        else if (m.k === 'kasa') oda.kasaYaz(p, m.a, m.v);
         else if (m.k === 'bot') oda.botEkle(p, m.b);
         else if (m.k === 'botsil') oda.botSil(p, m.q);
         return;

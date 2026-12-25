@@ -1,0 +1,154 @@
+
+import * as T from './three.js'
+import {net} from './net.js'
+import {MASA} from './gmasa.js'
+// ═══════════════ v22 oyun masası ═══════════════
+// Kameriyedeki altı kişilik masa. Oyunlar eklentidir: registerTableGame({...}) ile gelir, masa kodu değişmez.
+// Kuralları odayı kuran oyuncunun tarayıcısı yürütür; herkese yalnız kendi görmesi gerekeni yollar (view). Kapalı kartlar ağa çıkmaz.
+// Sözleşmenin tamamı ve örnek: OYUN-MASASI.md
+const {sin,cos,abs,min,max,hypot,PI:pi,random:rnd,floor,round,exp,atan2}=Math,clamp=(v,a,b)=>v<a?a:v>b?b:v,SEATS=6,TURN=30
+export const GAMES=new Map(),byTurn=[]
+export function registerTableGame(d){for(const k of ['id','name','min','max','setup','view','turn','act'])if(d[k]===undefined)throw Error('Masa oyunu eksik alan: '+k);GAMES.set(d.id,d);for(const f of byTurn)f(d);return d}
+// ── kart yardımcıları: 'AS' as maça, 'TD' karo on
+export const SUITS='SHDC',RANKS='23456789TJQKA',SYM={S:'♠',H:'♥',D:'♦',C:'♣'},rk=c=>RANKS.indexOf(c[0])+2,red=c=>c[1]==='H'||c[1]==='D',rl=c=>c[0]==='T'?'10':{J:'V',Q:'K',K:'P'}[0]||c[0]
+export const deck=()=>{const L=[];for(const s of SUITS)for(const r of RANKS)L.push(r+s);return L}
+export const shuffle=(L,r=rnd)=>{for(let i=L.length-1;i>0;i--){const j=floor(r()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L}
+export const sortHand=(L,koz='')=>[...L].sort((a,b)=>('SHCD'.indexOf(a[1])-(a[1]===koz?9:0))-('SHCD'.indexOf(b[1])-(b[1]===koz?9:0))||rk(b)-rk(a))
+const LAB={T:'10',J:'J',Q:'Q',K:'K',A:'A'},lab=c=>LAB[c[0]]||c[0]
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+export function makeMasa(ctx){
+ const {bank,scene,notify,icon,scores,P}=ctx,C={x:MASA.x+1000,y:MASA.y,z:MASA.z+1000},me=()=>net.mode?net.pid:'ben',isHost=()=>!net.mode||net.host
+ // ═════ yönetici tarafı
+ let S=null
+ const fresh=()=>({s:Array(SEATS).fill(null),sel:GAMES.keys().next().value,opt:{},run:null,n:0})
+ const BOTN=['Kapıcı Rıza','Selin','Hayri Dayı','Ece','Bakkal Nuri','Yasemin','Şükrü','Defne']
+ const newBot=()=>{const used=new Set(S.s.filter(Boolean).map(q=>q.name));return {id:'bot'+floor(rnd()*1e6),name:shuffle(BOTN.filter(n=>!used.has(n)))[0]||'Bot',bot:1}}
+ const opts=d=>Object.fromEntries((d.options||[]).map(o=>[o.k,S.opt[d.id+'.'+o.k]??o.v[o.d||0][0]]))
+ const humans=()=>S.s.filter(q=>q&&!q.bot)
+ function op(from,o){if(!S)S=fresh();const i=S.s.findIndex(q=>q?.id===from),R=S.run
+  if(o.k==='bak')return share(from)
+  if(o.k==='otur'){const n=o.i|0,q=S.s[n];if(n<0||n>=SEATS||q&&!q.bot&&q.id!==from)return;if(i>=0&&i!==n)out(i);S.s[n]={id:from,name:String(o.n||'Oyuncu').slice(0,16)};if(R){const p=R.ids.indexOf(n);if(p>=0)R.d.rename?.(R.st,p,S.s[n].name,false)}return share()}
+  if(i<0)return
+  if(o.k==='kalk'){out(i);return share()}
+  if(o.k==='hamle'){if(R){const p=R.ids.indexOf(i);if(p>=0)move(p,o.m)}return}
+  if(o.k==='bitir'){if(R)S.run=null;for(let j=0;j<SEATS;j++)if(S.s[j]?.bot)S.s[j]=null;return share()}
+  if(R)return
+  if(o.k==='sec'&&GAMES.has(o.v))S.sel=o.v
+  else if(o.k==='ayar')S.opt[S.sel+'.'+o.a]=o.v
+  else if(o.k==='bot'){const n=o.i|0;S.s[n]=S.s[n]?.bot?null:S.s[n]||newBot()}
+  else if(o.k==='basla')return begin(from)
+  share()}
+ function out(i){const q=S.s[i],R=S.run;if(!q)return;const p=R?R.ids.indexOf(i):-1;if(p>=0&&humans().length>1){S.s[i]={...newBot()};R.d.rename?.(R.st,p,S.s[i].name,true)}else S.s[i]=null;if(!humans().length){S.run=null;S.s.fill(null)}}
+ function begin(from){const d=GAMES.get(S.sel);let n=S.s.filter(Boolean).length;if(n>d.max){for(let j=SEATS-1;j>=0&&n>d.max;j--)if(S.s[j]?.bot){S.s[j]=null;n--}if(n>d.max)return tell(from,d.name+' en çok '+d.max+' kişiyle oynanır.')}
+  // eksik yerlere bot: önce boşluğu en büyük yere
+  while(n<d.min){let b=-1,bg=-1;for(let j=0;j<SEATS;j++)if(!S.s[j]){let g=9;for(let k=0;k<SEATS;k++)if(S.s[k]){const e=abs(k-j);g=min(g,e,SEATS-e)}if(g>bg){bg=g;b=j}}S.s[b]=newBot();n++}
+  const ids=S.s.map((q,j)=>q?j:-1).filter(j=>j>=0),R={d,ids,opt:opts(d),st:null,t:0,left:TURN,think:0,who:-1};S.run=R;R.st=d.setup({n:ids.length,names:ids.map(j=>S.s[j].name),bots:ids.map(j=>!!S.s[j].bot),opt:R.opt,rnd});sfx('kartkar');settle();share()}
+ const api={rnd,sfx:n=>sfx(n),score:(p,g,v,t)=>{const q=S.run&&S.s[S.run.ids[p]];if(!q||q.bot)return;if(q.id===me())scores.submit(g,v,t??v);else net.send('mp',{g,v,t:t??v},q.id)}}
+ function move(p,m){const R=S.run;try{if(R.d.act(R.st,p,m,api)===false)return false}catch(e){console.error('masa',R.d.id,e);return false}settle();share();return true}
+ function settle(){const R=S.run;if(!R)return;const w=R.st.wait>0?-1:R.d.turn(R.st);if(w!==R.who||R.key!==R.st.turnKey){R.who=w;R.key=R.st.turnKey;R.left=R.d.time||TURN;R.think=.7+rnd()*1.1}}
+ function hostTick(dt){if(!S)return;if(net.mode){for(let i=0;i<SEATS;i++){const q=S.s[i];if(q&&!q.bot&&q.id!==me()&&!ctx.team().peers.has(q.id)){out(i);share()}}}
+  const R=S.run;if(!R)return;if(R.st.wait>0){R.st.wait-=dt;if(R.st.wait<=0){R.st.wait=0;try{R.d.next?.(R.st,api)}catch(e){console.error('masa',e)}settle();share()}return}
+  if(R.d.over?.(R.st)){return}
+  const p=R.who;if(p<0)return;const q=S.s[R.ids[p]];R.left-=dt
+  if(!q||q.bot||R.left<=0){R.think-=dt;if(R.think<=0||R.left<=0){let ok=false;try{const m=q&&!q.bot&&R.d.auto?R.d.auto(R.st,p):R.d.bot(R.d.view(R.st,p),p,api);ok=move(p,m)}catch(e){console.error('masa botu',e)}if(!ok){R.stuck=(R.stuck||0)+1;R.think=.3;R.left=1;if(R.stuck>6){const m=R.d.auto?.(R.st,p);R.stuck=0;if(m)move(p,m)}}else R.stuck=0}}}
+ const viewFor=pid=>{const R=S.run,i=S.s.findIndex(q=>q?.id===pid),p=R?R.ids.indexOf(i):-1;return {s:S.s.map(q=>q&&{id:q.id,name:q.name,bot:q.bot?1:0}),sel:S.sel,opt:S.opt,n:S.n,run:R?{id:R.d.id,ids:R.ids,p,who:R.who,left:round(R.left),v:R.d.view(R.st,p)}:null}}
+ const tell=(pid,t)=>pid===me()?notify(t,2200):net.send('mn',t,pid)
+ let beat=0
+ const sakla=()=>{if(!net.odada||!net.host)return;const R=S?.run;net.sakla('masa',S&&S.s.some(Boolean)?{...S,run:R&&{...R,d:R.d.id}}:null)}
+ net.on('_yonetici',()=>{S=null;if(!net.host)return;const k=net.kasa.masa;if(!k)return;S=structuredClone(k);const d=S.run&&GAMES.get(S.run.d);if(d)S.run.d=d;else S.run=null;share()})
+ net.on('_bitti',()=>{S=V=null;refresh();draw()})
+ function share(only){if(!S)return;S.n++;if(net.mode)for(const [pid,q] of ctx.team().peers)if(!q.bot&&(!only||only===pid))net.send('ms',viewFor(pid),pid);if(!only)sakla();if(!only||only===me())got(structuredClone(viewFor(me())))}
+ function sfx(n){if(net.mode)net.send('mf',n);play(n)}
+ net.on('mo',(o,from)=>{if(net.host)op(from,o)});net.on('ms',(v,from)=>{if(!net.host&&from===net.yonetici)got(v)});net.on('mn',t=>notify(t,2200));net.on('mf',n=>{if(!net.host)play(n)});net.on('mp',d=>scores.submit(d.g,d.v,d.t))
+ const ask=o=>{if(isHost())op(me(),o);else net.send('mo',o,net.yonetici)}
+ const play=n=>{const d=hypot(P.x-C.x,P.z-C.z);if(ctx.inG()&&d<26)bank.play(n,{vol:.75/(1+d*.12)})}
+ // ═════ görünen durum
+ let V=null,mode='',seatI=-1,lookT=0,recv=0
+ function got(v){V=v;recv=performance.now();refresh();draw()}
+ const mySeat=()=>V?V.s.findIndex(q=>q?.id===me()):-1
+ // masa düzeni: koltuk açısı a; r merkeze uzaklık, yan sağa kayma. Koordinat masa merkezine göre metre
+ const ang=i=>i/SEATS*pi*2,L={n:SEATS,seat:p=>ang(V.run.ids[p]),at(p,r,yan=0){const a=ang(V.run.ids[p]);return {x:sin(a)*r+cos(a)*yan,z:cos(a)*r-sin(a)*yan,r:a}},get me(){const p=V.run?.p??-1;return p>=0?ang(V.run.ids[p]):seatI>=0?ang(seatI):0},
+  // merkezdeki ortak alan: bana dönük
+  mid(x,z){const a=L.me;return {x:sin(a)*z+cos(a)*x,z:cos(a)*z-sin(a)*x,r:a}},R:.86}
+ // ── parçalar
+ const root=new T.Group();root.name='masa-oyunu';root.position.set(C.x,C.y,C.z);scene.add(root);root.visible=false
+ const CW=.082,CH=.115,atlas=(()=>{const W=160,H=224,c=document.createElement('canvas');c.width=W*13;c.height=H*5;const g=c.getContext('2d');g.textAlign='center';g.textBaseline='middle'
+  for(let j=0;j<4;j++)for(let i=0;i<13;i++){const s=SUITS[j],r=RANKS[i],x=i*W,y=j*H,k=s==='H'||s==='D'?'#c81f2e':'#16181d',l=LAB[r]||r;g.fillStyle='#fdfcf7';g.fillRect(x,y,W,H);g.fillStyle=k;const cr=()=>{g.font='800 44px Outfit, Arial';g.fillText(l,x+26,y+30);g.font='38px serif';g.fillText(SYM[s],x+26,y+68)};cr();g.save();g.translate(x*2+W,y*2+H);g.rotate(pi);cr();g.restore()
+   if(/[JQK]/.test(r)){g.strokeStyle=k;g.lineWidth=3;g.strokeRect(x+48,y+36,W-96,H-72);g.globalAlpha=.10;g.fillRect(x+48,y+36,W-96,H-72);g.globalAlpha=1;g.font='900 76px Georgia, serif';g.fillText(l,x+W/2,y+H/2-10);g.font='34px serif';g.fillText(SYM[s],x+W/2,y+H/2+46);g.beginPath();const cx=x+W/2,cy=y+58;g.moveTo(cx-20,cy+8);g.lineTo(cx-22,cy-10);g.lineTo(cx-9,cy);g.lineTo(cx,cy-15);g.lineTo(cx+9,cy);g.lineTo(cx+22,cy-10);g.lineTo(cx+20,cy+8);g.closePath();g.fill()}
+   else{g.font=(r==='A'?'104':'86')+'px serif';g.fillText(SYM[s],x+W/2,y+H/2+6)}}
+  {const y=H*4;g.fillStyle='#16324f';g.fillRect(0,y,W,H);g.strokeStyle='#e8c35a';g.lineWidth=5;g.strokeRect(10,y+10,W-20,H-20);g.lineWidth=1.6;g.save();g.beginPath();g.rect(16,y+16,W-32,H-32);g.clip();for(let i=-H;i<W+H;i+=15){g.beginPath();g.moveTo(i,y);g.lineTo(i+H,y+H);g.moveTo(i+H,y);g.lineTo(i,y+H);g.stroke()}g.restore();g.fillStyle='#16324f';g.beginPath();g.arc(W/2,y+H/2,34,0,7);g.fill();g.strokeStyle='#e8c35a';g.lineWidth=4;g.stroke();g.fillStyle='#e8c35a';g.font='900 38px Outfit, Arial';g.fillText('G',W/2,y+H/2+2)}
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=16;return {t,W:1/13,H:1/5}})()
+ const cardM=new T.MeshStandardMaterial({map:atlas.t,roughness:.42,envMapIntensity:.35}),edgeM=new T.MeshStandardMaterial({color:'#efece2',roughness:.7}),shape=(()=>{const s=new T.Shape(),w=CW/2,h=CH/2,r=.007;s.moveTo(-w+r,-h);s.lineTo(w-r,-h);s.quadraticCurveTo(w,-h,w,-h+r);s.lineTo(w,h-r);s.quadraticCurveTo(w,h,w-r,h);s.lineTo(-w+r,h);s.quadraticCurveTo(-w,h,-w,h-r);s.lineTo(-w,-h+r);s.quadraticCurveTo(-w,-h,-w+r,-h);return s})(),faceG=new Map()
+ const face=(i,j,back)=>{const k=i+','+j;if(faceG.has(k))return faceG.get(k);const g=new T.ShapeGeometry(shape,4),p=g.attributes.position,u=g.attributes.uv;for(let n=0;n<p.count;n++)u.setXY(n,(i+.5+p.getX(n)/CW)*atlas.W,1-(j+.5-p.getY(n)/CH)*atlas.H);g.rotateX(-pi/2);if(back){g.rotateZ(pi)}g.translate(0,back?-.0004:.0004,0);g.userData.ortak=true;faceG.set(k,g);return g}
+ function card(f){const g=new T.Group(),a=new T.Mesh(f?face(RANKS.indexOf(f[0]),SUITS.indexOf(f[1])):face(0,4),cardM),b=new T.Mesh((()=>{const k='sirt';if(!faceG.has(k)){const q=face(0,4).clone();q.rotateZ(pi);q.translate(0,-.0004,0);faceG.set(k,q)}return faceG.get(k)})(),cardM);a.castShadow=true;a.receiveShadow=b.receiveShadow=true;g.add(a,b);g.userData.a=a;return g}
+ const CHIP=[[1000,'#e3b341'],[500,'#7b3fb5'],[100,'#1c1d22'],[50,'#1f63c4'],[25,'#1d8a4a'],[10,'#c4283a'],[5,'#dfe3e8'],[1,'#f0a04a']],chipM=CHIP.map(([,k])=>[new T.MeshStandardMaterial({map:(()=>{const c=document.createElement('canvas');c.width=256;c.height=16;const g=c.getContext('2d');g.fillStyle=k;g.fillRect(0,0,256,16);g.fillStyle=k==='#dfe3e8'?'#2b4d8c':'#f7f4ea';for(let i=0;i<8;i++)g.fillRect(i*32,0,12,16);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t})(),roughness:.5}),new T.MeshStandardMaterial({color:k,roughness:.5}),new T.MeshStandardMaterial({color:'#f4f0e4',roughness:.6})]),chipG=new T.CylinderGeometry(.021,.021,.0052,28,1,true),capG=new T.CircleGeometry(.021,28).rotateX(-pi/2),capI=new T.RingGeometry(.0105,.0145,28).rotateX(-pi/2);for(const g of [chipG,capG,capI])g.userData.ortak=true
+ function chips(v){const g=new T.Group();let k=0;for(let i=0;i<CHIP.length&&v>0&&k<5;i++){let n=floor(v/CHIP[i][0]);if(!n)continue;v-=n*CHIP[i][0];n=min(n,10);const x=(k%3)*.046-(k<3?0:-.023),z=-floor(k/3)*.041;for(let j=0;j<n;j++){const m=new T.Mesh(chipG,chipM[i][0]);m.position.set(x+(rnd()-.5)*.002,.0026+j*.0053,z+(rnd()-.5)*.002);m.rotation.y=rnd()*6;m.castShadow=m.receiveShadow=true;g.add(m)}const t=new T.Mesh(capG,chipM[i][1]),q=new T.Mesh(capI,chipM[i][2]);t.position.set(x,.0052+(n-1)*.0053,z);q.position.set(x,.0054+(n-1)*.0053,z);t.receiveShadow=true;g.add(t,q);k++}return g}
+ const dieM=[1,2,3,4,5,6].map(n=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fbf8f0';g.fillRect(0,0,128,128);g.fillStyle=n===1?'#c81f2e':'#1a1b20';const D={1:[[64,64]],2:[[34,34],[94,94]],3:[[34,34],[64,64],[94,94]],4:[[34,34],[94,34],[34,94],[94,94]],5:[[34,34],[94,34],[64,64],[34,94],[94,94]],6:[[34,30],[94,30],[34,64],[94,64],[34,98],[94,98]]}[n];for(const [x,y] of D){g.beginPath();g.arc(x,y,n===1?17:12,0,7);g.fill()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return new T.MeshStandardMaterial({map:t,roughness:.35})})
+ const die=v=>{const q={1:[1,6,2,5,3,4],2:[1,6,2,5,3,4]};const s=.034,o=7-v,r=[1,2,3,4,5,6].filter(n=>n!==v&&n!==o),m=new T.Mesh(new T.BoxGeometry(s,s,s),[dieM[r[0]-1],dieM[6-r[0]],dieM[v-1],dieM[o-1],dieM[r[1]-1],dieM[6-r[1]]]);m.position.y=s/2;m.castShadow=m.receiveShadow=true;const g=new T.Group();g.add(m);return g}
+ function text(p){const c=document.createElement('canvas'),g=c.getContext('2d'),f='800 64px Outfit, Arial';g.font=f;const w=Math.ceil(g.measureText(p.text).width)+24;c.width=w;c.height=84;g.font=f;g.textBaseline='middle';g.fillStyle=p.color||'#f3e6bf';g.fillText(p.text,12,44);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;const h=p.size||.05,m=new T.Mesh(new T.PlaneGeometry(h*w/84,h).rotateX(-pi/2),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));m.position.y=.001;const G=new T.Group();G.add(m);return G}
+ const disc=k=>{const g=new T.Group(),m=new T.Mesh(new T.CylinderGeometry(.024,.024,.006,32),new T.MeshStandardMaterial({color:k.color||'#f6f3ea',roughness:.4}));m.position.y=.003;m.castShadow=true;g.add(m);if(k.text){const t=text({text:k.text,size:.03,color:'#16181d'});t.position.y=.0065;g.add(t)}return g}
+ const build=(p,d)=>p.t==='card'?card(p.f):p.t==='chips'?chips(p.v):p.t==='die'?die(p.v):p.t==='text'?text(p):p.t==='disc'?disc(p):d.piece?.(p,T)||new T.Group()
+ const live=new Map(),kill=o=>{o.removeFromParent();o.traverse(q=>{if(q.isMesh&&!q.geometry.userData.ortak){q.geometry.dispose();for(const m of [q.material].flat())if(m.map&&m!==cardM&&!dieM.includes(m)&&!chipM.flat().includes(m)){m.map.dispose();m.dispose()}}})}
+ function refresh(){const R=V?.run,d=R&&GAMES.get(R.id);let want=[];if(d)try{want=d.table?.(R.v,{me:R.p,n:R.ids.length,L,seats:R.ids})||[]}catch(e){console.error('masa çizimi',e)}
+  const ids=new Set();for(const p of want){ids.add(p.id);const key=p.t+'|'+(p.f??'')+'|'+(p.v??'')+'|'+(p.text??'')+'|'+(p.color??'')+'|'+(p.k??'');let q=live.get(p.id);const T_={x:p.x||0,y:p.y||0,z:p.z||0,r:p.r||0,s:p.s||1,up:p.t==='card'&&!p.f?0:1}
+   if(q&&q.key!==key){const o=build(p,d);o.position.copy(q.o.position);o.quaternion.copy(q.o.quaternion);root.add(o);kill(q.o);q.o=o;q.key=key;if(p.t==='card'&&!q.up&&p.f)q.fl=1;if(p.t==='die')q.fl=1.4;q.up=T_.up;q.T=T_}
+   else if(!q){const o=build(p,d),f=p.from||{x:0,z:0};root.add(o);o.position.set(f.x,.05,f.z);q={o,key,T:T_,r:T_.r+(p.t==='card'?1.2:0),fl:0,up:T_.up,dl:p.dl||0};if(p.dl)o.visible=false;if(p.anlik){o.position.set(T_.x,T_.y,T_.z);q.r=T_.r}live.set(p.id,q)}
+   else q.T=T_}
+  for(const [id,q] of live)if(!ids.has(id)){kill(q.o);live.delete(id)}
+  spots=((d&&R&&seatI>=0?d.hud?.(R.v,{me:R.p})?.spots:null)||[]).map(s=>s.orta?{...s,...L.mid(s.orta[0],s.orta[1]),r:s.r}:s);marks()}
+ // tıklanabilir masa noktaları: Catan gibi tahta oyunları için
+ let spots=[],hover=-1;const ringG=new T.RingGeometry(.026,.036,32).rotateX(-pi/2),ringM=[new T.MeshBasicMaterial({color:'#d4ff1e',transparent:true,opacity:.75,depthWrite:false}),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:1,depthWrite:false})],markR=new T.Group();root.add(markR)
+ function marks(){while(markR.children.length)markR.remove(markR.children[0]);spots.forEach((s,i)=>{const m=new T.Mesh(ringG,ringM[0]);m.position.set(s.x,(s.y||0)+.004,s.z);m.scale.setScalar((s.r||.036)/.036);markR.add(m)});hover=-1}
+ const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),-C.y),hit=new T.Vector3()
+ function pick(e){if(!spots.length)return -1;ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),ctx.cam);if(!ray.ray.intersectPlane(pl,hit))return -1;let b=-1,bd=9;spots.forEach((s,i)=>{const d=hypot(hit.x-C.x-s.x,hit.z-C.z-s.z);if(d<(s.r||.036)*1.5&&d<bd){bd=d;b=i}});return b}
+ // ═════ arayüz
+ const el=document.createElement('div');el.id='masa';el.hidden=true;el.innerHTML='<div class="mTop"><b></b><span></span></div><div class="mTags"></div><div class="mSide"></div><div class="mBot"><div class="mAct"></div><div class="mHand"></div></div><aside hidden></aside>';document.body.append(el);const $=s=>el.querySelector(s)
+ const pn=document.createElement('div');pn.id='msPanel';pn.hidden=true;document.body.append(pn)
+ const kart=(c,x='')=>'<button class="kt '+(red(c)?'kr ':'')+x+'" data-c="'+c+'"><i>'+lab(c)+'<u>'+SYM[c[1]]+'</u></i><b>'+SYM[c[1]]+'</b></button>'
+ let H=null,num=0,help=false
+ function draw(){const open=mode==='masa';el.hidden=!open;const run=V?.run,d=run&&GAMES.get(run.id);if(!open||run){if(!pn.hidden){pn.hidden=true}}else drawLobby();if(!open||!run){H=null;for(const s of ['.mTags','.mAct','.mHand'])html(s,'');$('.mTop').hidden=true;$('.mSide').hidden=!open||!run;$('aside').hidden=true;return}
+  $('.mTop').hidden=$('.mSide').hidden=false;if(!d){H=null;put('.mTop b','Oyun masası');put('.mTop span','“'+run.id+'” oyunu bu dosyada yok');html('.mSide','<button data-a="etraf">Etrafa bak</button><button data-a="kalk">Kalk</button>');for(const s of ['.mHand','.mAct','.mTags'])html(s,'');$('aside').hidden=true;return}H=d.hud?.(run.v,{me:run.p})||{};put('.mTop b',H.title||d.name);put('.mTop span',H.line||'')
+  html('.mSide','<button data-a="yardim">Kurallar</button><button data-a="etraf">Etrafa bak</button><button data-a="kalk">Kalk</button><button data-a="bitir">Oyunu bitir</button>')
+  html('.mHand',(H.hand||[]).map(c=>kart(c,H.legal?H.legal.includes(c)?'ok':'yok':'')).join(''));$('.mHand').style.setProperty('--n',(H.hand||[]).length)
+  let a=(H.btn||[]).map((b,i)=>'<button data-b="'+i+'" class="'+(b.c||'')+'"'+(b.off?' disabled':'')+'>'+b.t+'</button>').join('');if(H.num){num=clamp(num||H.num.v,H.num.min,H.num.max);if(H.num.key!==H.nk){}a+='<label class="mNum"><input type="range" min="'+H.num.min+'" max="'+H.num.max+'" step="'+H.num.step+'" value="'+num+'"><button data-b="num" class="ana">'+H.num.t+' <em>'+num+'</em></button></label>'}
+  html('.mAct',a);const as=$('aside');as.hidden=!(help||H.panel);if(!as.hidden)html('aside',help?'<h3>'+d.name+'</h3>'+(d.help||'')+'<button data-a="yardim">Kapat</button>':H.panel)
+  html('.mTags',run.ids.map((s,p)=>{const t=(d.tags?.(run.v)||[])[p]||{},q=V.s[s];return '<div class="mTag'+(run.who===p?' sira':'')+(t.dim?' sonuk':'')+(t.win?' kazandi':'')+'" data-s="'+s+'"><b>'+esc(q?.name||'')+'</b>'+(t.l!=null?'<span>'+t.l+'</span>':'')+(t.s?'<em>'+t.s+'</em>':'')+'<i></i></div>'}).join(''));yerles()}
+ const cache=new Map(),html=(s,h)=>{if(cache.get(s)===h)return;cache.set(s,h);$(s).innerHTML=h},put=(s,t)=>{const e=$(s);if(e.textContent!==t)e.textContent=t}
+ function drawLobby(){pn.hidden=false;const d=GAMES.get(V?.sel)||[...GAMES.values()][0],o=(k,v)=>V?.opt?.[d.id+'.'+k]??v,mine=mySeat()
+  const h='<div class="mp"><h2>Oyun masası</h2><div class="mgames">'+[...GAMES.values()].map(g=>'<button data-g="'+g.id+'" class="'+(g===d?'on':'')+'"><b>'+g.name+'</b><span>'+(g.min===g.max?g.min:g.min+'–'+g.max)+' kişi</span></button>').join('')+'</div><div class="mrow">'+(d.options||[]).map(q=>'<div class="mseg" data-k="'+q.k+'">'+q.v.map(([v,n],i)=>'<button data-v="'+i+'" class="'+(v===o(q.k,q.v[q.d||0][0])?'on':'')+'">'+n+'</button>').join('')+'</div>').join('')+'</div><ul class="mseats">'+(V?.s||Array(SEATS).fill(null)).map((q,i)=>'<li class="'+(q?q.bot?'bot':q.id===me()?'me':'':'bos')+'"><span>'+(q?esc(q.name):'Boş')+'</span>'+(q&&!q.bot?'':'<button data-bot="'+i+'">'+(q?'Çıkar':'Bot ekle')+'</button>')+'</li>').join('')+'</ul><p class="mnote">'+(d.info||'')+'</p><footer>'+(mine>=0?'<button data-a="basla">Başlat</button>':'')+'<button data-a="etraf" class="ghost">Etrafa bak</button><button data-a="kalk" class="ghost">Kalk</button></footer></div>'
+  if(pn.dataset.h!==h){pn.dataset.h=h;pn.innerHTML=h}}
+ const doMove=m=>{if(!m)return;bank.play('ui_click_002',{vol:.25});ask({k:'hamle',m});num=0}
+ pn.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bank.play('ui_click_002',{vol:.25});if(b.dataset.g)ask({k:'sec',v:b.dataset.g});else if(b.dataset.bot)ask({k:'bot',i:+b.dataset.bot});else if(b.dataset.v){const k=b.closest('.mseg').dataset.k,d=GAMES.get(V.sel);ask({k:'ayar',a:k,v:d.options.find(o=>o.k===k).v[+b.dataset.v][0]})}else act(b.dataset.a)})
+ el.addEventListener('click',e=>{const k=e.target.closest('.kt');if(k){const m=H?.legal?.includes(k.dataset.c)&&H.play?.(k.dataset.c);if(m)doMove(m);return}const b=e.target.closest('button');if(b){if(b.dataset.a)return act(b.dataset.a);if(b.dataset.b==='num')return doMove(H?.num?.m(num));const q=H?.btn?.[+b.dataset.b];if(q&&!q.off)doMove(q.m);return}})
+ el.addEventListener('input',e=>{if(e.target.type==='range'){num=+e.target.value;const m=el.querySelector('.mNum em');if(m)m.textContent=num}})
+ addEventListener('pointermove',e=>{if(mode!=='masa'||!spots.length)return;const i=pick(e);if(i!==hover){if(markR.children[hover])markR.children[hover].material=ringM[0];hover=i;if(markR.children[i])markR.children[i].material=ringM[1];ctx.canvas.style.cursor=i>=0?'pointer':''}})
+ ctx.canvas.addEventListener('click',e=>{if(mode!=='masa'||!spots.length)return;const i=pick(e);if(i>=0)doMove(spots[i].m)})
+ function act(a){if(a==='basla')ask({k:'basla'});else if(a==='etraf')close();else if(a==='kalk'){close();ctx.stand()}else if(a==='bitir'){ask({k:'bitir'})}else if(a==='yardim'){help=!help;draw()}}
+ function open(){if(seatI<0)return;mode='masa';document.body.classList.add('masada');ctx.unlock();ctx.canvas.style.cursor='';if(!V)ask({k:'bak'});draw();refresh()}
+ function close(){if(!mode)return;mode='';help=false;document.body.classList.remove('masada');ctx.canvas.style.cursor='';draw();ctx.lock()}
+ // ═════ kare
+ let camK=0;const cp=new T.Vector3(),ct=new T.Vector3(),v3=new T.Vector3();let mx=0,my=0;addEventListener('mousemove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5})
+ function view(cam,dt){ // oturanın gözünden biraz yukarı ve öne: masa bütünüyle görünür
+  camK+=((mode==='masa'?1:0)-camK)*(1-exp(-dt*7));if(camK<.004){camK=0;return false}if(seatI<0){camK=0;return false}
+  const a=ang(seatI),y=C.y,asp=cam.aspect<1?1.35:1;cp.set(C.x+sin(a)*1.12*asp,y+1.12*asp,C.z+cos(a)*1.12*asp);ct.set(C.x+sin(a)*.10+cos(a)*mx*.12,y,C.z+cos(a)*.10-sin(a)*mx*.12+my*0);const from=cam.position.clone(),q=cam.quaternion.clone(),f=cam.fov
+  cam.position.copy(cp);cam.lookAt(ct);if(camK<.996){const k=camK*camK*(3-2*camK);cam.position.lerpVectors(from,cp,k);const q2=cam.quaternion.clone();cam.quaternion.copy(q).slerp(q2,k);cam.fov=f+(54-f)*k}else cam.fov=54;cam.updateProjectionMatrix();return true}
+ function yerles(){if(mode==='masa'&&V?.run){const cam=ctx.cam,left=V.run.left-(performance.now()-recv)/1000,tt=GAMES.get(V.run.id)?.time||TURN;const hr=$('.mHand'),h0=hr.firstChild?.getBoundingClientRect();for(const t of el.querySelectorAll('.mTag')){const s=+t.dataset.s,a=ang(s),mine=s===seatI;let X,Y;if(mine){X=h0?max(64,h0.left-68):80;Y=h0?h0.left>140?h0.top+h0.height*.6:h0.top-38:innerHeight-46}else{v3.set(C.x+sin(a)*1.06,C.y+.16,C.z+cos(a)*1.06).project(cam);X=clamp((v3.x+1)*innerWidth/2,56,innerWidth-56);Y=clamp((1-v3.y)*innerHeight/2,38,innerHeight-60)}t.style.transform='translate('+X.toFixed(1)+'px,'+Y.toFixed(1)+'px) translate(-50%,-50%)';if(t.classList.contains('sira'))t.lastChild.style.transform='scaleX('+clamp(left/tt,0,1).toFixed(3)+')'}}}
+ function update(dt,{garden,page,seatTag}){
+  const near=garden&&hypot(P.x-C.x,P.z-C.z)<60;root.visible=!!near
+  if(!net.mode&&S&&S.s.some(q=>q&&!q.bot&&q.id!==me())){S=null;V=null;refresh()} // odadan çıkınca masa sıfırlanır
+  if(net.mode&&!net.host&&S){S=null}
+  const i=garden&&/^masa\d$/.test(seatTag)?+seatTag[4]:-1
+  if(i!==seatI){const o=seatI;seatI=i;if(i>=0){if(isHost()&&!S)S=fresh();ask({k:'otur',i,n:ctx.name()});open()}else if(o>=0){ask({k:'kalk'});close()}}
+  if(isHost()){hostTick(dt);beat-=dt;if(beat<0){beat=2.5;if(net.mode&&S&&S.s.some(Boolean))share()}}
+  else if(V&&performance.now()-recv>9000&&net.mode&&seatI>=0){recv=performance.now();ask({k:'otur',i:seatI,n:ctx.name()})}
+  if(!near)return
+  const k=1-exp(-dt*9);for(const q of live.values()){if(q.dl>0){q.dl-=dt;if(q.dl<=0){q.o.visible=true;play('kartkay')}continue}const p=q.o.position,t=q.T,d=hypot(p.x-t.x,p.z-t.z);p.x+=(t.x-p.x)*k;p.z+=(t.z-p.z)*k;q.fl=max(0,q.fl-dt*2.6);const y=t.y+min(.09,d*.35)+(q.fl>0?sin(min(1,q.fl)*pi)*.09:0);p.y+=(y-p.y)*min(1,k*1.8);let w=t.r-q.r;w=atan2(sin(w),cos(w));q.r+=w*k;q.o.rotation.set(0,q.r,q.fl>0?q.key[0]==='d'?q.fl*9:pi*q.fl*(q.fl>1?1:1):0);q.o.scale.setScalar(t.s)}
+  markR.children.forEach((m,i)=>m.scale.setScalar((spots[i]?.r||.036)/.036*(1+.08*sin(performance.now()*.006+i))))
+  yerles()
+ }
+ window.GonenMasa={register:registerTableGame,deck,shuffle,sortHand,SUITS,RANKS,SYM,THREE:T};dispatchEvent(new Event('gonenmasa'))
+ byTurn.push(()=>{if(mode)draw()})
+ return {update,view,open,close,get isOpen(){return mode==='masa'},get seated(){return seatI>=0},get V(){return V},get S(){return S},ask,live,get hud(){return H},get run(){return S?.run},doMove,
+  candidates:()=>seatI>=0&&!mode?[{key:'masa',label:'Masaya dön',d:-10,act:open,ic:'trophy'}]:[]}
+}
+

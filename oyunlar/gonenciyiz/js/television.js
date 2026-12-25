@@ -7,7 +7,7 @@ export function television({box,tube,bulb,mesh,group,A,lit,light,oak,walnut,bras
  slab(-8.839,1.78,Z,.08,3.47,6.18,'#493228')
  for(let i=-26;i<=26;i++)slab(-8.762,1.78,Z+i*.116,.096,3.435,.083,i%3===1?'#986242':'#88583c')
  slab(-8.669,Y,Z,.18,W*9/16+.105,W+.106,black,.047)
- slab(-8.577,Y,Z,.016,W*9/16+.032,W+.028,'#283341')
+ slab(-8.584,Y,Z,.016,W*9/16+.032,W+.028,'#283341')
  let image=document.createElement('canvas');image.width=1280;image.height=720
  let c=image.getContext('2d'),grad=c.createLinearGradient(0,0,0,720)
  for(let [a,b]of [[0,'#101f3c'],[.51,'#b76569'],[.65,'#ffae78'],[1,'#1b314b']])grad.addColorStop(a,b)

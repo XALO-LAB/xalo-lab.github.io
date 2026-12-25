@@ -2,8 +2,10 @@
 // Kartal: 34. kat korkuluğundan İstMarina çatısındaki havuza atlama.
 // Fizik gerçek zamanlı: açısal momentum korunur; toparlanınca hızlanır, açılınca yavaşlar.
 import * as T from './three.js'
-import {POOL as H} from './towers.js'
-const PI=Math.PI,{abs,sin,cos,min,max,hypot,round,exp}=Math,G=8,TW=2*PI
+import {POOLS} from './towers.js'
+let H=POOLS[0]
+const M=POOLS[0]
+const PI=Math.PI,{abs,sin,cos,min,max,hypot,round,exp,atan2}=Math,G=8,TW=2*PI
 const wrap=a=>Math.atan2(sin(a),cos(a))
 export const POSES=[['yildiz','Yıldız'],['kugu','Kuğu'],['kapan','Kapanma'],['ucus','Uçan yumruk'],['bagdas','Bağdaş']]
 export function makeDalis(c){
@@ -20,10 +22,11 @@ export function makeDalis(c){
   x.lineWidth=2;x.strokeStyle='#ffffff30';for(let i=0;i<=1024;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,512);x.stroke()}for(let i=0;i<=512;i+=32){x.beginPath();x.moveTo(0,i);x.lineTo(1024,i);x.stroke()}
   for(const [r,k,w] of [[214,'#fff',12],[142,'#ffd23f',14],[70,'#ff4b3e',18]]){x.strokeStyle=k;x.lineWidth=w;x.beginPath();x.ellipse(512,256,r,r,0,0,TW);x.stroke()}x.fillStyle='#ff4b3e';x.beginPath();x.arc(512,256,22,0,TW);x.fill()}
  const tex=new T.CanvasTexture(cv);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
- const bed=new T.Mesh(new T.PlaneGeometry(H.w,H.d),new T.MeshBasicMaterial({map:tex}));bed.rotation.x=-PI/2;bed.position.set(H.x,H.y-.28,H.z);root.add(bed)
+ const bed=new T.Mesh(new T.PlaneGeometry(M.w,M.d),new T.MeshBasicMaterial({map:tex}));bed.rotation.x=-PI/2;bed.position.set(M.x,M.y-.28,M.z);root.add(bed)
  const rip=document.createElement('canvas');rip.width=rip.height=256;{const x=rip.getContext('2d'),d=x.createImageData(256,256);for(let i=0;i<65536;i++){const u=(i%256)/256*TW,v=(i>>8)/256*TW,a=sin(u*3+2*sin(v*2))+sin(v*4+1.6*sin(u*3))+sin(u*5-v*3),k=max(0,1-abs(a)*1.15)**3;d.data[4*i]=d.data[4*i+1]=d.data[4*i+2]=255;d.data[4*i+3]=26+k*150}x.putImageData(d,0,0)}
  const rt=new T.CanvasTexture(rip);rt.wrapS=rt.wrapT=T.RepeatWrapping;rt.repeat.set(5,2.5)
- const water=new T.Mesh(new T.PlaneGeometry(H.w,H.d),new T.MeshBasicMaterial({map:rt,color:0xd8fbff,transparent:true,opacity:.62,depthWrite:false}));water.rotation.x=-PI/2;water.position.set(H.x,H.y,H.z);water.renderOrder=2;root.add(water)
+ const water=new T.Mesh(new T.PlaneGeometry(M.w,M.d),new T.MeshBasicMaterial({map:rt,color:0xd8fbff,transparent:true,opacity:.62,depthWrite:false}));water.rotation.x=-PI/2;water.position.set(M.x,M.y,M.z);water.renderOrder=2;root.add(water)
+ for(const p of POOLS.slice(1)){const w=new T.Mesh(new T.PlaneGeometry(p.w,p.d),water.material.clone());w.material.map=rt;w.material.opacity=.5;w.rotation.x=-PI/2;w.position.set(p.x,p.y+.012,p.z);w.renderOrder=2;root.add(w);for(const [rr,c,o] of [[3.6,0xffffff,.55],[2.3,0xffd23f,.7],[1.05,0xff4b3e,.8]]){const m=new T.Mesh(new T.RingGeometry(rr-.16,rr+.16,48),new T.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false}));m.rotation.x=-PI/2;m.position.set(p.x,p.y+.02,p.z);m.renderOrder=3;root.add(m)}}
  const N=460,drops=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshLambertMaterial({color:0xeefcff,emissive:0x6fb6c8,emissiveIntensity:.35}),N),D=[],o=new T.Object3D();drops.frustumCulled=false;drops.visible=false;drops.count=N;root.add(drops)
  for(let i=0;i<N;i++)D.push({p:new T.Vector3(),v:new T.Vector3(),s:0,l:0})
  const ringM=new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}),rings=[0,1,2].map(i=>{const m=new T.Mesh(new T.RingGeometry(.86,1,48),ringM.clone());m.rotation.x=-PI/2;m.visible=false;m.renderOrder=3;root.add(m);return {m,t:9,d:i*.16}})
@@ -38,32 +41,30 @@ export function makeDalis(c){
   const fast=S.st==='hava'?min(1,max(0,-S.vy-9)/22):0;lines.visible=fast>.02;if(lines.visible){lines.material.opacity=.3*fast;LN.forEach((l,i)=>{const y=((l[2]-S.fall*.9)%18+18)%18-9;o.quaternion.identity();o.position.set(P.x+cos(l[0])*l[1],P.y-y,P.z+sin(l[0])*l[1]);o.scale.set(1,.5+fast*1.6,1);o.updateMatrix();lines.setMatrixAt(i,o.matrix)});lines.instanceMatrix.needsUpdate=true;o.scale.setScalar(1)}
  }
  // ── akış
- const front=()=>P.z<-.5&&abs(P.x)<7.2&&(P.x/8.55)**2+(P.z/10.29)**2>.72
- const can=()=>!S.on&&!c.busy()&&front()
  const kb=(k,t)=>'<span><kbd>'+k+'</kbd>'+t+'</span>'
- function show(st){S.st=st;S.time=0;S.on=!!st;document.body.classList.toggle('dalis',S.on);hud.className=st==='hava'?'on':'';keysEl.innerHTML=st==='kenar'?kb('Boşluk','Atla')+kb('E','İn'):st==='hava'?kb('W S','Takla')+kb('A D','Burgu')+kb('Boşluk','Toparlan')+kb('Shift','Düzleş')+kb('1–5','Poz')+kb('← →','Süzül'):'';keysEl.className=keysEl.innerHTML?'on':'';if(st!=='sonuc')card.className=''}
- function climb(){
-  const a=Math.atan2(-P.z/10.68,P.x/8.91),l=min(max(a,PI*.27),PI*.73);S.x0=8.91*cos(l);S.z0=-10.68*sin(l);S.fx=P.x;S.fz=P.z;S.fy=P.y;S.dir=Math.atan2(-(H.x-S.x0),-(H.z-S.z0));S.yaw0=c.yaw();show('kenar');bank.play('rpg_cloth1',{vol:.4});c.hold()
- }
- function down(){show('');c.warp(S.x0*.8,S.z0*.8,S.dir)}
+ function show(st){S.st=st;S.time=0;S.on=!!st;document.body.classList.toggle('dalis',S.on);hud.className=st==='hava'?'on':'';keysEl.innerHTML=st==='hava'?kb('W S','Takla')+kb('A D','Burgu')+kb('Boşluk','Toparlan')+kb('Shift','Düzleş')+kb('1–5','Poz')+kb('← →','Süzül'):'';keysEl.className=keysEl.innerHTML?'on':'';if(st!=='sonuc')card.className=''}
  function fly(vx,vy,vz){
   S.fall=0;S.f=S.L=S.t=S.wt=S.tuck=S.pose=S.open=0;S.fc=S.tc=0;S.pts=0;S.list=[];S.n={};S.held={};S.ph=0;S.pHold=0;S.vx=vx;S.vy=vy;S.vz=vz;S.ts=1;S.near=false;S.yaw0=c.yaw();tr.innerHTML='';touch.pi=0;show('hava');bank.play('swing2',{vol:.4,rate:.9});scores.stat('atlayis')
   S.top=P.y-H.y
  }
  // havuza varış süresi: hedefe yönelen yatay hız buradan çıkar
  function flight(vy,h){let y=0,v=vy,t=0;while(y>-h&&t<20){v-=(G+v*abs(v)*G/2116)*.01;y+=v*.01;t+=.01}return t}
- function leap(){P.set(S.x0,1.17,S.z0);const T0=flight(4.2,P.y-H.y);fly((H.x-S.x0)/T0*.98,4.2,(H.z-S.z0)/T0*.98)}
- // yürürken korkuluğun üstünden atlama
+ // atlayış yönüne en yakın havuz hedef olur; hiçbirine bakmıyorsa serbest düşüş
+ function aim(dx,dz,lim=.95){let b=null,bd=lim;for(const p of POOLS){const a=abs(wrap(atan2(p.x-P.x,p.z-P.z)-atan2(dx,dz)));if(a<bd&&hypot(p.x-P.x,p.z-P.z)<44){bd=a;b=p}}return b}
+ function launch(vx,vz,vy){const p=aim(vx,vz);S.tgt=p;if(p){H=p;const T0=flight(vy,P.y-H.y);vx=(H.x-P.x)/T0*.98;vz=(H.z-P.z)/T0*.98}fly(vx,vy,vz)}
+ function leap(){c.hold();P.set(0,1.17,-10.68);S.dir=0;launch(0,-1,4.2)}
+ // terastan koşup korkuluğun üstünden atlayınca başlar
  function over(nx,nz,vx,vz,vy){
-  if(S.on||c.busy(true)||P.y<1)return false
+  if(S.on||c.busy(true)||P.y<.45)return false
   const out=nz<0&&(nx/8.55)**2+(nz/10.29)**2>=1&&!(nz>-3.2&&nx>7.7&&nx<10.6)||nx>=10.6||nz>23.6&&nx>9.4
   if(!out)return false
-  const l=hypot(vx,vz)||1,k=max(2.4,min(l,5.4))/l;P.x=nx+vx/l*.62;P.z=nz+vz/l*.62;S.dir=Math.atan2(-vx,-vz);const pool=abs(P.x)<8&&P.z<-9;fly(pool?(H.x-P.x)/6:vx*k,max(vy,2.5),pool?(H.z-P.z)/6:vz*k);return true
+  const l=hypot(vx,vz)||1,k=max(2.4,min(l,5.4))/l;if(l<.6)return false
+  P.x=nx+vx/l*.62;P.z=nz+vz/l*.62;P.y=max(P.y,1.05);S.dir=atan2(-vx,-vz);launch(vx*k,vz*k,max(vy,3.4));return true
  }
  function pop(t,n){S.pts+=n;const i=S.list.find(q=>q.t===t);if(i){i.n++;i.p+=n}else S.list.push({t,n:1,p:n});const e=document.createElement('div');e.innerHTML='<b>'+t+(i?' ×'+i.n:'')+'</b><span>+'+n+'</span>';tr.prepend(e);while(tr.children.length>4)tr.lastChild.remove();setTimeout(()=>e.remove(),1500);bank.play('ui_select_001',{vol:.3,rate:min(1.8,1+.07*S.list.reduce((a,q)=>a+q.n,0))})}
  const gain=(k,n)=>{const i=S.n[k]=(S.n[k]||0)+1;return round(n*max(.4,.9**(i-1))/5)*5}
  function air(dt0){
-  const dt=dt0*S.ts,I=c.input(),left=P.y-H.y,inX=I.x,inZ=I.z,poolish=abs(P.x-H.x)<H.w/2+4&&abs(P.z-H.z)<H.d/2+4
+  const dt=dt0*S.ts,I=c.input();if(P.y-M.y>16){let b=H,bd=1e9;for(const p of POOLS){const d=hypot(max(0,abs(P.x+S.vx*2-p.x)-p.w/2),max(0,abs(P.z+S.vz*2-p.z)-p.d/2));if(d<bd){bd=d;b=p}}if(!S.tgt||bd<1)H=b}const left=P.y-H.y,inX=I.x,inZ=I.z,poolish=abs(P.x-H.x)<H.w/2+4&&abs(P.z-H.z)<H.d/2+4
   S.ts+=((poolish&&left<15&&S.vy<0?.4:1)-S.ts)*(1-exp(-dt0*14))
   const wantT=(I.tuck||touch.tuck)&&!(I.open||touch.open)?1:0,wantO=I.open||touch.open?1:0,pose=wantT||wantO?0:I.pose||(touch.pose?touch.pi:0)
   S.tuck+=(wantT-S.tuck)*(1-exp(-dt*11));S.open+=(wantO-S.open)*(1-exp(-dt*12))
@@ -77,12 +78,12 @@ export function makeDalis(c){
   if(pose!==S.pose){S.pose=pose;S.pHold=0}
   if(pose){S.pHold+=dt;const k=POSES[pose-1];if(S.pHold>.45&&!S.held[k[0]]){S.held[k[0]]=1;pop(k[1],abs(S.L/Iz)>1.6?130:80)}}
   // öteleme
-  S.vy-=(G+S.vy*abs(S.vy)*G/2116)*dt;if(!poolish){const k=exp(-dt*.3);S.vx*=k;S.vz*=k}S.vx+=I.sx*5*dt;S.vz+=I.sz*5*dt
+  S.vy-=(G+S.vy*abs(S.vy)*G/2116)*dt;if(!S.tgt){const k=exp(-dt*.3);S.vx*=k;S.vz*=k}S.vx+=I.sx*5*dt;S.vz+=I.sz*5*dt
   const nx=P.x+S.vx*dt,nz=P.z+S.vz*dt;if(P.y<-1&&nz>-9.6&&abs(nx)<10.8){S.vz=min(0,S.vz)}else{P.x=nx;P.z=nz}
   P.y+=S.vy*dt;S.fall+=-S.vy*dt
   hero.rotation.y=S.dir
   if(P.y<H.y){const inP=abs(P.x-H.x)<H.w/2-.25&&abs(P.z-H.z)<H.d/2-.25;if(inP)return enter()}
-  if(P.y<=(P.z<-26||P.x>121?H.g:H.r)+.05){P.y=P.z<-26?H.g:H.r;return crash()}
+  if(P.y<=(P.z<-26||P.x>121?M.g:M.r)+.05){P.y=P.z<-26?M.g:M.r;return crash()}
  }
  function crash(){S.ts=1;S.f=S.t=0;S.tuck=0;S.pose=0;show('yer');bank.play('impact_soft_heavy',{vol:1});c.shake(1.4);c.die();S.time=0}
  function enter(){
@@ -105,11 +106,10 @@ export function makeDalis(c){
   card.className='on';card.querySelector('[data-a=t]').onclick=()=>back(true);card.querySelector('[data-a=e]').onclick=()=>back(false)
  }
  let busy=0
- function back(again){if(busy)return;busy=1;fade.className='on';setTimeout(()=>{fade.className='';busy=0;if(!S.on)return;show('');c.warp(0,-7.6,0);if(again){P.x=0;P.z=-9.2;climb()}},380)}
+ function back(again){if(busy)return;busy=1;fade.className='on';setTimeout(()=>{fade.className='';busy=0;if(!S.on)return;show('');c.warp(0,-7.6,0);if(again)leap()},380)}
  function step(dt){
   S.time+=dt;const t=S.time
-  if(S.st==='kenar'){const u=min(1,t/.55),k=u*u*(3-2*u);P.x=S.fx+(S.x0-S.fx)*k;P.z=S.fz+(S.z0-S.fz)*k;P.y=S.fy+(1.17-S.fy)*k+sin(u*PI)*.35;hero.rotation.y=S.dir;c.still(false)}
-  else if(S.st==='hava'){air(dt);c.still(true,S.vy)}
+  if(S.st==='hava'){air(dt);c.still(true,S.vy)}
   else if(S.st==='su'){S.vy+=(-S.vy*7+3)*dt;P.y=max(H.y-1.45,P.y+S.vy*dt*.35);P.x+=S.vx*dt*.4;P.z+=S.vz*dt*.4;S.f=S.f*exp(-dt*3);S.tuck*=exp(-dt*4);c.still(false);if(t>1){S.f=S.t=0;result()}}
   else if(S.st==='sonuc'){P.y+=(H.y-.18+sin(t*2.2)*.04-P.y)*(1-exp(-dt*2.2));c.still(false);c.fight.swim=1;if(t>25)back(false)}
   else if(S.st==='yer')c.still(false)
@@ -120,16 +120,14 @@ export function makeDalis(c){
   if(!dn)return false
   if(e.repeat)return true
   e.preventDefault()
-  if(S.st==='kenar'&&S.time>.5){if(k==='Space')leap();else if(k==='KeyE'||k==='KeyS')down()}
-  else if(S.st==='sonuc'){if(k==='Space'||k==='Enter')back(true);else if(k==='KeyE')back(false)}
+  if(S.st==='sonuc'){if(k==='Space'||k==='Enter')back(true);else if(k==='KeyE')back(false)}
   c.press(k);return true
  }
  const at=new T.Vector3(),cp=new T.Vector3();let csm=0
  function cam(C,dt,yaw,pitch){
   if(!S.on)return false
   hero.visible=true;const a=yaw-S.yaw0
-  if(S.st==='kenar'){const r=S.dir+a;cp.set(P.x+sin(r)*1.5+cos(r)*1.35,P.y+3.5,P.z+cos(r)*1.5-sin(r)*1.35);at.set(P.x-sin(r)*1.1,P.y-1.6,P.z-cos(r)*1.1);C.fov=74;if(S.time<.02)csm=1}
-  else if(S.st==='hava'){const left=P.y-H.y,b=S.dir-1.15+a,k=min(1,max(-S.vy,0)/34);if(left<11&&abs(P.x-H.x)<H.w/2+1&&abs(P.z-H.z)<H.d/2+1){if(!S.near){S.near=true;csm=1}cp.set(P.x+6.2,H.y+2.1,min(P.z+2.6,H.z+H.d/2-.4));at.set(P.x,P.y+.9-min(1.6,left*.25),P.z);C.fov=min(74,2*Math.atan(3.1/cp.distanceTo(at))*180/PI)}
+  if(S.st==='hava'){const left=P.y-H.y,b=S.dir-1.15+a,k=min(1,max(-S.vy,0)/34);if(left<11&&abs(P.x-H.x)<H.w/2+1&&abs(P.z-H.z)<H.d/2+1){if(!S.near){S.near=true;csm=1}cp.set(P.x+6.2,H.y+2.1,min(P.z+2.6,H.z+H.d/2-.4));at.set(P.x,P.y+.9-min(1.6,left*.25),P.z);C.fov=min(74,2*Math.atan(3.1/cp.distanceTo(at))*180/PI)}
    else{const R=3.5+k*.4,u=min(1,S.time/.7);cp.set(P.x+sin(b)*R,P.y+2.6+u*1.5+k*.5+max(-1.6,min(1.4,(pitch-.16)*2.4)),P.z+cos(b)*R);if(P.y<0&&abs(cp.x)<12&&cp.z>-9.9)cp.z=-9.9;at.set(P.x,P.y+.4-u*2.5,P.z);C.fov=68+k*10}}
   else if(S.st==='yer'){const r=S.time*.25;cp.set(P.x+sin(r)*3.6-0,P.y+4.6,P.z-3.4);at.set(P.x,P.y+.3,P.z);C.fov=58}
   else{const r=-.75+a+(S.st==='sonuc'?sin(S.time*.2)*.1:0);cp.set(P.x+cos(r)*5.2,H.y+1.55,P.z-sin(r)*-4.2-1.2);cp.z=min(H.z+H.d/2-.3,cp.z);at.set(P.x,H.y+.35,P.z);C.fov=56}
@@ -144,8 +142,9 @@ export function makeDalis(c){
  }
  function update(dt,vis){root.visible=vis;if(vis)fx(dt);paint()}
  function off(){if(S.on){show('');fade.className='';busy=0}S.f=S.t=0;S.tuck=S.pose=0}
- const pose=()=>!S.on||S.st==='yer'?null:{f:S.st==='hava'||S.st==='su'?S.f:0,t:S.st==='hava'?S.t:0,k:S.tuck,p:S.pose,o:S.open,st:S.st==='kenar'?1:S.st==='hava'?2:3}
- const tap=()=>{if(S.st==='kenar'&&S.time>.5)leap();else if(S.st==='sonuc')back(true)}
- return {S,tap,can,climb,over,step,key,cam,update,off,pose,leap,get on(){return S.on},get air(){return S.st==='hava'},wind:()=>S.st==='hava'?min(.9,max(0,-S.vy)/40):0,H}
+ const pose=()=>!S.on||S.st==='yer'?null:{f:S.st==='hava'||S.st==='su'?S.f:0,t:S.st==='hava'?S.t:0,k:S.tuck,p:S.pose,o:S.open,st:S.st==='hava'?2:3}
+ const go=()=>{if(S.on||c.busy())return;fade.className='on';setTimeout(()=>{fade.className='';if(!S.on&&!c.busy(true))leap()},300)}
+ const tap=()=>{if(S.st==='sonuc')back(true)}
+ return {S,tap,go,over,step,key,cam,update,off,pose,leap,get on(){return S.on},get air(){return S.st==='hava'},wind:()=>S.st==='hava'?min(.9,max(0,-S.vy)/40):0,pools:POOLS}
 }
 

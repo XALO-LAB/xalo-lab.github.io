@@ -13,11 +13,11 @@ const SESSIZLIK = 120_000;     // Bağlantı açık ama hiç ses yok.
 const DONUK = 3500;            // Bu süredir kare çizmeyen oyuncu canlıları yürütemez.
 const DONUK_MAC = 12_000;      // Maç yürüten daha uzun beklenir: harita yüklenirken kare çizilmez.
 const TEKLIF_SURESI = 15_000;
-const GUN_ADIMI = 120_000;
+const GUN = 1_440_000;         // oyundaki bir gün: 24 dakika (gun.js → DAY)
 const MAC_BITIS = 3000;
 const MAC_SESSIZLIK = 5000;
 const MAC_SURUYOR = /^(kick|play|goal)$/;
-const BOT_SINIRI = 12, ORTAK_SINIRI = 300, ORTAK_BOY = 4000;
+const BOT_SINIRI = 12, ORTAK_SINIRI = 300, ORTAK_BOY = 4000, KASA_SINIRI = 4, KASA_BOY = 16_000;
 
 // pose dizisindeki yerler (game.js → wirePose)
 const X = 0, Z = 2, GONEN = 8, ESYA = 15, KALAN = 16, YANIK = 17, YER_VAR = 21, SERI = 22;
@@ -35,7 +35,11 @@ const HARFLER = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const yeniKod = () => Array.from({ length: 8 }, () => HARFLER[randomInt(HARFLER.length)]).join('');
 
 const pozOku = (ham) => Array.from({ length: POZ_BOYU }, (_, i) => sayi(ham?.[i], -1e10, 1e10) || 0);
-const dunyaOku = (w) => ({ sky: tam(w?.sky, 0, 2), weather: tam(w?.weather, 0, 4), auto: !!w?.auto });
+// Saat ve hava: oda saatinden her tarayıcı aynı sonucu hesaplar (gun.js). o: günün başlangıç kayması, oh: hava kendiliğinden, hs: sabit saat.
+const dunyaOku = (w) => ({
+  sky: tam(w?.sky, 0, 2), weather: tam(w?.weather, 0, 4), auto: !!w?.auto, oh: !!w?.auto && w?.oh !== false, o: tam(w?.o, 0, GUN),
+  ...(Number.isFinite(w?.hs) ? { hs: sayi(w.hs, 0, 24) } : {}),
+});
 const gorunumOku = (g) => temizVeri(g, 6000) ?? {};
 const uzaklik = (a, b) => Math.hypot(a.poz[X] - b.poz[X], a.poz[Z] - b.poz[Z]);
 
@@ -47,11 +51,11 @@ export class Oda {
     this.botlar = new Map();      // pid → bot; yöneticinin tarayıcısı yürütür
     this.sonNo = 0;
     this.dunya = dunyaOku(dunya);
-    this.gunDegisti = now;
     this.isiklar = null;          // ilk giren oyuncunun ışıkları
     this.etkiler = {};
     this.teklifler = new Map();
     this.ortak = new Map();       // anahtar → değer: ateş, mangal, havuz ışığı, top yerleri…
+    this.kasa = new Map();        // yalnız yöneticinin gördüğü durum (masadaki kapalı kartlar); yönetici değişince yenisine gider
     this.yonetici = '';
     this.sahip = { g: '', k: '' };
     this.kuyruk = [];             // bir sonraki turda yollanacak duruşlar
@@ -112,11 +116,6 @@ export class Oda {
   adim(now) {
     for (const p of this.liste) if ((p.koptu && now - p.koptu > KOPUKLUK) || now - p.gorulme > SESSIZLIK) this.ayril(p.token, now);
     this.sorumluSec(now);
-    if (this.dunya.auto && now - this.gunDegisti >= GUN_ADIMI) {
-      this.gunDegisti = now;
-      this.dunya = { ...this.dunya, sky: (this.dunya.sky + 1) % 3 };
-      this.yay({ k: 'o', world: this.dunya });
-    }
     for (const [id, t] of this.teklifler) if (!this.teklifGecerli(t, now)) this.teklifKapat(id);
   }
 
@@ -136,6 +135,7 @@ export class Oda {
     }
     const degisti = sahip.g !== this.sahip.g || sahip.k !== this.sahip.k;
     this.sahip = sahip;
+    if (this.yonetici !== eskiY) this.kasaVer();
     if (this.yonetici !== eskiY || degisti) this.yay({ k: 'o', yon: this.yonetici, sahip });
   }
 
@@ -145,6 +145,7 @@ export class Oda {
     if (y === p) return { ok: true };
     if (y?.mesgul && this.uyanik(y, now, DONUK_MAC)) throw new Hata(409, y.ad + ' şu an bir maç ya da sefer yürütüyor.');
     this.yonetici = p.pid;
+    this.kasaVer();
     this.yay({ k: 'o', yon: p.pid });
     return { ok: true };
   }
@@ -217,6 +218,18 @@ export class Oda {
       this.ortak.set(a, v);
     }
     this.yay({ k: 'kv', a, v: v ?? null, f: p.pid });
+  }
+
+  // Yöneticinin sakladığı gizli durum: kimseye yayılmaz, görev kime geçerse önce ona verilir.
+  kasaYaz(p, a, v) {
+    if (p.pid !== this.yonetici || !anahtar(a)) return;
+    if (v === null || v === undefined) this.kasa.delete(a);
+    else if (JSON.stringify(v).length <= KASA_BOY && (this.kasa.has(a) || this.kasa.size < KASA_SINIRI)) this.kasa.set(a, v);
+  }
+
+  kasaVer() {
+    const y = this.oyuncu(this.yonetici);
+    if (y) this.gonder(y, { k: 'kasa', v: Object.fromEntries(this.kasa) });
   }
 
   // ----- Oyuncunun kendi bildirdikleri -----
@@ -315,10 +328,9 @@ export class Oda {
     if (!p.gm) throw new Hata(403, 'GM izni bu hesapta yok.');
   }
 
-  dunyaAyarla(p, body, now) {
+  dunyaAyarla(p, body) {
     this.yalnizGm(p);
     this.dunya = dunyaOku(body);
-    this.gunDegisti = now;
     this.yay({ k: 'o', world: this.dunya });
     return { world: this.dunya };
   }
