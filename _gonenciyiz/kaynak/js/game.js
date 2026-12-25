@@ -2495,7 +2495,7 @@ const bmx=makeBmx({P,hero,chaos,bank,scores,renk:bmxRenk,free:(x,z)=>free(x,z),g
  yer:(x,z)=>garden&&/grass|leaf/.test(G.surface(x,z)||'grass')?.8:1,sinir:(x,z)=>garden?G.indoor(x,z)?4:17:z>0?4:9,
  mods:{hiz:()=>stats.mult.bmx(),zip:()=>stats.perk('bmx',15)?1.15:1,inis:()=>stats.perk('bmx',10)?5:0,usta:()=>stats.perk('bmx',20)},
  // Zemheri: yaratık yaklaşınca zincir atar, gecede en çok iki kez
- zincirAt:()=>{if(!garden||!G.korkuGece){zincirN=0;return false}if(zincirN>1||!G.zem||G.zem.st==='yok'||!(G.zem.uz<12)||!G.zDurum())return false;zincirN++;return true},
+ zincirAt:()=>{if(!garden||!G.korkuGece){zincirN=0;return false}if(zincirN>1||!G.zem||G.zem.st==='yok'||!(G.zem.uz<12)||!/[12]/.test(G.zDurum()))return false;zincirN++;return true},
  bail(h,sp,why){hero.rotation.y=h;yaw=h;fight.hp=max(1,fight.hp-10);fight.hurt=performance.now();knock(max(2.4,min(7,sp*.7)));yere();startFall();shake=max(shake,.7);chaos.floatText(why,P.x,P.y+2,P.z,true);bmxBirak()}})
 const bmxRenkler=()=>['Kadro','Jant','Sele ve tutamak'].map((n,i)=>({label:n,icon:'spray-can',items:()=>['Fosforlu','Kırmızı','Mavi','Beyaz','Siyah','Turuncu','Mor','Yeşil','Pembe','Altın'].map((l,k)=>({label:l,icon:'circle-dot',sub:bmxRenk()[i]===k?'seçili':'',act:()=>{const r=[...bmxRenk()];r[i]=k;GS.bmx=r;saveGS();if(bmx.bis)bmx.bis.renkle(r);bmxP?.m.renkle(r);notify(n+': '+l.toLocaleLowerCase('tr'),1100)}}))}))
 function bmxBirak(yer){
