@@ -33,8 +33,10 @@ export const hamleler=s=>ham(s).filter(m=>gecerli(s,m))
 const ozet=t=>{let a=0x811c9dc5,b=5381;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0}return a.toString(36)+b.toString(36)}
 export const anahtar=s=>ozet(s.b.join('')+s.w+s.c+(s.ep>=0&&hamleler(s).some(m=>m.b===s.ep&&s.b[m.a].toUpperCase()==='P')?s.ep:''))
 export function yetersiz(b){const L=[];b.forEach((p,k)=>{if(p!=='.'&&p!=='K'&&p!=='k')L.push([p.toUpperCase(),((k&7)+(k>>3))&1])});return !L.length||L.length===1&&'NB'.includes(L[0][0])||L.every(([t,r])=>t==='B'&&r===L[0][1])}
-// w tarafı tek başına mat edebilir mi (süre bitince karşı taraf için)
-export const matEder=(b,w)=>{const L=b.filter(p=>p!=='.'&&p.toUpperCase()!=='K'&&beyaz(p)===!!w).map(p=>p.toUpperCase());return L.length>1||L.length===1&&!'NB'.includes(L[0])}
+// w tarafı kurala uygun herhangi bir hamle dizisiyle mat edebilir mi (süre bitince, FIDE 6.9). Tek at ya da tek renk filler
+// yalnız karşı tarafın kendi taşı kaçışı kapatabiliyorsa mat eder.
+export function matEder(b,w){const A=[],R=[];b.forEach((p,k)=>{if(p==='.'||p.toUpperCase()==='K')return;(beyaz(p)===!!w?A:R).push([p.toUpperCase(),((k&7)+(k>>3))&1])});if(!A.length)return false
+ if(A.length===1&&A[0][0]==='N')return R.some(([t])=>t!=='Q');if(A.every(([t,r])=>t==='B'&&r===A[0][1]))return R.some(([t,r])=>t==='N'||t==='P'||t==='B'&&r!==A[0][1]);return true}
 const HARF={N:'A',B:'F',R:'K',Q:'V',K:'Ş'},kare=k=>'abcdefgh'[k&7]+((k>>3)+1)
 export function yaz(s,m){const T=s.b[m.a].toUpperCase(),al=s.b[m.b]!=='.'||T==='P'&&m.b===s.ep,n=oyna(s,m),son=sah(n)?hamleler(n).length?'+':'#':'';if(T==='K'&&abs(m.b-m.a)===2)return (m.b>m.a?'0-0':'0-0-0')+son
  let u='';if(T!=='P'&&T!=='K'){const e=hamleler(s).filter(q=>q.b===m.b&&q.a!==m.a&&s.b[q.a]===s.b[m.a]);if(e.length)u=e.every(q=>(q.a&7)!==(m.a&7))?kare(m.a)[0]:e.every(q=>q.a>>3!==m.a>>3)?kare(m.a)[1]:kare(m.a)}else if(T==='P'&&al)u=kare(m.a)[0]

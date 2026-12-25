@@ -16,6 +16,7 @@ import {MASA} from './gmasa.js'
 //  hud(v,{me,sec}) ve table(v,{...,sec}): sec yerel seçimdir, hamlesi {yerel:x} olan düğme ya da nokta değiştirir, ağa çıkmaz.
 //  hud().log    son olaylar, yazı dizisi.   spots: {orta:[x,z]|x,z, r, m, t:'halka'|'dolu'|'kare'|'kenar', renk, o, h, en, boy, a, gizli}
 //  hud().panel içinde <button data-m='{hamle}'> çalışır.
+//  Hamleler numaralıdır: çift tıklama ya da yeniden gönderme bir işi iki kez yapmaz. {kal:1} taşıyan hamleler art arda verilebilir.
 //  api.left() kalan süre, api.ekle(sn) uzatır, api.galip(p,oyun) en az iki insanın bitirdiği oyunda galibiyet yazar.
 const {sin,cos,abs,min,max,hypot,PI:pi,random:rnd,floor,round,exp,atan2}=Math,clamp=(v,a,b)=>v<a?a:v>b?b:v,SEATS=6,TURN=30
 export const GAMES=new Map(),byTurn=[]
@@ -39,10 +40,10 @@ export function makeMasa(ctx){
  const humans=()=>S.s.filter(q=>q&&!q.bot)
  function op(from,o){if(!S)S=fresh();const i=S.s.findIndex(q=>q?.id===from),R=S.run
   if(o.k==='bak')return share(from)
-  if(o.k==='otur'){const n=o.i|0,q=S.s[n];if(n<0||n>=SEATS||q&&!q.bot&&q.id!==from)return;S.don=0;if(i>=0&&i!==n)out(i);S.s[n]={id:from,name:String(o.n||'Oyuncu').slice(0,16)};if(R){const p=R.ids.indexOf(n);if(p>=0)R.d.rename?.(R.st,p,S.s[n].name,false)}return share()}
+  if(o.k==='otur'){const n=o.i|0,q=S.s[n];if(n<0||n>=SEATS)return;if(q&&!q.bot&&q.id!==from)return tell(from,'Bu yerde biri oturuyor. Başka bir sandalyeye geç.');S.don=0;if(i>=0&&i!==n)out(i);S.s[n]={id:from,name:String(o.n||'Oyuncu').slice(0,16)};if(R){const p=R.ids.indexOf(n);if(p>=0)R.d.rename?.(R.st,p,S.s[n].name,false)}return share()}
   if(i<0)return
   if(o.k==='kalk'){out(i);return share()}
-  if(o.k==='hamle'){if(R){const p=R.ids.indexOf(i);if(p>=0)move(p,o.m)}return}
+  if(o.k==='hamle'){const A=S.ak=S.ak||{},p=R?R.ids.indexOf(i):-1;if(o.i){if(o.i<=A[from])return share(from);A[from]=o.i}if(p<0||!move(p,o.m))share(from,o.i);return}
   if(o.k==='bitir'){if(R)S.run=null;for(let j=0;j<SEATS;j++)if(S.s[j]?.bot)S.s[j]=null;return share()}
   if(R)return
   if(o.k==='sec'&&GAMES.has(o.v))S.sel=o.v
@@ -50,7 +51,7 @@ export function makeMasa(ctx){
   else if(o.k==='bot'){const n=o.i|0;S.s[n]=S.s[n]?.bot?null:S.s[n]||newBot()}
   else if(o.k==='basla')return begin(from)
   share()}
- function out(i){const q=S.s[i],R=S.run;if(!q)return;const p=R?R.ids.indexOf(i):-1;if(p>=0&&humans().length>1){S.s[i]={...newBot()};R.d.rename?.(R.st,p,S.s[i].name,true)}else if(p>=0&&R.d.uzun&&!R.d.over?.(R.st)){S.s[i]={...newBot(),name:q.name};S.don=600}else S.s[i]=null;if(!humans().length&&!S.don){S.run=null;S.s.fill(null)}}
+ function out(i){const q=S.s[i],R=S.run;if(!q)return;if(S.ak)delete S.ak[q.id];const p=R?R.ids.indexOf(i):-1;if(p>=0&&humans().length>1){S.s[i]={...newBot()};R.d.rename?.(R.st,p,S.s[i].name,true)}else if(p>=0&&R.d.uzun&&!R.d.over?.(R.st)){S.s[i]={...newBot(),name:q.name};S.don=600}else S.s[i]=null;if(!humans().length&&!S.don){S.run=null;S.s.fill(null)}}
  function begin(from){const d=GAMES.get(S.sel);let n=S.s.filter(Boolean).length;if(n>d.max){for(let j=SEATS-1;j>=0&&n>d.max;j--)if(S.s[j]?.bot){S.s[j]=null;n--}if(n>d.max&&!d.izle)return tell(from,d.name+' en çok '+d.max+' kişiyle oynanır.')}
   // eksik yerlere bot: önce boşluğu en büyük yere
   while(n<d.min){let b=-1,bg=-1;for(let j=0;j<SEATS;j++)if(!S.s[j]){let g=9;for(let k=0;k<SEATS;k++)if(S.s[k]){const e=abs(k-j);g=min(g,e,SEATS-e)}if(g>bg){bg=g;b=j}}S.s[b]=newBot();n++}
@@ -68,13 +69,13 @@ export function makeMasa(ctx){
    R.th[p]=(R.th[p]??.7+rnd()*1.1)-dt;if(R.th[p]>0&&R.left>0)continue
    let ok=false;try{const m=q&&!q.bot&&R.d.auto?R.d.auto(R.st,p):R.d.bot(R.d.view(R.st,p),p,api);if(m==='dusun'){R.th[p]=0;continue}R.th[p]=.6+rnd();ok=move(p,m)}catch(e){console.error('masa botu',e)}
    if(ok){R.stuck=0;break}R.stuck=(R.stuck||0)+1;R.th[p]=.3;R.left=max(R.left,1);if(R.stuck>6){const m=R.d.auto?.(R.st,p);R.stuck=0;if(m)move(p,m)}}}
- const viewFor=pid=>{const R=S.run,i=S.s.findIndex(q=>q?.id===pid),p=R?R.ids.indexOf(i):-1;return {s:S.s.map(q=>q&&{id:q.id,name:q.name,bot:q.bot?1:0}),sel:S.sel,opt:S.opt,n:S.n,run:R?{id:R.d.id,ids:R.ids,p,who:R.who,bk:R.whos,tt:R.tt||TURN,left:round(R.left),v:R.d.view(R.st,p)}:null}}
+ const viewFor=pid=>{const R=S.run,i=S.s.findIndex(q=>q?.id===pid),p=R?R.ids.indexOf(i):-1;return {s:S.s.map(q=>q&&{id:q.id,name:q.name,bot:q.bot?1:0}),sel:S.sel,opt:S.opt,n:S.n,ak:S.ak?.[pid]||0,run:R?{id:R.d.id,ids:R.ids,p,who:R.who,bk:R.whos,tt:R.tt||TURN,left:round(R.left),v:R.d.view(R.st,p)}:null}}
  const tell=(pid,t)=>pid===me()?notify(t,2200):net.send('mn',t,pid)
  let beat=0
  const sakla=()=>{if(!net.odada||!net.host)return;const R=S?.run;net.sakla('masa',S&&S.s.some(Boolean)?{...S,run:R&&{...R,d:R.d.id}}:null)}
  net.on('_yonetici',()=>{S=null;if(!net.host)return;const k=net.kasa.masa;if(!k)return;S=structuredClone(k);const d=S.run&&GAMES.get(S.run.d);if(d)S.run.d=d;else S.run=null;share()})
- net.on('_bitti',()=>{S=V=null;refresh();draw()})
- function share(only){if(!S)return;if(!only)S.n++;if(net.mode)for(const [pid,q] of ctx.team().peers)if(!q.bot&&(!only||only===pid))net.send('ms',viewFor(pid),pid);if(!only)sakla();if(!only||only===me())got(structuredClone(viewFor(me())))}
+ net.on('_bitti',()=>{S=V=null;yol=[];benim=false;refresh();draw()})
+ function share(only,red){if(!S)return;const gor=pid=>red?{...viewFor(pid),red}:viewFor(pid);if(!only)S.n++;if(net.mode)for(const [pid,q] of ctx.team().peers)if(!q.bot&&(!only||only===pid))net.send('ms',gor(pid),pid);if(!only)sakla();if(!only||only===me())got(structuredClone(gor(me())))}
  function sfx(n){if(net.mode)net.send('mf',n);play(n)}
  net.on('mo',(o,from)=>{if(net.host)op(from,o)});net.on('ms',(v,from)=>{if(!net.host&&from===net.yonetici)got(v)});// nabız: durum değişmediyse yalnız sıra numarası gider, kaçıran yeniden ister
  net.on('mb',(d,from)=>{if(net.host||from!==net.yonetici)return;if(V?.n===d.n){recv=performance.now();if(V.run)V.run.left=d.l}else if(seatI>=0||ctx.inG())ask({k:'bak'})});net.on('mn',t=>notify(t,2200));net.on('mf',n=>{if(!net.host)play(n)});net.on('mp',d=>scores.submit(d.g,d.v,d.t))
@@ -82,7 +83,12 @@ export function makeMasa(ctx){
  const play=n=>{const d=hypot(P.x-C.x,P.z-C.z);if(ctx.inG()&&d<26)bank.play(n,{vol:.75/(1+d*.12)})}
  // ═════ görünen durum
  let V=null,mode='',seatI=-1,lookT=0,recv=0
- function got(v){V=v;recv=performance.now();refresh();draw()}
+ // gönderilip yanıtı beklenen hamleler. Yanıt gelmezse (bağlantı, yönetici değişimi) aynı numarayla yeniden gider
+ let yol=[],no=0,sonT=0,oturT=0,benim=false
+ function got(v){V=v;recv=performance.now();if(v.red&&yol.some(q=>q.i===v.red))bank.play('ui_error_004',{vol:.3});if(yol.length){yol=yol.filter(q=>q.i>(v.ak||0));if(!yol.length)for(const e of el.querySelectorAll('.gidiyor'))e.classList.remove('gidiyor')}refresh();draw()
+  const R=v.run,b=!!R&&seatI>=0&&R.p>=0&&(R.bk||[]).includes(R.p);if(b&&!benim){if(mode==='masa')bank.play('ui_pluck_001',{vol:.4});else{bank.play('ui_pluck_001',{vol:.6});notify('Masada sıra sende.',2600)}}benim=b
+  if(net.mode&&!net.host&&seatI>=0&&mySeat()<0&&(!v.s[seatI]||v.s[seatI].bot)&&recv-oturT>2000){oturT=recv;ask({k:'otur',i:seatI,n:ctx.name()})}}
+ function yolBak(){if(!yol.length)return;const t=performance.now();if(t-yol[0].t<2500)return;if(++yol[0].s>5){yol=[];for(const e of el.querySelectorAll('.gidiyor'))e.classList.remove('gidiyor');notify('Hamle gitmedi. Yeniden dene.',2200);return ask({k:'bak'})}for(const q of [...yol]){q.t=t;ask({k:'hamle',m:q.m,i:q.i})}}
  const mySeat=()=>V?V.s.findIndex(q=>q?.id===me()):-1
  // masa düzeni: koltuk açısı a; r merkeze uzaklık, yan sağa kayma. Koordinat masa merkezine göre metre
  const ang=i=>i/SEATS*pi*2,L={n:SEATS,seat:p=>ang(V.run.ids[p]),at(p,r,yan=0){const a=ang(V.run.ids[p]);return {x:sin(a)*r+cos(a)*yan,z:cos(a)*r-sin(a)*yan,r:a}},get me(){const p=V.run?.p??-1;return p>=0?ang(V.run.ids[p]):seatI>=0?ang(seatI):0},
@@ -148,9 +154,9 @@ export function makeMasa(ctx){
  function drawLobby(){pn.hidden=false;const d=GAMES.get(V?.sel)||[...GAMES.values()][0],o=(k,v)=>V?.opt?.[d.id+'.'+k]??v,mine=mySeat()
   const h='<div class="mp"><h2>Oyun masası</h2><div class="mgames">'+[...GAMES.values()].map(g=>'<button data-g="'+g.id+'" class="'+(g===d?'on':'')+'"><b>'+g.name+'</b><span>'+(g.min===g.max?g.min:g.min+'–'+g.max)+' kişi'+(g.kisa?'. '+g.kisa:'')+'</span></button>').join('')+'</div><div class="mrow">'+(d.options||[]).map(q=>'<div class="mseg" data-k="'+q.k+'">'+q.v.map(([v,n],i)=>'<button data-v="'+i+'" class="'+(v===o(q.k,q.v[q.d||0][0])?'on':'')+'">'+n+'</button>').join('')+'</div>').join('')+'</div><ul class="mseats">'+(V?.s||Array(SEATS).fill(null)).map((q,i)=>'<li class="'+(q?q.bot?'bot':q.id===me()?'me':'':'bos')+'"><span>'+(q?esc(q.name):'Boş')+'</span>'+(q&&!q.bot?'':'<button data-bot="'+i+'">'+(q?'Çıkar':'Bot ekle')+'</button>')+'</li>').join('')+'</ul><p class="mnote">'+(d.info||'')+'</p><footer>'+(mine>=0?'<button data-a="basla">Başlat</button>':'')+'<button data-a="etraf" class="ghost">Etrafa bak</button><button data-a="kalk" class="ghost">Kalk</button></footer></div>'
   if(pn.dataset.h!==h){pn.dataset.h=h;pn.innerHTML=h}}
- const doMove=m=>{if(!m)return;if('yerel' in m){sec=m.yerel;bank.play('ui_click_002',{vol:.18});draw();refresh();return}if(!m.kal)sec=null;bank.play('ui_click_002',{vol:.25});ask({k:'hamle',m});num=0}
+ const doMove=(m,e)=>{if(!m)return;if('yerel' in m){sec=m.yerel;bank.play('ui_click_002',{vol:.18});draw();refresh();return}const t=performance.now(),j=JSON.stringify(m);if(yol.some(q=>q.j===j)||!m.kal&&(yol.some(q=>!q.m.kal)||t-sonT<250))return;if(!m.kal){sec=null;sonT=t}bank.play('ui_click_002',{vol:.25});num=0;no=Math.max(no+1,Date.now());yol.push({i:no,m,j,t,s:0});e?.classList.add('gidiyor');ask({k:'hamle',m,i:no})}
  pn.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;bank.play('ui_click_002',{vol:.25});if(b.dataset.g)ask({k:'sec',v:b.dataset.g});else if(b.dataset.bot)ask({k:'bot',i:+b.dataset.bot});else if(b.dataset.v){const k=b.closest('.mseg').dataset.k,d=GAMES.get(V.sel);ask({k:'ayar',a:k,v:d.options.find(o=>o.k===k).v[+b.dataset.v][0]})}else act(b.dataset.a)})
- el.addEventListener('click',e=>{const k=e.target.closest('.kt');if(k){const id=k.classList.contains('oz')?(H?.hand||[]).find(q=>String(q.id)===k.dataset.c)?.id:k.dataset.c,m=H?.legal?.includes(id)&&H.play?.(id);if(m)doMove(m);return}const b=e.target.closest('button');if(b){if(b.dataset.a)return act(b.dataset.a);if(b.dataset.m)return doMove(JSON.parse(b.dataset.m));if(b.dataset.b==='num')return doMove(H?.num?.m(num));const q=H?.btn?.[+b.dataset.b];if(q&&!q.off)doMove(q.m);return}})
+ el.addEventListener('click',e=>{const k=e.target.closest('.kt');if(k){const id=k.classList.contains('oz')?(H?.hand||[]).find(q=>String(q.id)===k.dataset.c)?.id:k.dataset.c,m=H?.legal?.includes(id)&&H.play?.(id);if(m)doMove(m,k);return}const b=e.target.closest('button');if(b){if(b.dataset.a)return act(b.dataset.a);if(b.dataset.m)return doMove(JSON.parse(b.dataset.m),b);if(b.dataset.b==='num')return doMove(H?.num?.m(num),b);const q=H?.btn?.[+b.dataset.b];if(q&&!q.off)doMove(q.m,b);return}})
  el.addEventListener('input',e=>{if(e.target.type==='range'){num=+e.target.value;const m=el.querySelector('.mNum em');if(m)m.textContent=num}})
  const buyut=(d,f,x)=>{const b=$('.mBuyuk');if(f==null){b.hidden=true;return}const u=yuzUrl(d,f);if(b.src!==u)b.src=u;b.hidden=false;b.classList.toggle('sol',x>innerWidth/2)}
  addEventListener('pointermove',e=>{if(mode!=='masa')return;const d=GAMES.get(V?.run?.id);if(spots.length&&e.target===ctx.canvas)hov(pick(e));else if(hover>=0)hov(-1);if(d?.buyut){const k=e.target.closest?.('.kt.oz');buyut(d,k?k.dataset.f:e.target===ctx.canvas?kartAlti(e):null,e.clientX)}})
@@ -170,10 +176,10 @@ export function makeMasa(ctx){
   if(!net.mode&&S&&S.s.some(q=>q&&!q.bot&&q.id!==me())){S=null;V=null;refresh()} // odadan çıkınca masa sıfırlanır
   if(net.mode&&!net.host&&S){S=null}
   const i=garden&&/^masa\d$/.test(seatTag)?+seatTag[4]:-1
-  if(i!==seatI){const o=seatI;seatI=i;if(i>=0){if(isHost()&&!S)S=fresh();ask({k:'otur',i,n:ctx.name()});open()}else if(o>=0){ask({k:'kalk'});close()}}
+  if(i!==seatI){const o=seatI;seatI=i;if(i>=0){if(isHost()&&!S)S=fresh();ask({k:'otur',i,n:ctx.name()});open()}else if(o>=0){yol=[];benim=false;ask({k:'kalk'});close()}}
   if(isHost()){hostTick(dt);beat-=dt;if(beat<0){beat=2.5;if(net.mode&&S&&S.s.some(Boolean))net.send('mb',{n:S.n,l:S.run?round(S.run.left):0})}}
   else if(V&&performance.now()-recv>9000&&net.mode&&seatI>=0){recv=performance.now();ask({k:'otur',i:seatI,n:ctx.name()})}
-  if(!near)return
+  yolBak();if(!near)return
   const k=1-exp(-dt*9);for(const q of live.values()){if(q.dl>0){q.dl-=dt;if(q.dl<=0){q.o.visible=true;play('kartkay')}continue}const p=q.o.position,t=q.T,d=hypot(p.x-t.x,p.z-t.z);p.x+=(t.x-p.x)*k;p.z+=(t.z-p.z)*k;q.fl=max(0,q.fl-dt*2.6);const y=t.y+min(.09,d*.35)+(q.fl>0?sin(min(1,q.fl)*pi)*.09:0);p.y+=(y-p.y)*min(1,k*1.8);let w=t.r-q.r;w=atan2(sin(w),cos(w));q.r+=w*k;q.o.rotation.set(0,q.r,q.fl>0?q.key[0]==='d'?q.fl*9:pi*q.fl*(q.fl>1?1:1):0);q.o.scale.setScalar(t.s)}
   for(const m of markR.children)if(m.userData.k)m.scale.setScalar(m.userData.k*(1+.08*sin(performance.now()*.006+m.id)))
   yerles()
