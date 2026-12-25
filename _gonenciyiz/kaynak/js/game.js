@@ -829,6 +829,14 @@ let deal=null,responding=false,dealDeadline=0,using=null,passYaw=0,passing=false
 const mobileTask=()=>task>=2&&task<=4
 const bag=makeBag({locked:()=>!!task||!!deal||passing,notify:(t,ms)=>notify(t,ms),gearName})
 const fxs=sfx(()=>loud?ac:null)
+// Bedenden ve eldekinden çıkan sesler odaya da gider; alan, sesi çıkaranın uzaklığına göre duyar
+const SESLER=['fart','grunt','plop','pee','flush','shower','snore','gulp','crunch','lighter'],uzakSes={k:1},fxsUzak=sfx(()=>loud?ac:null,uzakSes)
+for(const n of SESLER){const cal=fxs[n];fxs[n]=(...a)=>{cal(...a);if(net.mode)net.yakin('ses',[n,...a.filter(v=>v===true||Number.isFinite(v)||typeof v==='string').slice(0,2)])}}
+net.on('ses',(d,from)=>{
+ const q=team.peers.get(from);if(!q||!Array.isArray(d)||!SESLER.includes(d[0])||!!q.pose[8]!==!!garden||page==='intro')return
+ const p=q.actor.object.position,m=Math.hypot(p.x-P.x,p.y-P.y,p.z-P.z);if(m>24)return
+ uzakSes.k=Math.min(1,1.15/(1+m*.16))*(1-m/24);fxsUzak[d[0]](...d.slice(1,3));if(d[0]==='fart')fartBulut(p.x,p.y,p.z,q.actor.object.rotation.y)
+})
 const currentGear=()=>bag.heldEntry().kind==='gear'?fight.gear:0
 const needs={hunger:22,thirst:25,pee:12,poop:15}
 try{Object.assign(needs,JSON.parse(localStorage.getItem('gz-needs'))||{})}catch{}
@@ -1086,10 +1094,11 @@ function updateSocial(dt){
 const srv=()=>team.active()&&!team.p2p()
 function smellAt(n){if(srv())return;const r=roomAt(P.x,P.z);if(r)smell[r]=min(100,smell[r]+n)}
 // < tuşu: osuruk. Ortamın kokusu çok az artar; Alice ve pantolon etkilenir
+function fartBulut(px,py,pz,f){const x=px+sin(f)*.2,z=pz+cos(f)*.2;for(let i=0;i<16;i++)chaos.bits.emit(x,py+.88,z,sin(f)*(.5+Math.random())+(Math.random()-.5)*.5,.1+Math.random()*.35,cos(f)*(.5+Math.random())+(Math.random()-.5)*.5,{color:Math.random()<.5?'#a9b85a':'#c3cc86',s:.1,life:1.1+Math.random()*.6,g:-.25,d:2.2,fade:1.6})}
 function fart(){
  const t=performance.now();if(t<fartCd||!fight.hp||page!=='play'||blackout)return;fartCd=t+420
  fxs.fart();smellAt(1.6);smell.air=min(30,smell.air+1.6);needs.poop=max(0,needs.poop-.4);scores.stat('fart')
- const f=hero.rotation.y,x=P.x+sin(f)*.2,z=P.z+cos(f)*.2;for(let i=0;i<16;i++)chaos.bits.emit(x,P.y+.88,z,sin(f)*(.5+Math.random())+(Math.random()-.5)*.5,.1+Math.random()*.35,cos(f)*(.5+Math.random())+(Math.random()-.5)*.5,{color:Math.random()<.5?'#a9b85a':'#c3cc86',s:.1,life:1.1+Math.random()*.6,g:-.25,d:2.2,fade:1.6})
+ fartBulut(P.x,P.y,P.z,hero.rotation.y)
  const d=garden&&lifeRef?.dog;if(d&&!d.monster&&Math.hypot(d.base.position.x-P.x,d.base.position.z-P.z)<1.9)lifeRef.scare()
 }
 // çiş tutulamayınca: olduğu yere fışkırır, sarı birikinti büyür, vileda ister
@@ -2198,7 +2207,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v36';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v37';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
