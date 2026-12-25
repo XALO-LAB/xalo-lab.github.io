@@ -2,25 +2,43 @@
 
 | Parça | Yer | Nerede çalışır |
 | --- | --- | --- |
-| Oyun | `oyunlar/gonenciyiz/` (elle düzenlenmez) | GitHub Pages |
+| **Oyunun ana kaynağı** (kod burada değişir) | `_gonenciyiz/kaynak/` | |
+| Yayındaki oyun: kodu araç yazar, elle düzenlenmez | `oyunlar/gonenciyiz/` | GitHub Pages |
+| Modeller, sesler, resimler (kopyası yok, buraya eklenir) | `oyunlar/gonenciyiz/assets/` | GitHub Pages |
 | Oda ve takım maçı sunucusu | `_gonenciyiz/sunucu/` | Render, ücretsiz plan |
-| Google girişi, skorlar, ilerleme | `_gonenciyiz/hesap.js` ve `assets/uyelik.js` | Firebase, sitenin sohbetiyle aynı proje |
-| Oyunu sunucuya bağlayan kod | `_gonenciyiz/baglanti.js` | Oyunla birlikte |
-| Odada görünüm ve hareketleri paylaşan kod | `_gonenciyiz/canli.js` | Oyunla birlikte |
-| Oyunun oda ağı (oyundaki `net.js` yerine geçer) | `_gonenciyiz/ag.js` | Oyunla birlikte |
-| Ortak dünya: Alice, hayvanlar, köylüler, eşyalar, ışıklar | `_gonenciyiz/ortak.js` | Oyunla birlikte |
-| Oyuna uygulanan yamalar (futbol eşleşmesi dahil) | `_gonenciyiz/yamalar.mjs` | Güncelleme aracı uygular |
-| Güncelleme aracı | `_gonenciyiz/guncelle.mjs` | Güncellemeyi yapan bilgisayar |
+| Kurma aracı | `_gonenciyiz/guncelle.mjs` | Güncellemeyi yapan bilgisayar |
+| Çevrimdışı dosyayı parçalarına ayıran araç | `_gonenciyiz/ayikla.mjs` | Güncellemeyi yapan bilgisayar |
 
-## Yeni sürüm kurma
+`kaynak/` içinde online kısmın dosyaları:
+
+| Dosya | İşi |
+| --- | --- |
+| `js/net.js` | Oda ağı, bizim sunucumuzla konuşur (bu notlarda ve kod notlarında eski adıyla `ag.js` de denir) |
+| `ortak.js` | Ortak dünya: Alice, hayvanlar, köylüler, eşyalar, ışıklar |
+| `canli.js` | Odada görünüm ve hareketler |
+| `baglanti.js` | Oda dışındaki istekler |
+| `hesap.js` | Google girişi, skorlar, ilerleme (Firebase, `assets/uyelik.js` ile; sitenin sohbetiyle aynı proje) |
+
+## Oyunu geliştirme
+
+1. Kodu `kaynak/` içinde değiştir. Yeni model ya da ses `oyunlar/gonenciyiz/assets/` altına girer.
+2. `node _gonenciyiz/guncelle.mjs` yayın klasörünü yazar. Yazım hatası ya da olmayan modül varsa `DURDU` der ve hiçbir şey yazmaz.
+3. Yeni özellik odada herkeste aynı mı, iki tarayıcıyla dene. Tarayıcıya yeni bir kayıt (`localStorage`) eklendiyse `hesap.js` içindeki `KAYITLAR` listesine de ekle.
+4. Sürüm notunu `_data/notlar.yml` başına ekle, değişikliği `main` dalına al; site kendini günceller.
+
+`node _gonenciyiz/guncelle.mjs --kontrol` yayının kaynakla aynı olduğunu denetler, sunucu testleri de bunu çalıştırır.
+
+## Başka yerde değiştirilmiş çevrimdışı dosyayı işleme
+
+Dosya doğrudan kurulmaz, buradaki işi silerdi. Farkı kaynağa işlenir. Ortak ata, kaynağın çıktığı `gonenciyiz-offline-v22.html` dosyasıdır; sonra bir dosya daha işlenirse ata o olur.
 
 ```
-node _gonenciyiz/guncelle.mjs <gonenciyiz-offline-vNN.html>
+node _gonenciyiz/ayikla.mjs <eski.html> /tmp/eski
+node _gonenciyiz/ayikla.mjs <yeni.html> /tmp/yeni
+git merge-file _gonenciyiz/kaynak/js/<dosya>.js /tmp/eski/js/<dosya>.js /tmp/yeni/js/<dosya>.js
 ```
 
-Araç yalnızca değişen dosyaları yazar. `DURDU` derse hiçbir şey değişmemiştir: oyunun beklenen bir bölümü yoktur.
-`DİKKAT` derse oyun kurulmuştur ama oyunun oda kodu değişmiştir: sayılan bölümleri `sunucu/oda.js` ile karşılaştır,
-iki tarayıcıyla oda kurup dene. "tarayıcı kayıtları" değiştiyse yeni kaydı `hesap.js` içindeki `KAYITLAR` listesine ekle. Sonra değişiklikleri `main` dalına al; site kendini günceller.
+Son komut değişen her dosya için çalışır, çakışan yerleri işaretler. `index.html` farkını elle işle (`SEED` satırı boş kalmalı: çevrimdışı dosyada Salih'in profili vardır). Oyunun `net.js` ve `peer.js` dosyaları alınmaz, yerlerinde `kaynak/js/net.js` vardır.
 
 ## Sunucu kurulumu (bir kez)
 
@@ -38,7 +56,7 @@ iki tarayıcıyla oda kurup dene. "tarayıcı kayıtları" değiştiyse yeni kay
 - Takım maçını oyuncuların tarayıcıları yürütür, sunucu paketleri dağıtır.
 - Skorları oyuncunun tarayıcısı bildirir; hile yapmak isteyen yapabilir.
 - GM paneli yalnızca Salih'in Google hesabına açıktır, hangi odada olursa olsun. Odada sunucu hesabı Google'ın imzalı jetonundan doğrular (`sunucu/gm.js`). E-posta depoda yazmaz; değiştirmek için yeni özeti `gm.js` ve `hesap.js` içindeki `GM_OZETI` satırlarına yaz.
-- Oyunun kendi ağı (PeerJS) odayı kuranın tarayıcısına bağlıydı, kuran çıkınca oda kapanıyordu. Kurulumda `net.js` yerine `ag.js` konur, `peer.js` atılır; oda Render'daki sunucudadır.
+- Oyunun kendi ağı (PeerJS) odayı kuranın tarayıcısına bağlıydı, kuran çıkınca oda kapanıyordu. Yerine `kaynak/js/net.js` yazıldı; oda Render'daki sunucudadır.
 - Odada bir oyuncu yöneticidir (`net.host`): PvP maçını, mahzen seferini ve botları onun tarayıcısı yürütür. Çıkarsa ya da sekmesi uyursa sunucu başkasını seçer, maç ve sefer sürer.
 - Herkes kendi canını kendi tarayıcısında tutar; isabeti vuranın ekranı bulur.
 - Gönen'in ve Kartal'ın birer sahibi vardır (`net.sahip`): Alice'i, hayvanları, köylüleri o yürütür, ötekilerde kukladır. Sahip çıkarsa iş kaldığı yerden başkasına geçer.
@@ -49,7 +67,7 @@ iki tarayıcıyla oda kurup dene. "tarayıcı kayıtları" değiştiyse yeni kay
 - Oyun masasını (poker, batak) odanın yöneticisi yürütür. Kapalı kartlar herkese yayılmaz: her oyuncuya yalnız kendi gördüğü gider, masanın bütün hali sunucuda gizli durur (`net.sakla`) ve yalnız yeni yöneticiye verilir.
 - Saat ve hava odanın `world` değerinden ve oda saatinden hesaplanır (`gun.js`), bu yüzden herkeste aynıdır.
 - Sandık ve göktaşı odanın ortak değeridir (`olay`). Ak geyiği Gönen'in, martıyı Kartal'ın sahibi yürütür. Odun, taş, şişe, tavuk ve nal oyunlarında olan biten ötekilerde de görünür, puan oynayanındır.
-- Oyunun oda eksikleri `yamalar.mjs` ile kapatılır. Oyun o satırları değiştirirse araç `DURDU` der, yama yeni satıra göre düzeltilir.
+- v22'ye kadar oyuna yama uygulanıyordu (`yamalar.mjs`); yamalar kaynakla birleşti, eski hali git geçmişindedir.
 - Hazine izi, gizli hedefler, orman koşusu, mantarlar, UFO, balık, posta turu ve ateş böcekleri her oyuncunun kendisinedir.
 
 ## Sunucunun güncellenmesi

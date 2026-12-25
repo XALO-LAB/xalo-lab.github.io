@@ -1,3 +1,5 @@
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync, sign } from 'node:crypto';
@@ -303,6 +305,10 @@ test('kendini güncelleme: surum.json depodaki dosyalarla aynı; inen sürüm ç
   boz = 'oda.js';
   await assert.rejects(indir(kaynak, klasor), /özet/);
   s.close();
+});
+
+test('yayındaki oyun ana kaynakla (kaynak/) aynı', () => {
+  execFileSync(process.execPath, [fileURLToPath(new URL('../../guncelle.mjs', import.meta.url)), '--kontrol'], { stdio: 'pipe' });
 });
 
 test('Yöneticinin gizli durumu yalnızca yeni yöneticiye gider', async () => {
