@@ -1,5 +1,12 @@
 # Güncelleme notları. En yeni en üstte. Uygulamanın sitede görünen sürümü, buradaki ilk kaydından gelir.
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
+- uygulama: site
+  ad: XALO LAB
+  surum: "2.4"
+  tarih: 25 Aralık 2026
+  notlar:
+    - Sohbete fotoğraf gönderilebiliyor. Mesaj kutusunun yanındaki kamera düğmesiyle seç ya da kutuya yapıştır.
+    - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "27"

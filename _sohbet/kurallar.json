@@ -9,8 +9,27 @@
         "uid": { ".validate": "newData.val() === auth.uid" },
         "ad": { ".validate": "newData.val() === root.child('uyeler/' + auth.uid + '/ad').val()" },
         "yuz": { ".validate": "newData.val() === root.child('uyeler/' + auth.uid + '/yuz').val()" },
-        "metin": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+        "metin": { ".validate": "newData.isString() && newData.val().length <= 300 && (newData.val().length > 0 || newData.parent().child('foto').exists())" },
+        "foto": { ".validate": "newData.isString() && newData.val().matches(/^[1-9][0-9]{0,3}x[1-9][0-9]{0,3}$/) && newData.parent().parent().parent().child('foto/' + $mesaj).exists()" },
         "zaman": { ".validate": "newData.val() === now" },
+        "$diger": { ".validate": false }
+      }
+    },
+    "foto": {
+      "$mesaj": {
+        ".read": true,
+        ".write": "auth != null && !data.exists() && newData.exists() && !root.child('sohbet/' + $mesaj).exists() && !root.child('engelli/' + auth.uid).exists()",
+        ".validate": "newData.isString() && newData.val().length <= 200000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/]+=?=?$/) && newData.parent().parent().child('sohbet/' + $mesaj + '/foto').exists() && newData.parent().parent().child('fotoKota/' + auth.uid + '/mesaj').val() === $mesaj"
+      }
+    },
+    "fotoKota": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && newData.exists()",
+        ".validate": "newData.hasChildren(['bas', 'adet', 'mesaj']) && ((newData.child('bas').val() === now && newData.child('adet').val() === 1 && (!data.exists() || data.child('bas').val() < now - 86400000)) || (newData.child('bas').val() === data.child('bas').val() && newData.child('adet').val() === data.child('adet').val() + 1 && newData.child('adet').val() <= 30))",
+        "bas": { ".validate": "newData.isNumber()" },
+        "adet": { ".validate": "newData.isNumber()" },
+        "mesaj": { ".validate": "newData.isString() && newData.val().length <= 40" },
         "$diger": { ".validate": false }
       }
     },

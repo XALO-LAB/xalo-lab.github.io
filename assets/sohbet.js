@@ -1,6 +1,7 @@
 // Kalıcı sohbet. Mesajlar Firebase Realtime Database'de durur; okumak herkese açık, yazmak için Google girişi gerekir.
 import { yuz, YUZLER } from "/assets/yuzler.js";
-import { hazirla, girisYap, cikisYap, kimlik, uyeOku, uyeYaz, bildirimOku, bildirimYaz, mesajYaz, AD_KALIBI, Red } from "/assets/uyelik.js";
+import { hazirla, girisYap, cikisYap, kimlik, uyeOku, uyeYaz, bildirimOku, bildirimYaz, mesajYaz, AD_KALIBI, GUNLUK_FOTO, Red, Dolu } from "/assets/uyelik.js";
+import { fotolar, kucult, hatirla, Bozuk } from "/assets/foto.js";
 
 const bolum = document.getElementById("sohbet"), taban = bolum.dataset.adres.replace(/\/+$/, "");
 const SON = 200; // Sayfada görünen son mesaj sayısı; eskileri de veritabanında kalır.
@@ -8,14 +9,16 @@ const sorgu = `${taban}/sohbet.json?orderBy=${encodeURIComponent('"zaman"')}&lim
 const al = (id) => document.getElementById(id);
 const liste = al("mesajlar"), durum = al("sohbetDurum"), kapi = al("kapi"), kayit = al("kayit"), form = al("yaz"), hesap = al("hesap"), bildirim = al("bildirim"), zil = bildirim.querySelector("input");
 
-let mesajlar = {}, akis = null, yoklama = 0, sonGonderim = 0, uye = null;
+const foto = fotolar(taban, liste), ek = al("ek"), dosya = al("fotoDosya");
+
+let mesajlar = {}, akis = null, yoklama = 0, sonGonderim = 0, uye = null, ekli = null;
 
 const gecerli = (m) => m && typeof m.ad === "string" && typeof m.metin === "string" && typeof m.zaman === "number";
 function ciz() {
   const altta = liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60, ben = kimlik();
-  const son = Object.values(mesajlar).filter(gecerli).sort((a, b) => a.zaman - b.zaman).slice(-SON);
+  const son = Object.entries(mesajlar).filter(([, m]) => gecerli(m)).sort(([, a], [, b]) => a.zaman - b.zaman).slice(-SON);
   let onceki = null;
-  liste.replaceChildren(...son.map((m) => {
+  liste.replaceChildren(...son.map(([id, m]) => {
     const li = document.createElement("li"), ad = document.createElement("strong"), t = document.createElement("time"), ust = document.createElement("div"), p = document.createElement("p");
     if (ben && m.uid === ben) li.className = "ben";
     if (onceki && onceki.uid === m.uid && onceki.ad === m.ad && onceki.yuz === m.yuz && m.zaman - onceki.zaman < 300000) li.classList.add("ayni"); // Art arda yazılanlar tek başlık altında durur.
@@ -24,9 +27,15 @@ function ciz() {
     t.textContent = new Date(m.zaman).toLocaleString("tr", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
     ust.append(ad, " ", t);
     p.textContent = m.metin.slice(0, 300);
+    const resim = m.foto && foto.kutu(id, m.foto, ad.textContent);
+    if (resim) {
+      p.className = "resimli";
+      p.prepend(resim);
+    }
     li.append(yuz(m.yuz), ust, p);
     return li;
   }));
+  foto.ayikla(new Set(son.map(([id]) => id)));
   if (!son.length) {
     const li = document.createElement("li");
     li.className = "yok";
@@ -180,22 +189,53 @@ kayit.addEventListener("submit", async (e) => {
   kayit.kaydet.disabled = false;
 });
 
+// ---- Fotoğraf ekleme: düğmeyle seçilir ya da mesaj kutusuna yapıştırılır ----
+function ekle(f) {
+  ekli = f;
+  ek.hidden = !f;
+  form.metin.required = !f;
+  if (f) ek.querySelector("img").src = f.veri;
+}
+async function fotoSec(d) {
+  if (!d) return;
+  const dugme = al("fotoSec");
+  dugme.disabled = true;
+  durum.textContent = "Fotoğraf hazırlanıyor.";
+  try {
+    ekle(await kucult(d));
+    durum.textContent = "";
+    form.metin.focus();
+  } catch (h) {
+    durum.textContent = h instanceof Bozuk ? "Bu dosya fotoğraf olarak açılamadı. JPEG ya da PNG seç." : "Fotoğraf hazırlanamadı. Başka bir fotoğraf dene.";
+  }
+  dugme.disabled = false;
+}
+al("fotoSec").addEventListener("click", () => dosya.click());
+dosya.addEventListener("change", () => { fotoSec(dosya.files[0]); dosya.value = ""; });
+form.metin.addEventListener("paste", (e) => {
+  const d = [...e.clipboardData.files].find((x) => x.type.startsWith("image/"));
+  if (d) { e.preventDefault(); fotoSec(d); }
+});
+al("ekKaldir").addEventListener("click", () => { ekle(null); form.metin.focus(); });
+
 form.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const metin = form.metin.value.trim(), dugme = form.querySelector("button");
-  if (!metin || dugme.disabled) return;
+  const metin = form.metin.value.trim(), dugme = al("gonder"), giden = ekli;
+  if ((!metin && !giden) || dugme.disabled || al("fotoSec").disabled) return;
   if (Date.now() - sonGonderim < 2000) { durum.textContent = "Biraz yavaş, iki saniyede bir mesaj."; return; }
-  dugme.disabled = true;
-  durum.textContent = "";
+  dugme.disabled = al("fotoSec").disabled = al("ekKaldir").disabled = true;
+  durum.textContent = giden ? "Fotoğraf gönderiliyor." : "";
   try {
-    await mesajYaz(taban, uye, metin);
+    const id = await mesajYaz(taban, uye, metin, giden);
+    if (giden) { hatirla(id, giden.veri); ekle(null); }
+    durum.textContent = "";
     sonGonderim = Date.now();
     form.metin.value = "";
     liste.scrollTop = liste.scrollHeight;
     if (!akis) yokla();
   } catch (h) {
-    durum.textContent = h instanceof Red ? "Mesaj kabul edilmedi, yazdığın duruyor." : "Mesaj gönderilemedi, yazdığın duruyor. Bağlantını kontrol edip yeniden gönder.";
+    durum.textContent = h instanceof Dolu ? `Günde en fazla ${GUNLUK_FOTO} fotoğraf gönderebilirsin.` : h instanceof Red ? "Mesaj kabul edilmedi, yazdığın duruyor." : "Mesaj gönderilemedi, yazdığın duruyor. Bağlantını kontrol edip yeniden gönder.";
   }
-  dugme.disabled = false;
+  dugme.disabled = al("fotoSec").disabled = al("ekKaldir").disabled = false;
   form.metin.focus();
 });

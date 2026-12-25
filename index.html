@@ -101,7 +101,10 @@
     </form>
     <form id="yaz" hidden>
       <label>Mesajın <input name="metin" maxlength="300" required autocomplete="off"></label>
-      <button>Gönder</button>
+      <button type="button" id="fotoSec" aria-label="Fotoğraf ekle" title="Fotoğraf ekle"><svg viewBox="0 0 14 11" shape-rendering="crispEdges" aria-hidden="true"><path d="M4 0h6v2h4v9H0V2h4z"/><path fill="#fff" d="M5 3h4v1h1v4H9v1H5V8H4V4h1z"/><path d="M6 5h2v2H6z"/></svg></button>
+      <button id="gonder">Gönder</button>
+      <input type="file" id="fotoDosya" accept="image/*" hidden>
+      <div id="ek" hidden><img alt="Eklenen fotoğraf"><button type="button" id="ekKaldir">Fotoğrafı kaldır</button></div>
     </form>
     <label id="bildirim" hidden><input type="checkbox" checked><span>Yeni mesaj ve güncelleme olunca <span class="bitisik">e-posta</span> gelsin</span></label>
     <p id="sohbetDurum" role="status"></p>
@@ -112,7 +115,10 @@
   <form method="dialog"><h2 id="b-defter">Keşif defteri</h2><button>Kapat</button></form>
   <ul></ul>
 </dialog>
-<script type="importmap">{"imports":{ {%- for m in (0..12) -%}{%- assign adlar = "fizik,harfler,canavarlar,kesif,tezgah,sapan,kedi,adam,iklim,yutma,koltuk,yuzler,uyelik" | split: "," -%}"/assets/{{ adlar[m] }}.js":"/assets/{{ adlar[m] }}.js?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
+{%- if site.sohbet_anahtari != "" %}
+<dialog id="buyuk" aria-label="Fotoğraf"><button>Kapat</button><img alt=""></dialog>
+{%- endif %}
+<script type="importmap">{"imports":{ {%- for m in (0..13) -%}{%- assign adlar = "fizik,harfler,canavarlar,kesif,tezgah,sapan,kedi,adam,iklim,yutma,koltuk,yuzler,uyelik,foto" | split: "," -%}"/assets/{{ adlar[m] }}.js":"/assets/{{ adlar[m] }}.js?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
 <script src="/assets/tezgah.js?v={{ v }}" type="module"></script>
 <script src="/assets/raf.js?v={{ v }}" defer></script>
 {% if site.sohbet_anahtari != "" %}<script src="/assets/sohbet.js?v={{ v }}" type="module"></script>
