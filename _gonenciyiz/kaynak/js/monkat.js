@@ -35,7 +35,7 @@ function eylem(v,p,c){const o=v.O[p],k=K(c),s=v.sv,b=[],E=o.el,ici=s&&(p===s.p||
  if(!s&&v.who===p){if(k.tur==='bela'&&v.ph==='yok')b.push({t:'Bununla savaş',m:{k:'ara',c},c:'ana'});if(v.ph==='bas'&&has(o,'meslek','falci')&&v.au[0]!=null)b.push({t:'At ve aç: '+K(v.au[0]).ad,m:{k:'kapi',fal:1,c}});if(has(o,'meslek','emlakci')&&v.ph!=='fazla')b.push({t:'At, eşya kap (Emlakçı)',m:{yerel:{c,cal:1}}})}
  return b}
 registerTableGame({id:'onkat',name:'Onuncu Kat',kisa:'Kapıyı aç, belayı yen, kat çık',min:3,max:6,izle:1,uzun:1,yuz,yuzK:1.5,buyut:1,time:45,kam:[1.02,.80,52,.06],info:'10. kata bela yenerek ilk çıkan kazanır. Bir saatten uzun sürebilir, masadan kalkarsan 10 dakika bekler.',
- options:[{k:'T',v:[[10,'10 kat'],[7,'7 kat, kısa']],d:0}],
+ options:[{k:'T',ad:'Hedef',v:[[10,'10 kat'],[7,'7 kat, kısa']],d:0}],
  help:'<p>Kapıyı aç. Bela çıkarsa gücün onunkini geçmeli. Güç: katın ve kuşandıkların.</p><p>Geçmiyorsa kart oyna, yardım iste ya da kaç. Kaçış zarında 5 ve üstü kurtarır.</p><p>Yenersen kat çıkarsın, koli alırsın. Ötekiler 6 saniye içinde kart oynayıp savaşı bozabilir.</p><p>1000 liralık eşya satan 1 kat çıkar. Son kata yalnız bela yenerek çıkılır.</p><p>Kartın üstüne gelince büyür. Karta tıklayınca yapabileceklerin çıkar.</p>',
  setup:({n,names,bots,opt})=>{const S={n,names:[...names],bots:[...bots],T:opt.T,turnKey:0,oy:0};kur(S);return S},rename(S,p,a,b){S.names[p]=a;S.bots[p]=b},
  turn:bekleyen,sure,tik,act:hamle,over:S=>!!S.bitti,auto:(S,p)=>oto(gorus(S,p),p),bot,view:gorus,

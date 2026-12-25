@@ -27,7 +27,7 @@ const SAV={c:.060,x:-.05,z:-.05},BEN={c:.0245,x:.45,z:.24},DIZ={c:.060,x:.02,z:.
 const xy=(D,c)=>[D.x+(c%N-4.5)*D.c,D.z+(floor(c/N)-4.5)*D.c]
 const hedefi=(v,me,sec)=>{const L=v.names.map((_,p)=>p).filter(p=>p!==me&&v.sag[p]>0),h=sec?.h??v.sonH?.[me];return L.includes(h)?h:L[0]??(me===0?1:0)}
 registerTableGame({id:'amiral',name:'Amiral Battı',kisa:'Filonu gizle, onlarınkini batır',min:2,max:4,izle:1,uzun:1,kam:[1.02,.62,50,.04],info:'Filo 5-4-3-3-2. İki kişiden kalabalıkta herkes tek başına, ayakta kalan son filo kazanır.',
- options:[{k:'mod',v:[['tek','Sırayla tek atış'],['vur','Vuran devam eder'],['salvo','Salvo']],d:0}],
+ options:[{k:'mod',ad:'Atış',v:[['tek','Sırayla tek atış'],['vur','Vuran devam eder'],['salvo','Salvo']],d:0}],
  help:'<p>Önce filonu diz: gemiye tıkla, sonra yeni yerine tıkla. Döndür düğmesi seçili gemiyi çevirir. Gemiler çapraz ve üst üste duramaz.</p><p>Sıran gelince rakibin denizinde bir kareye tıkla. Kırmızı isabet, beyaz ıska. Bütün kareleri vurulan gemi batar ve adı söylenir.</p><p>Salvo: her sırada ayakta kalan gemi sayın kadar atış yaparsın, sonuçlar birlikte açıklanır.</p>',
  setup:({n,names,opt})=>{const S={n,names:[...names],mod:opt.mod,turnKey:0,oy:0,sonH:Array(n).fill(-1)};kur(S);return S},rename(S,p,a){S.names[p]=a},
  turn:S=>S.bitti?-1:S.ph==='diz'?S.hz.map((h,p)=>h?-1:p).filter(p=>p>=0):S.who,sure:S=>S.ph==='diz'?120:S.mod==='salvo'?60:40,over:S=>!!S.bitti,
@@ -54,7 +54,7 @@ registerTableGame({id:'amiral',name:'Amiral Battı',kisa:'Filonu gizle, onların
   if(me<0){v.names.forEach((_,q)=>koy(q,{c:.034,x:(v.n<3?0:q%2?.2:-.2)+(v.n<3?(q?.2:-.2):0),z:v.n<3?0:q<2?-.2:.2},false));return o}
   if(v.ph==='diz')koy(me,DIZ,true);else{koy(hedefi(v,me,sec),SAV,false);koy(me,BEN,true)}return o},
  hud(v,{me,sec}){const my=me>=0,b=[],sp=[];let line=''
-  if(v.ph==='diz'){line=my&&!v.hz[me]?'Filonu diz, sonra Hazırım de':'Bekleniyor: '+v.names.filter((_,p)=>!v.hz[p]).join(', ')
+  if(v.ph==='diz'){line=my&&!v.hz[me]?(typeof sec==='number'?GEMI[sec][0]+' için yeni yerini tıkla ya da döndür':'Gemiye tıkla, yerini değiştir. Bitince Hazırım de'):'Bekleniyor: '+v.names.filter((_,p)=>!v.hz[p]).join(', ')
    if(my&&!v.hz[me]){const F=v.F[me],i=typeof sec==='number'?sec:null,q=(c,o)=>({orta:xy(DIZ,c),r:DIZ.c/2,y:.004,t:'kare',...o});F.forEach((g,j)=>{for(const c of hucre(g,j))sp.push(q(c,{h:.02,m:{yerel:i===j?null:j},...(i===j?{o:.5}:{gizli:1})}))})
     if(i!=null){const D=new Set(F.flatMap(hucre)),d=F[i].d;for(let c=0;c<100;c++){const g={x:c%N,y:floor(c/N),d};if(!D.has(c)&&sigar(F,i,g))sp.push(q(c,{renk:'#ffffff',o:.13,m:{k:'koy',kal:1,i,...g}}))}
      const e=[0,1,2,3,4,5,6,7,8,9].flatMap(a=>[0,1,2,3,4,5,6,7,8,9].map(z=>({x:a,y:z,d:d?0:1}))).filter(g=>sigar(F,i,g)).sort((A,B)=>abs(A.x-F[i].x)+abs(A.y-F[i].y)-abs(B.x-F[i].x)-abs(B.y-F[i].y))[0];b.push({t:GEMI[i][0]+': döndür',m:e?{k:'koy',i,...e}:null,off:!e})}
