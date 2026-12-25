@@ -66,6 +66,7 @@ Son komut değişen her dosya için çalışır, çakışan yerleri işaretler. 
 - Basket maçı da öyledir ama kendi yöneticisi vardır (maçtaki bir oyuncu, `M.hid`); çıkınca ya da donunca sıradaki oyuncu sürdürür (`devral`). Maçta olmayan ama Gönen'de olan herkes seyreder.
 - Oyun masasını (poker, batak) odanın yöneticisi yürütür. Kapalı kartlar herkese yayılmaz: her oyuncuya yalnız kendi gördüğü gider, masanın bütün hali sunucuda gizli durur (`net.sakla`) ve yalnız yeni yöneticiye verilir.
 - Masaya oyun eklemek: `registerTableGame({...})`, sözleşme `kaynak/js/masa.js` başında. v28 oyunları: `satranc.js` + `msatranc.js`, `mamiral.js`, `mtek.js`, `adalar.js` + `madalar.js`, `onkat.js` + `onkatkart.js` + `monkat.js`. Masanın bütün hali 16.000 harfi geçmemeli (`KASA_BOY`), geçerse yönetici değişince oyun kaybolur. `view` yalnız o oyuncunun görebileceğini döndürmeli.
+- İlk giriş sahnesi `kaynak/js/acilis.js` içinde. Kamera yolu zaman anahtarlarıdır (`YOL`). Yeniden görmek için tarayıcıda `gonenciyiz.acilis` kaydını sil. Menüdeki sürüm yazısı `game.js` içinde `verTag`.
 - Saat ve hava odanın `world` değerinden ve oda saatinden hesaplanır (`gun.js`), bu yüzden herkeste aynıdır.
 - Sandık ve göktaşı odanın ortak değeridir (`olay`). Ak geyiği Gönen'in, martıyı Kartal'ın sahibi yürütür. Odun, taş, şişe, tavuk ve nal oyunlarında olan biten ötekilerde de görünür, puan oynayanındır.
 - v22'ye kadar oyuna yama uygulanıyordu (`yamalar.mjs`); yamalar kaynakla birleşti, eski hali git geçmişindedir.

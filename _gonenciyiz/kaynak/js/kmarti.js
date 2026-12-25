@@ -20,7 +20,7 @@ export function marti(ctx){
  let nabiz=0
  function ver(){const i=yiyecek();if(i<0)return notify('Elinde ona göre bir şey yok.',1500);const n=kinds[bag.info(i).kind].name;bag.drop(i);bank.play('bite',{vol:.4,rate:1.6});notify('Martı '+n.toLocaleLowerCase('tr')+' kaptı.',1500);S.kim=net.pid;uc(yer,uzak,3.2,'gotur');yay()}
  function al(){paket.visible=false;coins(34);S.bk=45;chaos.burst(yer.x,yer.y+.3,yer.z,30,{color:'#ffd24a',s:.04,life:.9,g:4},2,3);bank.play('jingles_NES11',{vol:.35});let x='';const q=['tenis','frizbi','fisek','konfeti'][Math.floor(rnd()*4)];if(bag.space()){bag.add(q,false);x=' ve '+kinds[q].name.toLocaleLowerCase('tr')}notify('Denizden bir yüzük getirdi. 34 jeton'+x+'.',3200);scores.stat('marti');S.kim='';uc(yer,uzak,3.4,'git');yay()}
- return {S,yer,
+ return {S,yer,model:g,
   candidates(){if(!/^(kon|donus)$/.test(S.st)||baskasinin())return [];const d=hypot(P.x-yer.x,P.z-yer.z);return d<2.1?[{key:'marti',label:S.st==='donus'?'Getirdiğini al':'Martıya yiyecek ver',d:d-1.6,act:()=>S.st==='donus'?al():ver(),ic:'feather',at:[yer.x-1000,yer.y+.3,yer.z-1000],ar:.5}]:[]},
   update(dt,{garden,hour,pace,page}){
    const vakit=!garden&&hour>=5.3&&hour<7.2;S.t+=dt

@@ -772,6 +772,15 @@ body.v9 .menuLoc .i{width:22px;height:22px}
 body.v9[data-page=intro] .menuLoc{display:flex}
 body.v9[data-page=intro] main .actions,body.v9[data-page=intro] main .tourAction{animation:fadeUp 1s cubic-bezier(.16,1,.3,1) both 1.4s}
 body.v9[data-page=intro] header .brand{opacity:0}
+/* ── ilk giriş sahnesi: arayüz yok, logo vuruşta oturur */
+body.acilis>:not(canvas,#load,#vignette,dialog){display:none!important}
+body.v9.acilis[data-page=intro]:is(*)::before,body.v9.acilis[data-page=intro]:is(*)::after{display:none}
+body.v9.vurdu main .logoArt{animation:logoVur .42s cubic-bezier(.2,1.5,.35,1) both}
+body.v9.vurdu[data-page=intro]::before,body.v9.vurdu[data-page=intro]::after{animation:logoPan .22s ease-out both}
+body.v9.vurdu[data-page=intro] main .actions,body.v9.vurdu[data-page=intro] main .tourAction{animation-duration:.6s;animation-delay:.35s}
+body.v9.vurdu[data-page=intro] header{animation-duration:.6s;animation-delay:.6s}
+@keyframes logoVur{from{opacity:0;transform:scale(1.7) rotate(-4deg)}45%{opacity:1}}
+@keyframes logoPan{from{transform:translateX(-100%)}}
 /* ── duraklatma menüsü */
 body.v9 #pausePanel{background:linear-gradient(90deg,#0b0b0df2 0%,#0b0b0de6 70%,transparent 100%)!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
 body.v9 #pausePanel .pauseMark{font-family:Marker,Outfit,sans-serif;color:var(--lime);letter-spacing:.1em}

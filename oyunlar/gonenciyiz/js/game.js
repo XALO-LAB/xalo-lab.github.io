@@ -18,6 +18,7 @@ import {makeLoot,thumb} from './loot.js'
 import {makeSkate} from './skate.js'
 import {makeBmx} from './bmx.js'
 import {makeKanatOyun} from './kanatoyun.js'
+import {acilis as makeAcilis} from './acilis.js'
 import {kanatModeli} from './kanat.js'
 import {TOPH} from './gspire.js'
 import {bisiklet,RENKLER as BMX_RENK} from './bisiklet.js'
@@ -1895,6 +1896,7 @@ onkeydown=e=>{
  if(e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&page==='play'&&!dialog.open&&!team.isOpen()&&!account.modal()&&!settingsUI.open&&!menuDef&&!(panelUp()&&!masa?.isOpen)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&birak()){e.preventDefault();return}
  if(raid?.key(e,true)||pvp?.key(e,true))return
  if(dalis?.on&&page==='play'&&dalis.key(e,true))return
+ if(ilk.S.on){if(!e.repeat)ilkGec(e);return}
  if(page==='intro'&&introT<introLen-.3)introT=introLen-.3
  if(dialog.open||team.isOpen()||account.modal())return
  if(e.code==='Escape'&&!e.repeat&&closeTop()){e.preventDefault();return}
@@ -2176,7 +2178,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v22';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v29';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2806,12 +2808,33 @@ const occluders=[...walls,[8.9,9.1,8,13.64],[8.9,9.1,15.96,20.34],[8.9,9.1,22.66
 let shotRel=0,charge=0,chargeT=0,charging=false,emoteNow=null,taskOrbit=false,introT=0,bars=1,lensWet=0,lensFrost=0
 let shoulderK=0
 const introLen=5.2,sunWorld=new T.Vector3()
+const introSon=()=>cam.aspect<.86?[.55,2.37,-4.4,0,-.25,66]:[0,2.23,-4.4,0,-.156,56]
+// İlk giriş: 14 saniyelik sahne. Davetle gelen, hareketi azaltan ve daha önce gören kısa açılışı görür.
+const ilk=makeAcilis({T,scene,marti:mrt.model,vurus(){bank.play('impact_soft_heavy',{vol:.7,rate:.7});davul()},bitti(){introT=introLen}})
+let ilkSor=!!gl
+function ilkBak(){
+ if(!ilkSor||!document.querySelector('#load.ldOut'))return
+ ilkSor=false;let gordu=true;try{gordu=!!localStorage.getItem('gonenciyiz.acilis');localStorage.setItem('gonenciyiz.acilis','1')}catch{}
+ if(gordu||page!=='intro'||GS.reduceMotion||dialog.open||/[#&]oda=/.test(location.hash))return
+ sound();ac?.resume().catch(()=>{});ilk.basla()
+}
+function ilkGec(e){if(!ilk.S.on||page!=='intro')return;sound();ac?.resume().catch(()=>{});if(ilk.gec()){e.preventDefault();e.stopPropagation()}}
+addEventListener('pointerdown',ilkGec,true)
+// logonun oturduğu tek vuruş: alttan inen ton ve kısa hışırtı
+function davul(){
+ if(!loud||!ac||ac.state!=='running')return
+ const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain(),s=ac.createBufferSource(),f=ac.createBiquadFilter(),h=ac.createGain()
+ o.frequency.setValueAtTime(130,t);o.frequency.exponentialRampToValueAtTime(38,t+.32);g.gain.setValueAtTime(.55,t);g.gain.exponentialRampToValueAtTime(.001,t+1.1);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.15)
+ s.buffer=ac.noise;f.type='bandpass';f.frequency.value=1500;h.gain.setValueAtTime(.16,t);h.gain.exponentialRampToValueAtTime(.001,t+.3);s.connect(f).connect(h).connect(ac.destination);s.start(t);s.stop(t+.32)
+}
 function camera(dt){
  shade.visible=hero.visible=true
 
  if(page==='flight'){flyCamera(dt);return}
  if(page==='intro'){
   // Açılış: siyahtan açılan, denizden içeri süzülen yavaş pan; sonra el kamerası nefesi
+  ilkBak()
+  if(ilk.S.on){ilk.kare(cam,dt,introSon());return}
   introT=min(introLen,introT+dt)
   const k=introT/introLen,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,sway=time.value
   cam.fov=T.MathUtils.lerp(34,cam.aspect<.86?66:56,e);cam.updateProjectionMatrix()
@@ -2972,20 +2995,21 @@ function frame(now){
  if(ac&&!sfxWarm&&ac.state==='running'){sfxWarm=true;bank.warm()}
  if(ac&&ac.rain&&bank.count()>20){
   const out=!garden&&(P.z<0||P.x>9),on=loud&&(page==='play'||page==='intro'||page==='pause'),k=on?1:0,night=mode===2,wet=weather===1||weather===4
-  bank.level('waves',k*(out?.42:garden?.0:.06),{lowpass:out?0:700})
-  bank.level('gulls',k*(out&&weather===0&&!night?.22:0))
+  const il=ilk.S.on&&ilk.ses()
+  bank.level('waves',k*(il?il.dalga:out?.42:garden?.0:.06),{lowpass:out?0:700})
+  bank.level('gulls',k*(!il&&out&&weather===0&&!night?.22:0))
   bank.level('rain',k*(weather===1?(out?.55:0):0))
   bank.level('heavyrain',k*(weather===4?(out?.75:0):0))
   bank.level('window',k*(wet&&!out&&!garden?.5:0))
-  bank.level('wind',k*(dalis?.air?dalis.wind():kanat.on?kanat.ruzgar():weather===3||weather===4?(out?.4:.08):(out?.05:0)))
-  bank.level('city',k*(out?.1:.025),{lowpass:2200})
+  bank.level('wind',k*(il?il.ruzgar:dalis?.air?dalis.wind():kanat.on?kanat.ruzgar():weather===3||weather===4?(out?.4:.08):(out?.05:0)))
+  bank.level('city',k*(il?0:out?.1:.025),{lowpass:2200})
   bank.level('night',k*(night&&weather===0&&out?.14:0));if(garden){G.last=P;G.sound(k,{night,weather})}
   ac.rain.gain.setTargetAtTime(0,ac.currentTime,.3);ac.sea.gain.setTargetAtTime(0,ac.currentTime,.3)
  }else if(ac&&ac.rain){
   const out=loud&&(page==='play'||page==='intro')&&(garden||P.z<0||P.x>9),wet=weather===1?.05:weather===4?.085:0
   ac.rain.gain.setTargetAtTime(loud&&page!=='tv'?wet*(out?1:.28):0,ac.currentTime,.4)
   ac.sea.gain.setTargetAtTime(out?.035:loud&&page==='play'?.006:0,ac.currentTime,.6)
-  if(out&&weather===0&&mode!==2&&Math.random()<dt*.06)gull()
+  if(out&&!ilk.S.on&&weather===0&&mode!==2&&Math.random()<dt*.06)gull()
  }
  if(ac)ac.wind.gain.setTargetAtTime(loud&&page==='play'?(garden?.029:P.z<0||P.x>9?.046:.008)*(1-haze*.6):0,ac.currentTime,.15)
  flash=max(0,flash-dt);spring=max(0,spring-dt)
@@ -3022,19 +3046,19 @@ function frame(now){
   streamer.update();streamer.stats(dt)}
  smoke(dt,time.value,[wirePose(),...team.positions()],slide,sideSlide,cam.position,!garden&&(page==='play'||page==='tv'),suiteSlide)
  hall.visible=A.visible&&(!!gl||page==='flight'||cam.position.z>-.5||cam.position.x>6||cam.matrixWorld.elements[10]<.7)
- if(A.visible)updateCoast(time.value,outsideVisible(),cam)
+ if(A.visible){updateCoast(time.value,outsideVisible(),cam);ilk.gemiler(updateCoast.gemiler)}
  sky.update(time.value);scene.userData.indoor=garden?G.ready&&G.indoor(P.x,P.z):P.z>0&&P.x<9
  GONENCIYIZ_ORTAK.kare(sim);team.render(sim,cam,time.value,garden,page==='play'||page==='tv'||page==='pause');displayMedia()
  {
   const inside=garden?G.ready&&G.roofed(cam.position.x,cam.position.z):cam.position.z>0&&cam.position.x<9.1&&cam.position.x> -9.1&&cam.position.z<24.1
   lensWet+=(((weather===1?.75:weather===4?1:0)*(inside?0:1))-lensWet)*min(1,dt*1.5)
   lensFrost+=(((weather===3&&!(garden&&G.zone)?(inside?.22:.6):0))-lensFrost)*min(1,dt*.8)
-  bars+=((page==='flight'||photo||arr?1:0)-bars)*min(1,dt*2.2)
+  bars+=((page==='flight'||ilk.S.on&&!ilk.S.vur||photo||arr?1:0)-bars)*min(1,dt*2.2)
   sunWorld.copy(gun.v.ss>0?gun.v.sun:gun.v.moon).multiplyScalar(900).add(cam.position)
   const sunPower=gun.v.sp*(gun.v.ss>0?gun.v.ss:gun.v.ms)*(weather===0?1:weather===4?0:.15)
   const rm=GS.reduceMotion
   if(!loot.open)fx.render(scene,cam,{drunk:(page==='play'||page==='pause'?drunk:0)*(rm?.3:1),high:(page==='play'||page==='pause'?high:0)*(rm?.4:1),hit:GS.flash&&!rm?hitGlow:0,time:time.value,
-   wet:GS.lens?lensWet:0,frost:GS.lens?lensFrost:0,bars:rm?0:bars,sun:sunWorld,sunPower:sunPower*GS.rays,night:mode===2?1:0,fade:page==='intro'&&!rm?Math.max(0,1-introT/1.3):0,delik:aperture.visible?1:0,exposure:gun.v.ex*(1+(GS.flash?wflash:0)*1.6),bloom:(weather===0?gun.v.bl:weather===4?.2:.1)*GS.bloom,grain:GS.grain*(1+.35*(garden&&G.korku||0)),vignette:GS.vignette*(1+.35*(garden&&G.korku||0)),korku:garden&&G.korku||0,ca:rm?0:GS.ca,volume:volume()})
+   wet:GS.lens?lensWet:0,frost:GS.lens?lensFrost:0,bars:rm?0:bars,sun:sunWorld,sunPower:sunPower*GS.rays,night:mode===2?1:0,fade:page==='intro'&&!rm?Math.max(ilk.sondur(dt),1-(ilk.S.on?ilk.S.t:introT)/1.3):0,delik:aperture.visible?1:0,exposure:gun.v.ex*(1+(GS.flash?wflash:0)*1.6),bloom:(weather===0?gun.v.bl:weather===4?.2:.1)*GS.bloom,grain:GS.grain*(1+.35*(garden&&G.korku||0)),vignette:GS.vignette*(1+.35*(garden&&G.korku||0)),korku:garden&&G.korku||0,ca:rm?0:GS.ca,volume:volume()})
   if(shotFlag){shotFlag=false;try{const a=document.createElement('a');a.download='gonenciyiz-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.png';a.href=r.domElement.toDataURL('image/png');a.click();chaos.tone({f:1800,dur:.05,vol:.08});notify('Fotoğraf kaydedildi.',1200)}catch{}}
  };hitGlow=max(0,hitGlow-dt*2.5);if(!loadDone){loadDone=true;loader.finish(r,scene,cam).then(()=>{streamer.init();setupEnv();try{if(!localStorage.getItem('gonenciyiz.v6seen')){localStorage.setItem('gonenciyiz.v6seen','1');0}}catch{}})}
 }
@@ -3137,7 +3161,7 @@ document.querySelector('.brand').addEventListener('click',()=>{
 function help(){$('helpCard').hidden=!$('helpCard').hidden}
 $('helpBtn').onclick=help;$('helpCard').onclick=e=>{if(e.target.closest('[data-close]'))help()}
 setTimeout(kat,5000)
-window.__dbg={evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
+window.__dbg={ilk,evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
  fight,seats,reset,sit,stand,ok,free,kinds,mini,cam,toilets,beds,showers,GS,startTask,endTask,useHeld,gmState,page:()=>page,get pitch(){return pitch},set pitch(v){pitch=v},get swim(){return swim},get riding(){return G.riding},get menu(){return menuDef?.title||''},setPage,get aiming(){return aiming},setNeed(k,v){needs[k]=v},get fightNow(){return fight},
  state:()=>({task,seat,page,hits,weather,mode,garden,drunk,high,fallT,blackout,air,pace,hp:fight.hp,elapsed,sunI:sun.intensity,fog:scene.fog.density,drops:drops.visible,t:time.value})}
 

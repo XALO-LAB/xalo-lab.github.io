@@ -2,6 +2,13 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "29"
+  tarih: 25 Aralık 2026
+  notlar:
+    - İlk girişte 14 saniyelik yeni açılış. Denizin üstünden vapurun yanına, oradan 34 kat yukarı, terasa. Işık oyunun o anki saatine göre değişiyor.
+    - Herhangi bir tuş ya da dokunuş açılışı geçiyor. Sonraki girişlerde kısa açılış var.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "28"
   tarih: 25 Aralık 2026
   notlar:
