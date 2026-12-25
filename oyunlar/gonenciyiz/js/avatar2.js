@@ -48,7 +48,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const sex=look.body==='Female'?'Female':'Male'
  height=(height||(sex==='Female'?1.7:1.8))*(1+(look.tall||0)*.05)
  const hairC=look.hairColor||'#2a1a10',ready=HAIRS.find(h=>h[0]===look.hair)?.[2]
- const [clips,base,hairG]=await Promise.all([loadLibrary(),load('Superhero_'+sex),ready&&!look.hat?load(ready):null])
+ const [clips,base,hairG]=await Promise.all([loadLibrary(),load('Superhero_'+sex),ready&&!look.hat&&look.outer!=='post'?load(ready):null])
  const scene=skClone(base.scene),bones={};scene.traverse(o=>{if(o.isBone&&!bones[o.name])bones[o.name]=o})
  const parts={},tint=(m,c,mix=0)=>{if(!m||!c)return m;m=m.clone();m.color=new T.Color(c).lerp(new T.Color('#ffffff'),mix);return m}
  let body=null;scene.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;o.frustumCulled=false;parts[o.name]=o
@@ -60,7 +60,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const key=sex+(look.build||''),geo=morphs[key]||(morphs[key]=morphBody(body.geometry,look.build)),BD=bodyOf(key,geo,body.skeleton),D=dress(BD,look)
  {const ck=key+D.coverKey;body.geometry=covers[ck]||(covers[ck]=(()=>{const n=geo.attributes.position.count,ix=geo.index.array,hid=new Uint8Array(n),o=[];for(let i=0;i<n;i++)hid[i]=D.cover(BD.Q[BD.remap[i]])?1:0;for(let t=0;t<ix.length;t+=3)if(!(hid[ix[t]]&&hid[ix[t+1]]&&hid[ix[t+2]]))o.push(ix[t],ix[t+1],ix[t+2]);const g=geo.clone();g.setIndex(o);return g})())}
  const hats=[]
- for(const q of [...D.parts,...makeHair(BD,ready?'':look.hair,hairC,!!look.hat),...(sex==='Male'?makeBeard(BD,look.beard,hairC):[])]){
+ for(const q of [...D.parts,...makeHair(BD,ready?'':look.hair,hairC,!!look.hat||look.outer==='post'),...(sex==='Male'?makeBeard(BD,look.beard,hairC):[])]){
   if(q.model){hats.push(q);continue}
   const m=new T.SkinnedMesh(q.geo,q.mat);m.bind(body.skeleton,body.bindMatrix);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.userData.kind=q.kind||'cloth';m.name='c'+Object.keys(parts).length;if(q.flat){m.castShadow=false;m.renderOrder=1}parts[m.name]=m;body.parent.add(m)}
  for(const [g,kind] of [[hairG,'hair']]){if(!g)continue

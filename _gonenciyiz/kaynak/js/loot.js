@@ -1,7 +1,7 @@
 
 import * as T from './three.js'
 import {makeAvatar,BODIES,SKIN,EYE,modern} from './avatar2.js'
-import {CLOTHES,EXTRAS,LOOKS,itemOf} from './wardrobe.js'
+import {CLOTHES,EXTRAS,LOOKS,itemOf,acik} from './wardrobe.js'
 import {HAIRS,BEARDS} from './hair.js'
 import {BUILDS} from './tailor.js'
 import {studioEnv} from './thumbs.js'
@@ -124,7 +124,7 @@ export function makeLoot(o){
   else if(rail==='hair')list=HAIRS.map(([id,n])=>pic('hair',id,n,(L.hair||'')===id)).join('')
   else if(rail==='beard')list=L.body==='Female'?'<p class="lNote">Bu gövdede sakal yok.</p>':none(!L.beard)+BEARDS.filter(x=>x[0]).map(([id,n])=>pic('beard',id,n,L.beard===id)).join('')
   else if(rail==='extras')list=EXTRAS.map(([id,n])=>pic('extras',id,n,!!L.extras?.[id],'extra')).join('')
-  else if(CLOTHES[rail])list=(rail==='bottom'?'':none(!L[rail],rail==='shoes'?'Yalın ayak':'Yok'))+CLOTHES[rail].filter(x=>x[0]||rail==='bottom').map(([id,n])=>id?pic(rail,id,n,L[rail]===id):none(!L[rail],n)).join('')
+  else if(CLOTHES[rail])list=(rail==='bottom'?'':none(!L[rail],rail==='shoes'?'Yalın ayak':'Yok'))+CLOTHES[rail].filter(x=>(x[0]||rail==='bottom')&&acik(x)).map(([id,n])=>id?pic(rail,id,n,L[rail]===id):none(!L[rail],n)).join('')
   const h2=(t,s='')=>`<div class="lName"><small>${s}</small><h2>${t}</h2></div>`
   if(rail==='vucut')side=h2(BUILDS.find(b=>b[0]===(L.build||''))[1],'Vücut')+`<div class="lSeg">${BODIES.map(([id,n])=>`<button data-body="${id}" class="${(L.body||'Male')===id?'on':''}">${n}</button>`).join('')}</div><label class="lSlide"><span>Kilo</span><input type="range" min="0" max="${BUILDS.length-1}" step="1" value="${BUILDS.findIndex(b=>b[0]===(L.build||''))}" data-build></label><div class="lTicks"><i>Sıska</i><i>Atletik</i><i>Şişman</i></div><label class="lSlide"><span>Boy</span><input type="range" min="-2" max="2" step=".25" value="${L.tall||0}" data-tall><b>${round((L.body==='Female'?170:180)*(1+(L.tall||0)*.05))} cm</b></label><label class="lField"><span>Oyuncu adı</span><input maxlength="18" value="${esc(o.name()||'')}" data-name placeholder="Adını yaz"></label>`,list=BUILDS.map(([id,n])=>`<button class="lw txt ${(L.build||'')===id?'sel':''}" data-buildset="${id}"><span>${n}</span></button>`).join('')
   else if(rail==='yuz')list=Object.entries(SKIN).map(([id,c])=>`<button class="lw dot ${(L.skin||'')===id?'sel':''}" data-skin="${id}" style="--c:${c}"><i></i></button>`).join(''),side=h2('Ten ve göz','Yüz')+'<h3>Göz rengi</h3><div class="lSeg">'+Object.keys(EYE).map(k=>`<button data-eye="${k}" class="${(L.eye||'kahve')===k?'on':''}">${{kahve:'Kahve',ela:'Ela',yesil:'Yeşil',mavi:'Mavi',gri:'Gri'}[k]}</button>`).join('')+'</div>'
@@ -137,7 +137,7 @@ export function makeLoot(o){
   foot.innerHTML=kb('↑ ↓','Bölüm')+kb('Fare','Karakteri döndür')+kb('R','Rastgele')+kb('Tab','Kapat')
  }
  const any=a=>a[Math.floor(Math.random()*a.length)]
- function randomize(){const w=(s,p)=>Math.random()<p?any(CLOTHES[s].filter(x=>x[0]))[0]:'';Object.assign(L,{top:w('top',1),bottom:w('bottom',1),shoes:w('shoes',1),outer:w('outer',.4),hat:w('hat',.3),eyes:w('eyes',.3),colors:{},extras:{}});for(const [k] of EXTRAS)if(Math.random()<.2)L.extras[k]=1;for(const s of ['top','bottom','outer'])if(Math.random()<.5)L.colors[s]=any(PAL);play('rpg_cloth1',.5);commit()}
+ function randomize(){const w=(s,p)=>Math.random()<p?any(CLOTHES[s].filter(x=>x[0]&&acik(x)))[0]:'';Object.assign(L,{top:w('top',1),bottom:w('bottom',1),shoes:w('shoes',1),outer:w('outer',.4),hat:w('hat',.3),eyes:w('eyes',.3),colors:{},extras:{}});for(const [k] of EXTRAS)if(Math.random()<.2)L.extras[k]=1;for(const s of ['top','bottom','outer'])if(Math.random()<.5)L.colors[s]=any(PAL);play('rpg_cloth1',.5);commit()}
  // ─────────────────────── SKORLAR
  const fmt=v=>v==null?'—':(round(v*10)/10).toLocaleString('tr-TR')
  function drawScore(){

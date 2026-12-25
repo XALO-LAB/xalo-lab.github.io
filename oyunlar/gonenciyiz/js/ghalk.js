@@ -19,7 +19,7 @@ const KIM=[
  {n:'Ece',is:'Veteriner',yol:[150,196],hiz:1.35,look:L('gomlek','etek','bot','kut','#1a1412','porselen',{colors:{top:'#f4f4f2',bottom:'#3f6b45'},eyes:'yuvarlak',eye:'yesil'}),
   s:['İnekler iyi. Kurtlar aç. Gece ateşin yanında kal.','Tilki sana yaklaştıysa kıpırdama, seni ölçüyordur.','Alice’in dişlerine baktım. Benden sakladığın bir şey var.']},
  {n:'Selin',is:'Yazar',ev:5,spot:'sedir',seat:1,sit:.64,look:L('oversize','kot_sort','','Long','#5a2f1a','bugday',{colors:{top:'#e9dcc4'},eyes:'kemik',eye:'kahve'}),
-  s:['Kapı açıktı, sen de girdin. İyi bir ilk cümle.','Romanda bir komşu var, hep yüksekten atlıyor. Esin kaynağı sorma.','Sessizliği dinliyorum. Sen gelene kadar vardı.']},
+  s:['Kapı açıktı, sen de girdin. İyi bir ilk cümle.','Romanda bir komşu var, hep yüksekten atlıyor. Esin kaynağı sorma.','Sessizliği dinliyorum. Sen gelene kadar vardı.','Zemheride sana soru soran olursa düz cevap verme. Karasını bul.']},
  {n:'Derin',is:'Aşçı',ev:9,spot:'mutfak',look:L('uzunkol','dar_kot','spor','Buns','#8a5a2c','olive',{colors:{top:'#7a2f3b'},extras:{kupe:1},eye:'ela'}),
   s:['Tencerenin kapağını açma, dibi tutar.','Un, su, tuz ve sabır. Sabır sende yok, belli.','Bunu al, yolda ye.'],hediye:'baklava'},
  {n:'Yaren',is:'Bahçıvan',ev:2,out:[-2.2,3.2,.5],em:'',look:L('atlet','kot_sort','bot','dalgali','#d8b878','light',{colors:{top:'#f2c33c'},hat:'kova',eye:'mavi'}),

@@ -38,7 +38,7 @@ export function map(ctx,{W,F,H,O}){
   for(const d of W.etk?.L||[])if(hypot(d.x-c.x,d.z-c.z)<75)put(d.x,d.z,d.ic,LIME,false,8)
   if(W.olay)put(W.olay.x,W.olay.z,W.olay.ic,'#ff9a3a',true,10)
   for(const a of W.wild?.all||[]){const d=hypot(a.x-c.x,a.z-c.z);if(d>62||a===W.riding||a.st==='dead')continue;const w=a.k==='Wolf';if(w&&W.wild.pack.st!=='hunt'&&d>24)continue;const [u,v]=pr(a.x,a.z);if(hypot(u-R,v-R)>rim)continue;g.fillStyle=w?'#ff3b5c':a.S.tame?'#ffe2a8':'#ffffffc0';g.beginPath();g.arc(u,v,(w?3.4:2.2)*D,0,7);g.fill()}
-  for(const v of (W.mapOthers||W.others)?.()||[])put(v[0]-O.x,v[2]-O.z,'user',LIME,true,8)
+  for(const v of (W.mapOthers||W.others)?.()||[])put(v[0]-O.x,v[2]-O.z,'user',LIME,true,8);if(W.sahte)put(W.sahte[0],W.sahte[1],'user',LIME,true,8)
   if(hypot(c.x-12,c.z)>40)put(-3,-6,'house',LIME,true,10)
   arrow(g,R,R*1.12,W.riding?W.wild.R.hd*-1+pi+yaw:yaw-(ctx.hero.rotation.y),8*D)
   g.lineWidth=3*D;g.strokeStyle='#0b0b0dd0';g.beginPath();g.arc(R,R,R-2*D,0,7);g.stroke();g.lineWidth=1.4*D;g.strokeStyle='#f3ecd855';g.beginPath();g.arc(R,R,R-4*D,0,7);g.stroke()

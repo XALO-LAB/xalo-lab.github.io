@@ -1,11 +1,14 @@
 
 import * as T from './three.js'
 import {bodyOf,shell,loft,mergeG,geom,Cloth,ss,mix,g2,rnd} from './tailor.js'
+import {kurk,boynuzG} from './kurk.js'
 // ═══════════════ v15 gardırop: modern kıyafet, ayakkabı ve aksesuar kataloğu ═══════════════
 const V=T.Vector3,{abs,min,max,sin,cos,PI:pi,hypot,atan2}=Math
 // [kimlik, ad, varsayılan renk, ikinci renk]
 export const TOPS=[['','Yok'],['tisort','Tişört','#f2f0ea','#1c1c20'],['baskili','Kartal 34 tişört','#17171a','#d4ff1e'],['simsek','Şimşek tişört','#e8e4da','#e5383b'],['cizgili','Çizgili tişört','#f1ece0','#1f3a5f'],['oversize','Oversize tişört','#5b6f63','#f2f0ea'],['polo','Polo','#1f3d36','#f2f0ea'],['uzunkol','Uzun kollu','#8f3b34','#f2f0ea'],['bogazli','Boğazlı kazak','#26262b','#44444c'],['kapsonlu','Kapüşonlu','#6f7278','#f2f0ea'],['kolej','Kolej sweatshirt','#24406b','#f3e9d2'],['gomlek','Gömlek','#dfe8f2','#ffffff'],['oduncu','Oduncu gömleği','#a3322b','#1a1a1d'],['forma','Basket forması','#d4451f','#fff4dd'],['futbol','Çubuklu forma','#7a1430','#173a7a'],['atlet','Atlet','#f4f4f2','#d8d8d4'],['crop','Crop top','#1b1b1f','#ff5c8a']]
-export const OUTERS=[['','Yok'],['bomber','Bomber ceket','#2f3a2c','#c9762b'],['deri','Deri ceket','#151315','#8d9096'],['kot_ceket','Kot ceket','#4c6f94','#c98a3c'],['sisme','Şişme mont','#1d1d21','#d4ff1e'],['blazer','Blazer','#2b2f3a','#14161c'],['yelek','Şişme yelek','#7c4a2b','#2b2b30']]
+export const OUTERS=[['','Yok'],['bomber','Bomber ceket','#2f3a2c','#c9762b'],['deri','Deri ceket','#151315','#8d9096'],['kot_ceket','Kot ceket','#4c6f94','#c98a3c'],['sisme','Şişme mont','#1d1d21','#d4ff1e'],['blazer','Blazer','#2b2f3a','#14161c'],['yelek','Şişme yelek','#7c4a2b','#2b2b30'],['post','Karakoncolos postu','#1d1713','#5a4a3d']]
+// kazanılan kıyafet: Karakoncolos'u taşa bağlamadan dolapta görünmez
+export const acik=x=>x[0]!=='post'||(()=>{try{return JSON.parse(localStorage.getItem('gonenciyiz.gonen'))?.zemheri>0}catch{return false}})()
 export const BOTTOMS=[['','Mayo'],['kot','Düz kot','#3a5878','#c98a3c'],['dar_kot','Dar siyah kot','#1c1c20','#4a4a52'],['bol_kot','Bol kot','#7d9ab5','#d9a25c'],['yirtik','Yırtık kot','#557596','#d9a25c'],['kargo','Kargo pantolon','#5d5a43','#3c3a2b'],['esofman','Eşofman','#202226','#f2f0ea'],['jogger','Jogger','#7b7e84','#3a3b40'],['kumas','Kumaş pantolon','#2c2f37','#14161c'],['kot_sort','Kot şort','#6d8dab','#d9a25c'],['basket_sort','Basket şortu','#d4451f','#fff4dd'],['tayt','Tayt','#17171b','#d4ff1e'],['etek','Mini etek','#2a2a30','#8d9096']]
 export const SHOES=[['','Yalın ayak'],['spor','Spor ayakkabı','#f3f2ee','#1c1c20'],['bilekli','Bilekli kanvas','#b3202a','#f6f3ea'],['kosu','Koşu ayakkabısı','#22252b','#d4ff1e'],['bot','Bot','#7a5230','#2a1c12'],['terlik','Terlik ve çorap','#1c1c20','#f3f2ee'],['corap','Çorap','#f3f2ee','#d1261c']]
 export const HATS=[['','Yok'],['kep','Kep','#17171a','#d4ff1e'],['ters_kep','Ters kep','#a3322b','#f2f0ea'],['bere','Bere','#c98a2b','#8a5c14'],['kova','Kova şapka','#b9ab8f','#6d6350']]
@@ -63,6 +66,7 @@ const OUTDEF={
  kot_ceket:{f:{sleeve:.672,hem:.905,open:.05,neck:.09,up:.020},o:.028,d:{torso:[.982,.007],sleeve:[.965,.008]},s:20,cuff:.017},
  sisme:{f:{sleeve:.672,hem:.86,open:.02,neck:.092,up:.020},o:.040,d:{torso:[.99,.014],sleeve:[.975,.014]},s:26,puff:1,cuff:.020,rib:.030},
  blazer:{f:{sleeve:.672,hem:.80,open:.05,neck:.09,up:.020},o:.028,d:{torso:[.978,.006],sleeve:[.962,.006]},s:24,cuff:.020},
+ post:{f:{sleeve:.60,hem:.76,open:.035,neck:.095,up:.020},o:.034,d:{torso:[.992,.014],sleeve:[.985,.014]},s:24},
  yelek:{f:{sleeve:.245,hem:.88,open:.03,neck:.09,up:.020},o:.036,d:{torso:[.985,.012]},s:22,puff:1,rib:.028}
 }
 const BOTDEF={
@@ -141,7 +145,7 @@ function drawBottom(id,c1,c2,D){
  C.wrinkles();C.shade();return C.textures()
 }
 // ── parça üreticileri → [{geo,mat,cull}]
-const surf_={deri:{roughness:.38,metalness:.05},sisme:{roughness:.42},yelek:{roughness:.45},bomber:{roughness:.5},forma:{roughness:.6},futbol:{roughness:.6},basket_sort:{roughness:.6},tayt:{roughness:.5}}
+const surf_={deri:{roughness:.38,metalness:.05},post:{roughness:.95},sisme:{roughness:.42},yelek:{roughness:.45},bomber:{roughness:.5},forma:{roughness:.6},futbol:{roughness:.6},basket_sort:{roughness:.6},tayt:{roughness:.5}}
 const clothMat=(tx,id)=>std({...tx,bumpScale:id==='deri'?3.2:id==='sisme'||id==='yelek'?6:2.6,...(surf_[id]||{})})
 // ceket yüzeyinin yaka çevresindeki yüksekliği: yaka kumaşın üstünde yatar, içine düşmez
 const surfOf=(G,cz=-.030)=>{const A=40,R0=.06,dr=.010,N=16,M=new Float32Array(A*N),K=8,ix=G.index.array,gp=G.attributes.position,a=new V(),b=new V(),c=new V();for(let t=0;t<ix.length;t+=3){a.fromBufferAttribute(gp,ix[t]);b.fromBufferAttribute(gp,ix[t+1]);c.fromBufferAttribute(gp,ix[t+2]);if(max(a.y,b.y,c.y)<1.28||min(abs(a.x),abs(b.x),abs(c.x))>.24)continue;for(let u=0;u<=K;u++)for(let v=0;v<=K-u;v++){const e=u/K,f=v/K,g=1-e-f,x=a.x*g+b.x*e+c.x*f,y=a.y*g+b.y*e+c.y*f,z=a.z*g+b.z*e+c.z*f,h=Math.floor((hypot(x,z-cz)-R0)/dr+.5);if(h<0||h>=N)continue;const k=h*A+Math.floor(((atan2(x,z-cz)/(2*pi)*A)%A+A+.5)%A);M[k]=max(M[k],y)}}
@@ -179,6 +183,12 @@ function makeTop(B,id,c1,c2,outer,inner,covered){
  }else if(id==='gomlek'||id==='oduncu'||id==='polo'){const w=outer?.052:.040,R0=outer?.017:.006,h=outer?.036:.030
   out.push({geo:memo(key+'k',()=>collarRing(B,1.505,R0,a=>{const fr=max(0,cos(a)),tip=1+.55*fr**3;const c=cv?ss(.75,.35,cos(a)):0,o=1-.72*c,d=w*tip*(1-.72*c);return [[0,-.012],[.001,h*.6],[.003,h],[.009*o,h+.003],[.018*o,h-(h*.45)*(1-.72*c)],[(.026+.006*fr)*o,h-d],[(.021+.006*fr)*o,h-d+.002]]},{a0:.16,a1:2*pi-.16,n:52})),mat:plain(id==='oduncu'?shade(c1,-.1):id==='polo'?c2:outer?shade(c1,-.05):c1)})}
  if((id==='bomber'||id==='sisme'||id==='yelek')&&!/kapsonlu/.test(inner?.id||''))out.push({geo:memo(key+'k',()=>skinFrom(collarRing(B,1.505,.020,()=>{const h=id==='bomber'?.034:.058,t=id==='bomber'?.006:.014;return [[0,-.02],[t,h*.3],[t,h*.7],[t*.4,h],[-t*.5,h*.9],[-t*.6,h*.3]]},{a0:.40,a1:2*pi-.40,n:48,surf,from:9}),g)),mat:plain(id==='bomber'?shade(c1,-.35):c1)})
+ if(id==='post'){ // kıl kartları, boynuzlu kukuleta
+  const kil=std({vertexColors:true,roughness:.92}),K=(geo,o)=>{const k=kurk(geo,{ton:[c1,c2],en:.0066,...o});return bindG(null,k)}
+  out.push({geo:memo(key+'k'+c1+c2,()=>K(g,{n:6500,boy:q=>q.y>1.3?.10:.075,atla:q=>q.z>0&&abs(q.x)<.03})),mat:kil})
+  const H_=memo(key+'h',()=>{const rows=[],n=40,m=16,c=B.denorm(0,1.655,-.012);for(let j=0;j<=m;j++){const t=j/m,row=[];for(let i=0;i<=n;i++){const a=-pi+i/n*2*pi,on=max(0,cos(a)),el=mix(pi/2,-1.15-.1*(1-on),t),yuz=on**1.5,rr=cos(el);let x=sin(a)*rr*.128,y=sin(el)*.158,z=cos(a)*rr*.146;if(t>.36){const k=ss(.36,.52,t)*ss(.45,.8,cos(a));const s=x<0?-1:1;x=mix(x,s*.094,k);z=mix(z,.062,k)}if(t>.75){const k=ss(.75,1,t);x*=1+.35*k;z*=1+.12*k}row.push(new V(c.x+x,c.y+y,c.z+z))}rows.push(row)}return loft(B,rows,p=>{const k=ss(1.50,1.60,p.y);return [['Head',k],['spine_03',1-k]]},{closeV:false})})
+  out.push({geo:H_,mat:std({color:c1,roughness:.95})},{geo:memo(key+'hk'+c1+c2,()=>K(H_,{n:2600,yon:-1,boy:()=>.075})),mat:kil})
+  out.push({geo:memo(key+'b',()=>mergeG([1,-1].map(s=>{const p=boynuzG(s,1.05);p.translate(0,B.denorm(0,1.775,0).y,-.005);return [bindG(B,p,'Head'),0]}))),mat:std({color:'#5b4f42',roughness:.65})})}
  return out
 }
 function makeBottom(B,id,c1,c2){
@@ -189,7 +199,7 @@ function makeBottom(B,id,c1,c2){
 }
 // boru: norm noktalar → eğri
 function tubeG(B,pts,r,bone,{seg=20,rad=7,raw=false}={}){const c=new T.CatmullRomCurve3(pts.map(p=>raw?new V(...p):B.denorm(...p))),g=new T.TubeGeometry(c,seg,r,rad,false);return bindG(B,g,bone)}
-function bindG(B,g,bone){const n=g.attributes.position.count,i=max(0,B.idx(bone));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(Array.from({length:n*4},(_,k)=>k%4?0:i),4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(Array.from({length:n*4},(_,k)=>k%4?0:1),4));if(!g.index)g.setIndex([...Array(n).keys()]);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(n*2),2));return g}
+function bindG(B,g,bone){const n=g.attributes.position.count;if(!B){g.setIndex([...Array(n).keys()]);g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(n*2),2));return g}const i=max(0,B.idx(bone));g.setAttribute('skinIndex',new T.Uint16BufferAttribute(Array.from({length:n*4},(_,k)=>k%4?0:i),4));g.setAttribute('skinWeight',new T.Float32BufferAttribute(Array.from({length:n*4},(_,k)=>k%4?0:1),4));if(!g.index)g.setIndex([...Array(n).keys()]);if(!g.attributes.uv)g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(n*2),2));return g}
 const at=(g,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>g.applyMatrix4(new T.Matrix4().compose(new V(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new V(sx,sy,sz)))
 // ── ayakkabı: ayak ölçüsünden kesit kesit taban + saya
 function footOf(B){return memo('foot'+B.key,()=>{const P=[];for(let i=0;i<B.P.length;i++)if(B.Q[i].y<.075&&B.P[i].x>0)P.push(B.P[i]);const z0=min(...P.map(p=>p.z)),z1=max(...P.map(p=>p.z)),y0=min(...P.map(p=>p.y)),n=12,s=[];for(let k=0;k<=n;k++){const z=mix(z0,z1,k/n),q=P.filter(p=>abs(p.z-z)<(z1-z0)/n*.8);const xs=q.map(p=>p.x);s.push([min(...xs),max(...xs)])}return {z0,z1,y0,at:t=>{const u=max(0,min(1,t))*n,i=min(n-1,Math.floor(u)),f=u-i;return [mix(s[i][0],s[i+1][0],f),mix(s[i][1],s[i+1][1],f)]}}})}

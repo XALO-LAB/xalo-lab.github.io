@@ -33,6 +33,7 @@ export const GAMES=[
  ['kristal','Kristal hafızası','sparkles','nota',0,'Kristal mağarada sırayla çalınan nota sayısı. Gönen.'],
  ['zindan','Mahzen','swords','kat',0,'Unutulmuş mahzende inilen en derin kat. Gönen.'],
  ['atlayis','Yüksek atlama','waves','puan',0,'34. kattan havuza tek atlayışın puanı: hareket, giriş ve hedef. Kartal.'],
+ ['zemheri','Zemheri','flame','gece',0,'Karakoncolos’u taşa bağladığın geceler. Gönen ormanı, gece.',1],
  ['sarma','Ciguranzi','leaf','%',0,'Ciguranzi kalitesi.'],
  ['dus','Duş','shower-head','sn',1,'En kısa sürede temizlen.'],
  ['ikinma','Tuvalet','toilet','sn',1,'En hızlı rahatlama.'],
