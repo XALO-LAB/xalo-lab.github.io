@@ -154,10 +154,10 @@ export function leafy(m,{tint='#ffffff',sway=1,leaf=true,flutter=1,var_=.35,moss
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+(fade?'varying vec2 vFd;':'')+'varying float vTone;varying float vH;varying float vAo;varying vec3 vWp;uniform vec3 uSun,uSunC,uEye;uniform float uSnow;'+noiseGL)
    .replace('#include <map_fragment>',`#include <map_fragment>
    diffuseColor.rgb*=1.+(vTone-.5)*${var_.toFixed(2)};${leaf?'diffuseColor.rgb*=mix(vec3(.42,.46,.5),vec3(1.12,1.1,1.02),vAo);diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.04,.78),vTone*vTone*.6);diffuseColor.rgb*=.72+.36*vnz(vWp.xz*.7+vWp.y*.5);':''}
-   ${moss?'{float mn=vnz(vWp.xz*3.+vWp.y*2.)*.6+vnz(vWp.xz*11.+vWp.y*7.)*.4;diffuseColor.rgb*=mix(.52,1.,smoothstep(-.05,.75,vH));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.062,.016)*(.5+mn),smoothstep(.55,.85,mn+.42-vH*.5)*.72);}':''}float cd=distance(vWp,cameraPosition),dz=h21(gl_FragCoord.xy);${fade?'if(dz>vFd.x||dz<=vFd.y)discard;':''}if(cd<${leaf?'3.6':'1.3'}&&dz>${leaf?'cd/2.9-.24':'(cd-.7)*2.2'})discard;{vec3 ea=uEye-cameraPosition,eb=vWp-cameraPosition;float el2=dot(ea,ea);if(el2<140.){float et=dot(eb,ea)/el2;if(et>0.&&et<${leaf?'1.02':'.93'}){float ep=length(eb-ea*et);if(ep<${leaf?'1.7':'1.05'}&&dz>smoothstep(${leaf?'.75,1.7':'.55,1.05'},ep))discard;}}}`)
+   ${moss?'{float mn=vnz(vWp.xz*3.+vWp.y*2.)*.6+vnz(vWp.xz*11.+vWp.y*7.)*.4;diffuseColor.rgb*=mix(.8,1.,smoothstep(-.05,.75,vH));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.062,.016)*(.5+mn),smoothstep(.55,.85,mn+.42-vH*.5)*.72);}':''}float cd=distance(vWp,cameraPosition),dz=h21(gl_FragCoord.xy);${fade?'if(dz>vFd.x||dz<=vFd.y)discard;':''}if(cd<${leaf?'3.6':'1.3'}&&dz>${leaf?'cd/2.9-.24':'(cd-.7)*2.2'})discard;{vec3 ea=uEye-cameraPosition,eb=vWp-cameraPosition;float el2=dot(ea,ea);if(el2<140.){float et=dot(eb,ea)/el2;if(et>0.&&et<${leaf?'1.02':'.93'}){float ep=length(eb-ea*et);if(ep<${leaf?'1.7':'1.05'}&&dz>smoothstep(${leaf?'.75,1.7':'.55,1.05'},ep))discard;}}}`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    if(uSnow>.01){float up=${leaf?'.35+.65*abs(':'('}inverseTransformDirection(vNormal,viewMatrix).y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.96),uSnow*smoothstep(.45,.85,up+(vnz(vWp.xz*3.)-.5)*.5)*${leaf?'.72':'.95'});}`)
-   .replace('#include <lights_fragment_end>',leaf?'#include <lights_fragment_end>\nreflectedLight.directSpecular*=.12;reflectedLight.indirectSpecular*=.3;reflectedLight.indirectDiffuse*=1.25;':'#include <lights_fragment_end>')
+   .replace('#include <lights_fragment_end>',leaf?'#include <lights_fragment_end>\nreflectedLight.directSpecular*=.12;reflectedLight.indirectSpecular*=.3;reflectedLight.indirectDiffuse*=1.25;':'#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=1.25;')
    .replace('#include <normal_fragment_begin>',leaf?'#include <normal_fragment_begin>\nnormal=normalize(vNormal);':'#include <normal_fragment_begin>')
    .replace('#include <opaque_fragment>',leaf?`{vec3 V=normalize(cameraPosition-vWp);float tr=pow(max(dot(-V,uSun),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.05,1.1,.5)*uSunC*tr*.2*(.4+.6*vTone);}\n#include <opaque_fragment>`:'#include <opaque_fragment>')}
  m.customProgramCacheKey=()=>'leafy'+(fade?'F':'')+leaf+sway+flutter+var_+moss+ao
@@ -282,7 +282,7 @@ export async function planting(root,renderer){
  const parts=o=>{const L=[];o.updateMatrixWorld(true);const inv=new T.Matrix4().copy(o.matrixWorld).invert();o.traverse(m=>{if(m.isMesh){const g=m.geometry.clone().applyMatrix4(new T.Matrix4().multiplyMatrices(inv,m.matrixWorld));L.push({g,m:m.material})}});return L}
  const mats=new Map(),mat=(m,o)=>{const k=m.uuid+JSON.stringify(o);if(!mats.has(k)){const c=leafy(m,o);c.userData={src:m,lo:o};mats.set(k,c)}return mats.get(k)}
  const isLeaf=m=>/leaf|twig/i.test(m.name),green={P:'#8fab8c',Q:'#84a088',A:'#7f9a78',B:'#7f9a78',S:'#f2d79c',O:'#c9d9b4'}
- const dress=(o,k)=>parts(o).map(({g,m})=>({g,m:mat(m,isLeaf(m)?{tint:green[k]||'#ffffff',flutter:k==='S'?1.8:1,ao:k==='A'||k==='B'?1.6:k==='S'?.13:.09}:{leaf:false,moss:true,tint:k==='S'?'#ffffff':'#ddcfbf'})}))
+ const dress=(o,k)=>parts(o).map(({g,m})=>({g,m:mat(m,isLeaf(m)?{tint:green[k]||'#ffffff',flutter:k==='S'?1.8:1,ao:k==='A'||k==='B'?1.6:k==='S'?.13:.09}:{leaf:false,moss:true,tint:'#ffffff'})}))
  const kinds={}
  const add=(k,lods,opt={})=>kinds[k]={lods,...opt}
  for(const k of ['A','B'])add(k,[0,1].map(i=>dress(fir.scene.getObjectByName(k+i),k)),{d:[32,86],h:15,tree:true})
@@ -292,10 +292,10 @@ export async function planting(root,renderer){
  // tekil parçaları merkeze taşı
  const single=(m,i,o)=>{const L=[];m.scene.updateMatrixWorld(true);m.scene.traverse(q=>{if(q.isMesh)L.push(q)});const q=L[i%L.length],g=q.geometry.clone().applyMatrix4(q.matrixWorld);g.computeBoundingBox();const b=g.boundingBox;g.translate(-(b.min.x+b.max.x)/2,-b.min.y,-(b.min.z+b.max.z)/2);return [{g,m:mat(q.material,o)}]}
  for(let i=0;i<4;i++){add('F'+i,[single(fern,i,{tint:'#b9c9a0',sway:0,flutter:.5})],{d:[96],small:true});add('U'+i,[single(shrub,i,{tint:'#c4cfae',sway:0,flutter:.6})],{d:[125],small:true})}
- for(let i=0;i<12;i++)add('R'+i,[single(i<6?r1:r2,i%6,{leaf:false,tint:'#b9b5ac',var_:.25})],{d:[170],cast:true})
- add('K1',[single(k1,0,{leaf:false,tint:'#c8bba8'})],{d:[160],cast:true});add('K2',[single(k2,0,{leaf:false,tint:'#c8bba8'})],{d:[160],cast:true})
- add('L1',[single(l1,0,{leaf:false,tint:'#bdb2a4'})],{d:[160],cast:true});add('L2',[single(l2,0,{leaf:false,tint:'#bdb2a4'})],{d:[160],cast:true})
- for(let i=0;i<3;i++)add('D'+i,[single(dr,i,{leaf:false,tint:'#c0b5a6'})],{d:[84]})
+ for(let i=0;i<12;i++)add('R'+i,[single(i<6?r1:r2,i%6,{leaf:false,tint:'#ffffff',var_:.25})],{d:[170],cast:true})
+ add('K1',[single(k1,0,{leaf:false,tint:'#ffffff'})],{d:[160],cast:true});add('K2',[single(k2,0,{leaf:false,tint:'#ffffff'})],{d:[160],cast:true})
+ add('L1',[single(l1,0,{leaf:false,tint:'#ffffff'})],{d:[160],cast:true});add('L2',[single(l2,0,{leaf:false,tint:'#ffffff'})],{d:[160],cast:true})
+ for(let i=0;i<3;i++)add('D'+i,[single(dr,i,{leaf:false,tint:'#ffffff'})],{d:[84]})
  for(const k in kinds)if(/^[RKL]\d/.test(k)){const g=kinds[k].lods[0][0].g;g.computeBoundingBox();const b=g.boundingBox,c=max(b.max.x-b.min.x,b.max.z-b.min.z)/44;tepe[k]=izgara({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,c,tris:geoTris(g)}).duzle()}
  // uzak görünüş: her türün resmi bir kez çizilir
  const bill=billboards(renderer,{P:kinds.P.lods[0],Q:kinds.Q.lods[0],A:kinds.A.lods[0],B:kinds.B.lods[0],S:kinds.S.lods[0]})
@@ -306,12 +306,14 @@ export async function planting(root,renderer){
   m[0]=c;m[1]=-(c*ux-s*uz);m[2]=-s;m[4]=ux*t.s;m[5]=t.s;m[6]=uz*t.s;m[8]=s;m[9]=-(s*ux+c*uz);m[10]=c;m[12]=t.x;m[13]=t.y;m[14]=t.z;m[15]=1;return m}
  for(const t of trees){t.m=M4(t);const c=ci(t.x,t.z);c.T.push(t);c.y+=t.y}for(const t of props){t.m=M4(t);ci(t.x,t.z).P.push(t)}for(const c of cells)c.y=c.T.length?c.y/c.T.length:ground(c.x,c.z)
  const bw=d=>min(9,max(1.6,d*.13)) // geçiş bandının yarısı
- const pool=(lod,cap,cast,lo=0,hi=0)=>{const fu={value:new T.Vector4(-9,1,1e6,1)},fd=(m)=>{const c=leafy(m,{...m.userData.lo,fade:{u:fu}});return c};const a=new T.InstancedBufferAttribute(new Float32Array(cap*16),16);a.setUsage(T.DynamicDrawUsage);const ms=lod.map(({g,m})=>{const o=new T.InstancedMesh(g,hi?fd(m.userData.src):m,1);if(hi)o.material.userData=m.userData;o.instanceMatrix=a;o.count=0;o.frustumCulled=false;o.castShadow=cast;o.receiveShadow=true;root.add(o);return o});return {a,ms,cap,n:0,lo,hi,fu}}
+ const pool=(lod,cap,cast,lo=0,hi=0)=>{const fu={value:new T.Vector4(-9,1,1e6,1)},fd=(m)=>{const c=leafy(m.userData.src,{...m.userData.lo,fade:{u:fu}});return c};const a=new T.InstancedBufferAttribute(new Float32Array(cap*16),16);a.setUsage(T.DynamicDrawUsage);const ms=lod.map(({g,m})=>{const o=new T.InstancedMesh(g,hi?fd(m):m,1);if(hi)o.material.userData=m.userData;o.instanceMatrix=a;o.count=0;o.frustumCulled=false;o.castShadow=cast;o.receiveShadow=true;root.add(o);return o});return {a,ms,cap,n:0,lo,hi,fu}}
  for(const [k,q] of Object.entries(kinds)){if(q.tree)q.pools=q.lods.map((l,i)=>pool(l,[320,1100,2800][i],false,i?q.d[i-1]:0,q.d[i]));else q.pools=[pool(q.lods[0],q.small?1400:420,!!q.cast,0,q.d[0])]}
  kinds.Q.pools[1]=kinds.P.pools[1];kinds.Q.pools[2]=kinds.P.pools[2]
  // ağaç gölgesi bir alt biçimden düşer (Y: yakın çam), uzaktakiler en hafifinden (yalnız gölge geçişinde görünür)
- const shadowMat=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),sh={P:shadowPool(kinds.P.lods[2]),A:shadowPool(kinds.A.lods[1]),S:shadowPool(kinds.S.lods[1]),Y:shadowPool(kinds.P.lods[1])}
- function shadowPool(l){const q=pool(l,500,true);for(const o of q.ms){const m=o.material;o.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:T.DoubleSide});o.material=shadowMat;o.renderOrder=-50}return q}
+ const sh={P:shadowPool(kinds.P.lods[2]),A:shadowPool(kinds.A.lods[1]),S:shadowPool(kinds.S.lods[1]),Y:shadowPool(kinds.P.lods[1])}
+ function shadowPool(l){const q=pool(l,500,true);for(const o of q.ms){const m=o.material;let n=0
+  // gölge geçişi yaprak dokusunu bu malzemeden okur; dokusuz kalırsa yapraklar düz levha gibi gölge düşürür. Ana geçişte hiç çizilmez
+  o.material=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false,map:m.map,alphaTest:m.alphaTest,side:T.DoubleSide});o.onBeforeRender=()=>{n=o.count;o.count=0};o.onAfterRender=()=>{o.count=n};o.renderOrder=-50}return q}
  const pushM=(p,m)=>{if(p.n<p.cap){p.a.array.set(m,p.n*16);p.n++}}
  const last={x:1e9,z:1e9,yaw:9,q:0},fr=new T.Frustum(),pm=new T.Matrix4(),sph=new T.Sphere()
  let quality=1,stats={}
