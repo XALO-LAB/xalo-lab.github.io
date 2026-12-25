@@ -8,7 +8,7 @@
   const TABAN = adres.replace(/\/+$/, ''), AZ_IYI = window.GONENCIYIZ_AZ_IYI || [];
   // Oyunun tarayıcıda tuttuğu, oyuncuya ait kayıtlar. Cihaz ayarları ve lekeler bilerek dışarıda.
   const KAYITLAR = ['gz-offline', 'gonenciyiz.stats', 'gonenciyiz.v6', 'gonenciyiz.gonen', 'gz-needs', 'gz-bag-v1'];
-  const SKORLAR = 'gonenciyiz.scores', HESAP = 'gz-hesap', KAYIT_SINIRI = 200_000, TABLO_OMRU = 120_000;
+  const SKORLAR = 'gonenciyiz.scores', HESAP = 'gz-hesap', KAYIT_SINIRI = 200_000, TABLO_OMRU = 15_000;
 
   // GM hesabının e-posta özeti. Adres açık yazılmaz; sunucu/gm.js aynı özeti kullanır.
   const GM_OZETI = '465f34025afffc6e34b6eddb3958a55bbfb2ab8764e297ed81e831355d1f171c';
@@ -20,6 +20,8 @@
   const arti = (n) => (Number.isFinite(+n) ? Math.max(0, +n) : 0);
   const iyisi = (oyun, a, b) => (AZ_IYI.includes(oyun) ? Math.min(a, b) : Math.max(a, b));
   const kucukAd = (k) => /^[a-z0-9_]{1,24}$/i.test(k);
+  // Veritabanı kuralı oyun adında büyük harf kabul etmez: kanatK orada kanat_k diye durur.
+  const depoAdi = (o) => o.replace(/[A-Z]/g, (h) => '_' + h.toLowerCase()), oyunAdi = (o) => o.replace(/_([a-z])/g, (_, h) => h.toUpperCase());
 
   let hesap = oku(HESAP);                      // {uid, ad, yuz, zaman}: bu tarayıcıdaki ilerlemenin sahibi
   const api = window.GONENCIYIZ_HESAP = { get ad() { return hesap?.ad; }, odada: () => false, skorEkle, skorTablosu, gm: !!hesap?.gm, jeton: () => U.jeton() };
@@ -47,9 +49,12 @@
   }
   function skorEkle({ game, score, total, stats }) {
     yaz(kuyruk(), ekle(bekleyen(), game ? { [game]: { best: score, total: total ?? score, plays: 1 } } : {}, stats));
-    if (game) tabloZamani = 0;
+    // Oyun sonucu hemen gider; serbest zaman sayaçları birikip topluca.
+    const ne = Date.now() + (game ? 0 : 10_000);
+    if (gonderim && gonderimAni <= ne) return;
     clearTimeout(gonderim);
-    gonderim = setTimeout(gonder, game ? 1500 : 10_000);
+    gonderimAni = ne;
+    gonderim = setTimeout(() => { gonderim = 0; gonder(); }, ne - Date.now());
   }
 
   // Oyun başlamadan: kendi adımız dışındaki satırlar buluttan gelir, eski kopyaları at.
@@ -69,25 +74,58 @@
   }
 
   // ----- Ortak tablo -----
-  let tablo = null, tabloZamani = 0;
+  // Veritabanı değişen satırı kendisi yollar (Firebase REST akışı). Akış yoksa tablo eskidikçe yeniden okunur.
+  let tablo = null, tabloZamani = 0, akis = null, akisCanli = false, haber = 0;
+  function akisAc() {
+    if (akis || !TABAN || !window.EventSource) return;
+    akis = new EventSource(`${TABAN}/gonenciyiz/oyuncular.json`);
+    const isle = (yama) => (e) => {
+      const { path, data } = JSON.parse(e.data), yer = path.split('/').filter(Boolean);
+      if (!yer.length && !yama) tablo = data || {};
+      else {
+        if (!akisCanli) return;
+        let h = tablo;
+        for (const p of yama ? yer : yer.slice(0, -1)) h = h[p] && typeof h[p] === 'object' ? h[p] : (h[p] = {});
+        // Yamanın anahtarı da yol olabilir: "oyunlar/dart/best"
+        for (const [k, v] of Object.entries(yama ? data : { [yer.at(-1)]: data })) {
+          const alt = k.split('/').filter(Boolean), son = alt.pop();
+          let g = h;
+          for (const p of alt) g = g[p] && typeof g[p] === 'object' ? g[p] : (g[p] = {});
+          if (v === null) delete g[son]; else g[son] = v;
+        }
+      }
+      akisCanli = true;
+      if (!haber) haber = setTimeout(() => { haber = 0; api.degisti?.(); }, 60);
+    };
+    akis.addEventListener('put', isle(false));
+    akis.addEventListener('patch', isle(true));
+    akis.onerror = () => {                     // tarayıcı çoğu kopmada kendisi yeniden bağlanır, ilk iletide tablo baştan gelir
+      akisCanli = false; tabloZamani = 0;
+      if (akis.readyState === 2) { akis = null; setTimeout(akisAc, 20_000); }
+    };
+  }
   async function skorTablosu() {
     if (!TABAN) throw new TypeError('Skor deposu yok');
-    if (!tablo || Date.now() - tabloZamani > TABLO_OMRU) {
+    akisAc();
+    if (!akisCanli && (!tablo || Date.now() - tabloZamani > TABLO_OMRU)) {
       const y = await fetch(`${TABAN}/gonenciyiz/oyuncular.json`, { cache: 'no-store' });
       if (!y.ok) throw new TypeError('Skorlara ulaşılamadı');
-      tablo = (await y.json()) || {};
-      tabloZamani = Date.now();
+      const yeni = (await y.json()) || {};
+      if (!akisCanli) { tablo = yeni; tabloZamani = Date.now(); }
     }
     const t = { users: [], games: {}, stats: {} };
-    for (const [uid, k] of Object.entries(tablo)) {
+    // Hesabın ya da misafirin henüz tabloda satırı yoksa bekleyenleriyle görünsün.
+    const kim = hesap?.uid ?? '', satirlar = { [kim]: { ad: hesap?.ad ?? oku('gz-offline')?.profile?.name }, ...tablo };
+    for (const [uid, k] of Object.entries(satirlar)) {
       if (typeof k?.ad !== 'string') continue;
-      const ben = uid === hesap?.uid, ad = ben ? hesap.ad : k.ad;
+      const ben = uid === kim, ad = ben && hesap ? hesap.ad : k.ad;
       t.users.push(ad);
       const oyunlar = {}, sayac = {};
-      for (const [o, v] of Object.entries(k.oyunlar || {})) if (Number.isFinite(v?.best)) oyunlar[o] = { best: v.best, total: yuvarla(arti(v.total)), plays: arti(v.plays), at: arti(v.at) };
+      for (const [o, v] of Object.entries(k.oyunlar || {})) if (Number.isFinite(v?.best)) oyunlar[oyunAdi(o)] = { best: v.best, total: yuvarla(arti(v.total)), plays: arti(v.plays), at: arti(v.at) };
       for (const [s, n] of Object.entries(k.sayac || {})) sayac[s] = yuvarla(arti(n));
-      if (ben) {                               // henüz yazılmamış olanlar da görünsün
-        const b = ekle({ oyunlar, sayac }, bekleyen().oyunlar, bekleyen().sayac);
+      const q = ben && bekleyen();
+      if (ben && !q.yolda) {                   // henüz yazılmamış olanlar da görünsün; yoldakiler tabloya girmiş olabilir, iki kez sayılmasın
+        const b = ekle({ oyunlar, sayac }, q.oyunlar, q.sayac);
         for (const o in b.oyunlar) b.oyunlar[o].at ??= Date.now();
       }
       for (const o in oyunlar) (t.games[o] ??= {})[ad] = oyunlar[o];
@@ -98,34 +136,90 @@
   }
 
   // ----- Hesaba yazma -----
-  let U = null, acik = false, bayat = false, gonderim = 0, sonKayit = '', kapali = false;   // U: uyelik.js, acik: girişli ve hesap bu tarayıcıya bağlı, kapali: son yazma başarısız
+  let U = null, acik = false, bayat = false, gonderim = 0, gonderimAni = 0, sonKayit = '', kapali = false;   // U: uyelik.js, acik: girişli ve hesap bu tarayıcıya bağlı, kapali: son yazma başarısız
   const yol = (alt) => `gonenciyiz/${alt}/${hesap.uid}`;
-  // Aynı anda açık iki sekme aynı kuyruğu iki kez yazmasın.
-  const gonder = () => (acik ? navigator.locks.request('gz-skor', async () => {
-    const k = kuyruk(), b = bekleyen(k);
-    if (bos(b)) return true;
-    const kok = yol('oyuncular'), artir = (n) => ({ '.sv': { increment: n } }), veri = { [kok + '/ad']: hesap.ad };
+  // Sayfa kapanırken başlayan yazma da tamamlansın diye keepalive (tarayıcı sınırı 64 KB).
+  async function yama(veri) {
+    const govde = JSON.stringify(veri);
+    const y = await fetch(`${TABAN}/.json?auth=${await U.jeton()}`, { method: 'PATCH', body: govde, keepalive: govde.length < 30_000 });
+    if (y.status === 401 || y.status === 403) throw new U.Red(y.status);
+    if (!y.ok) throw new Error(y.status);
+  }
+  // Gönderilenleri kuyruktan düşer; yazma sürerken eklenenler kalır.
+  function dus(q, b) {
+    for (const o in b.oyunlar) {
+      const s = q.oyunlar[o];
+      if (!s) continue;
+      s.plays -= b.oyunlar[o].plays; s.total = yuvarla(s.total - b.oyunlar[o].total);
+      if (s.plays <= 0) delete q.oyunlar[o];
+    }
+    for (const s in b.sayac) if (!((q.sayac[s] = yuvarla(arti(q.sayac[s]) - b.sayac[s])) > 0)) delete q.sayac[s];
+    return q;
+  }
+  async function parcaYaz(k, b, satir) {
+    const kok = yol('oyuncular'), artir = (n) => ({ '.sv': { increment: n } }), veri = { [kok + '/ad']: hesap.ad }, sonra = { oyunlar: {}, sayac: {} };
     for (const [o, v] of Object.entries(b.oyunlar)) {
-      const eski = await U.istek(TABAN, `${kok}/oyunlar/${o}/best`);
+      const d = depoAdi(o), eski = satir?.oyunlar?.[d], y = `${kok}/oyunlar/${d}`;
+      sonra.oyunlar[o] = arti(eski?.plays) + v.plays;
       Object.assign(veri, {
-        [`${kok}/oyunlar/${o}/best`]: eski === null ? v.best : iyisi(o, eski, v.best), [`${kok}/oyunlar/${o}/total`]: artir(v.total),
-        [`${kok}/oyunlar/${o}/plays`]: artir(v.plays), [`${kok}/oyunlar/${o}/at`]: { '.sv': 'timestamp' },
+        [y + '/best']: Number.isFinite(eski?.best) ? iyisi(o, eski.best, v.best) : v.best, [y + '/total']: artir(v.total),
+        [y + '/plays']: artir(v.plays), [y + '/at']: { '.sv': 'timestamp' },
       });
     }
-    for (const [s, n] of Object.entries(b.sayac)) veri[`${kok}/sayac/${s}`] = artir(n);
-    await U.istek(TABAN, '', veri);
-    const simdi = bekleyen(k);                 // yazma sürerken eklenenler kalsın
-    for (const o in b.oyunlar) {
-      const s = simdi.oyunlar[o];
-      s.plays -= b.oyunlar[o].plays; s.total = yuvarla(s.total - b.oyunlar[o].total);
-      if (!s.plays) delete simdi.oyunlar[o];
+    for (const [s, n] of Object.entries(b.sayac)) { veri[`${kok}/sayac/${s}`] = artir(n); sonra.sayac[s] = arti(satir?.sayac?.[s]) + n; }
+    // Yanıt gelmeden sayfa kapanırsa yazılıp yazılmadığı sonraki girişte buradan anlaşılır.
+    yaz(k, { ...bekleyen(k), yolda: { ...b, sonra } });
+    try { await yama(veri); } catch (e) {
+      if (e instanceof U.Red) { const q = bekleyen(k); delete q.yolda; yaz(k, q); }
+      throw e;
     }
-    for (const s in b.sayac) if (!(simdi.sayac[s] = yuvarla(simdi.sayac[s] - b.sayac[s]))) delete simdi.sayac[s];
-    yaz(k, simdi);
+    const q = dus(bekleyen(k), b);
+    delete q.yolda;
+    yaz(k, q);
+    // Akış birazdan aynısını getirecek; o arada biten yeni oyun eski rekora bakıp bunu ezmesin.
+    const s = tablo?.[hesap.uid]?.oyunlar;
+    if (s) for (const [o, v] of Object.entries(b.oyunlar)) { const g = (s[depoAdi(o)] ??= {}); g.best = Number.isFinite(g.best) ? iyisi(o, g.best, v.best) : v.best; }
+  }
+  const yazilmis = ({ sonra }, satir) => Object.entries(sonra.oyunlar).every(([o, n]) => arti(satir?.oyunlar?.[depoAdi(o)]?.plays) >= n)
+    && Object.entries(sonra.sayac).every(([s, n]) => arti(satir?.sayac?.[s]) >= n - .05);
+  // Aynı anda açık iki sekme aynı kuyruğu iki kez yazmasın.
+  const gonder = () => (acik ? navigator.locks.request('gz-skor', async () => {
+    const k = kuyruk();
+    let b = bekleyen(k), satir = null;
+    if (bos(b) && !b.yolda) return true;
+    if (akisCanli && !b.yolda) satir = tablo[hesap.uid];
+    else satir = await U.istek(TABAN, yol('oyuncular'));
+    if (b.yolda) {
+      if (yazilmis(b.yolda, satir)) dus(b, b.yolda);
+      delete b.yolda;
+      yaz(k, b);
+      if (bos(b)) return true;
+    }
+    let red = null;
+    const { oyunlar, sayac } = b;
+    try { await parcaYaz(k, { oyunlar, sayac }, satir); } catch (e) {
+      if (!(e instanceof U.Red)) throw e;
+      // Kuralların geri çevirdiği tek kayıt ötekileri de durdurmasın: her birini ayrı dene.
+      for (const p of [...Object.entries(oyunlar).map(([o, v]) => ({ oyunlar: { [o]: v }, sayac: {} })), { oyunlar: {}, sayac }]) {
+        if (!bos(p)) await parcaYaz(k, p, satir).catch((h) => { if (!(h instanceof U.Red)) throw h; red = h; });
+      }
+    }
     tabloZamani = 0;
+    if (red) throw red;
     kapali = false;
     return true;
   }).catch((e) => { kapali = true; console.warn('Skor yazılamadı, tarayıcıda bekliyor.', e); return e instanceof U.Red ? 'red' : false; }) : Promise.resolve(false));
+  // Bu tarayıcıdaki rekor hesaptakinden iyiyse hesabı düzelt (v37'ye kadar süreli oyunlarda en kötü süre yazılıyordu).
+  async function rekorlariOnar() {
+    const benim = oku(SKORLAR)?.games || {}, satir = await U.istek(TABAN, yol('oyuncular')), b = bekleyen();
+    for (const [o, t] of Object.entries(benim)) {
+      const v = t?.[hesap.ad]?.best, bulut = satir?.oyunlar?.[depoAdi(o)]?.best, eski = Number.isFinite(bulut) ? bulut : b.oyunlar[o]?.best;
+      if (Number.isFinite(v) && Number.isFinite(eski) && v !== eski && iyisi(o, v, eski) === v) {
+        b.oyunlar[o] = { total: 0, plays: 0, ...b.oyunlar[o], best: v };
+      }
+    }
+    yaz(kuyruk(), b);
+  }
 
   const paket = () => JSON.stringify(Object.fromEntries(KAYITLAR.map((k) => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null)));
   async function kaydet() {
@@ -136,14 +230,14 @@
     hesap.zaman = Math.max(Date.now(), hesap.zaman + 1);
     yaz(HESAP, hesap);                         // yanıt gelmeden sayfa kapanırsa bu tarayıcı geride sayılmasın
     try {
-      await U.istek(TABAN, '', { [yol('kayitlar')]: { zaman: hesap.zaman, veri } });
+      await yama({ [yol('kayitlar')]: { zaman: hesap.zaman, veri } });
       sonKayit = veri;
       kapali = false;
       return true;
     } catch (e) { kapali = true; return e instanceof U.Red ? 'red' : false; }
   }
   setInterval(() => { if (!document.hidden) { kaydet(); gonder(); } }, 60_000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { gonder(); kaydet(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { api.bosalt?.(); gonder(); kaydet(); } });
 
   // Oyunun açık modülleri eski veriyi geri yazmasın diye önce kayıtları kilitle, sonra sayfayı yenile.
   function yenile(kayitlar) {
@@ -191,7 +285,7 @@
     acik = true;
     if (tablo) delete window.assetList;
     ciz();
-    gonder();
+    rekorlariOnar().catch(() => {}).then(gonder);
     kaydet();
   }
 

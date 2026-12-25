@@ -52,29 +52,38 @@ export const FREE=[['pvpKill','PvP öldürme','crosshair'],['pvpWin','PvP galibi
 const KEY='gonenciyiz.scores'
 export function makeScores({name,notify,bank}){
  let D=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}})();D.users=D.users||[];D.games=D.games||{};D.stats=D.stats||{};D.queue=D.queue||[]
- let pend={},timer=0,listeners=new Set(),online=null
+ let pend={},timer=0,kendi=null,listeners=new Set(),online=null
  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}},me=()=>name()||'Misafir',low=g=>!!GAMES.find(x=>x[0]===g)?.[4],cum=g=>!!GAMES.find(x=>x[0]===g)?.[6]
  const changed=()=>{for(const f of listeners)f()}
  async function post(b){const res=await fetch('/api/scores',{method:'POST',headers:{'Content-Type':'application/json','X-Kartal':'scores'},body:JSON.stringify({...b,name:me()})});if(!res.ok)throw Error(res.status);return res.json()}
  async function pull(){try{const res=await fetch('/api/scores',{cache:'no-store'});if(!res.ok)throw Error(res.status);merge(await res.json());online=true;flushQueue()}catch{online=false}}
  // iki kayıt kümesini birleştirir; en iyi değer ve büyük sayaç korunur
- function merge(r){for(const u of r.users||[])if(!D.users.includes(u))D.users.push(u);for(const [g,t] of Object.entries(r.games||{}))for(const [u,v] of Object.entries(t)){const a=(D.games[g]=D.games[g]||{})[u];D.games[g][u]=a?{best:low(g)?Math.min(a.best,v.best):Math.max(a.best,v.best),total:Math.max(a.total||0,v.total||0),plays:Math.max(a.plays||0,v.plays||0),at:Math.max(a.at||0,v.at||0)}:v}
-  for(const [u,s] of Object.entries(r.stats||{})){const a=D.stats[u]=D.stats[u]||{};for(const k in s)a[k]=Math.max(a[k]||0,s[k])}save();changed()}
+ function merge(r){const once=JSON.stringify([D.users,D.games,D.stats]);for(const u of r.users||[])if(!D.users.includes(u))D.users.push(u);for(const [g,t] of Object.entries(r.games||{}))for(const [u,v] of Object.entries(t)){const a=(D.games[g]=D.games[g]||{})[u];D.games[g][u]=a?{best:low(g)?Math.min(a.best,v.best):Math.max(a.best,v.best),total:Math.max(a.total||0,v.total||0),plays:Math.max(a.plays||0,v.plays||0),at:Math.max(a.at||0,v.at||0)}:v}
+  for(const [u,s] of Object.entries(r.stats||{})){const a=D.stats[u]=D.stats[u]||{};for(const k in s)a[k]=Math.max(a[k]||0,s[k])}if(JSON.stringify([D.users,D.games,D.stats])!==once){save();changed()}}
  async function flushQueue(){while(D.queue.length){try{await post(D.queue[0])}catch{return}D.queue.shift();save()}}
  function submit(game,score,total=score){
   if(!Number.isFinite(score))return null
   const u=me(),t=D.games[game]=D.games[game]||{},a=t[u],rec=!a||(low(game)?score<a.best:score>a.best)
   score=Math.round(score*10)/10;t[u]={best:rec?score:a.best,total:Math.round(((a?.total||0)+total)*10)/10,plays:(a?.plays||0)+1,at:Date.now()};if(!D.users.includes(u))D.users.push(u)
-  D.queue.push({game,score,total});if(D.queue.length>200)D.queue.shift();save();changed();flushQueue()
+  D.queue.push({game,score,total});if(D.queue.length>200)D.queue.shift();save();changed();flushQueue();kendi?.()
   if(rec&&a&&!cum(game)){const G=GAMES.find(x=>x[0]===game);notify?.(G[1]+' rekoru: '+score+' '+G[3],1800);bank?.play('jingles_NES04',{vol:.4,jitter:0})}
   return {rec,rank:rank(game).findIndex(r=>r.name===u)+1}
  }
- function stat(k,n=1){if(!n)return;const s=D.stats[me()]=D.stats[me()]||{};s[k]=(s[k]||0)+n;pend[k]=(pend[k]||0)+n;if(!timer)timer=setTimeout(()=>{timer=0;const b={stats:pend};pend={};for(const q in b.stats)b.stats[q]=Math.round(b.stats[q]*10)/10;D.queue.push(b);save();changed();flushQueue()},6000)}
+ function stat(k,n=1){if(!n)return;const s=D.stats[me()]=D.stats[me()]||{};s[k]=(s[k]||0)+n;pend[k]=(pend[k]||0)+n;if(!timer)timer=setTimeout(bosalt,6000)}
+ function bosalt(){if(!timer)return;clearTimeout(timer);timer=0;const b={stats:pend};pend={};for(const q in b.stats)b.stats[q]=Math.round(b.stats[q]*10)/10;D.queue.push(b);save();changed();flushQueue();kendi?.()}
+ // odadakilere yollanan kendi satırım ve onlardan gelen satır (ağ bağı game.js'te)
+ const satirim=()=>{const u=me(),g={};for(const k in D.games)if(D.games[k][u])g[k]=D.games[k][u];return {g,s:D.stats[u]||{}}}
+ function odadan(ad,d){if(!ad||ad===me()||!d||typeof d!=='object')return
+  const sayi=v=>Number.isFinite(v)?v:0,r={users:[ad],games:{},stats:{[ad]:{}}}
+  for(const G of GAMES){const v=d.g?.[G[0]];if(Number.isFinite(v?.best))r.games[G[0]]={[ad]:{best:v.best,total:sayi(v.total),plays:sayi(v.plays),at:sayi(v.at)}}}
+  for(const [k] of FREE)if(Number.isFinite(d.s?.[k]))r.stats[ad][k]=d.s[k]
+  merge(r)}
  const users=()=>{const u=[...D.users];if(!u.includes(me()))u.push(me());return u}
  function rank(game){const t=D.games[game]||{};const C=cum(game);return users().map(n=>{const v=t[n]||{best:null,total:0,plays:0};return {name:n,me:n===me(),...v,show:v.best==null?null:C?v.total:v.best}}).sort((a,b)=>C?(a.show==null)-(b.show==null)||b.total-a.total||b.best-a.best||a.name.localeCompare(b.name,'tr'):(a.best==null)-(b.best==null)||(low(game)?a.best-b.best:b.best-a.best)||b.total-a.total||a.name.localeCompare(b.name,'tr'))}
  const statsOf=n=>D.stats[n]||{}
- setTimeout(pull,1500);setInterval(()=>{if(!document.hidden)pull()},30000)
- return {submit,stat,rank,users,statsOf,me,pull,on:f=>{listeners.add(f);return()=>listeners.delete(f)},get online(){return online},data:D}
+ const H=window.GONENCIYIZ_HESAP;if(H){H.degisti=pull;H.bosalt=bosalt}   // ortak tablo değişince hemen, sayfa kapanırken son sayaçlar
+ setTimeout(pull,300);setInterval(()=>{if(!document.hidden)pull()},30000)
+ return {submit,stat,rank,users,statsOf,me,pull,satirim,odadan,set kendi(f){kendi=f},on:f=>{listeners.add(f);return()=>listeners.delete(f)},get online(){return online},data:D}
 }
 // ── duvardaki skor tabloları: şeffaf neon. Tek geometri, tuval dokusu yalnız skor değişince çizilir
 export function makeBoards({scene,scores}){
@@ -82,8 +91,9 @@ export function makeBoards({scene,scores}){
  const W=512,H=512
  // şeffaf neon: zemin yok, yalnız ışıklı çizgi ve yazı. Açık duvarda doygun renk, camda ve koyu duvarda beyaz çekirdek.
  const NEON={basket:'#ff7a1a',dart:'#ff2e63',strike:'#19c8ff',sarma:'#009a47',dus:'#0a7dff',ikinma:'#d4ff1e',pompa:'#ff4fd8',futbol:'#d4ff1e',poligon:'#ff7a1a'}
- function draw(b){
-  const c=b.c.getContext('2d'),G=GAMES.find(g=>g[0]===b.game),rows=scores.rank(b.game).filter((r,i)=>i<4),n=NEON[b.game]||'#d4ff1e'
+ function draw(b,zorla=1){
+  const c=b.c.getContext('2d'),G=GAMES.find(g=>g[0]===b.game),rows=scores.rank(b.game).filter((r,i)=>i<4),n=NEON[b.game]||'#d4ff1e',iz=JSON.stringify(rows.map(r=>[r.name,r.show,r.me]))
+  if(!zorla&&b.iz===iz)return;b.iz=iz
   c.clearRect(0,0,W,H);c.lineCap=c.lineJoin='round';c.textBaseline='middle'
   const glow=(f,core,g1=26,g2=9)=>{if(!b.light){c.shadowColor='#000000b0';c.shadowBlur=10;c.shadowOffsetY=0;f(n)}c.shadowColor=n;c.shadowBlur=g1;f(n);c.shadowBlur=g2;f(n);c.shadowBlur=0;f(core)}
   const text=(t,x,y,font,al,core)=>{c.font=font;c.textAlign=al;glow(col=>{c.fillStyle=col;c.fillText(t,x,y)},core,20,7)}
@@ -103,7 +113,7 @@ glow(col=>{c.strokeStyle=col;c.lineWidth=b.light?11:col===n?14:9;c.strokeText(t,
  }
  // noktadan yöne ışın: çarptığı duvara asar
  function mount(game,x,y,z,dx,dz,w,max=6,light=true){caster.set(new T.Vector3(x,y,z),new T.Vector3(dx,0,dz).normalize());caster.far=max;const hit=caster.intersectObject(scene,true).find(h=>h.object.isMesh&&h.object.visible&&!h.object.isSkinnedMesh&&Math.abs((h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):new T.Vector3()).dot(caster.ray.direction))>.9);if(!hit)return null;return add(game,hit.point,new T.Vector3(-dx,0,-dz).normalize(),w,light)}
- let dirty=0;scores.on(()=>dirty=1);document.fonts?.ready.then(()=>dirty=1)
- return {add,mount,list,update(){if(dirty){dirty=0;list.forEach(draw)}const t=performance.now()/1000;for(const b of list){const f=(t*.13+b.ph)%7;b.m.opacity=f<.09&&Math.sin(t*90)>0?.55:.97}},visible(v){list.forEach(b=>b.g.visible=b.garden?!v:v)}}
+ let dirty=0,zorla=0;scores.on(()=>dirty=1);document.fonts?.ready.then(()=>dirty=zorla=1)
+ return {add,mount,list,update(){if(dirty){dirty=0;for(const b of list)draw(b,zorla);zorla=0}const t=performance.now()/1000;for(const b of list){const f=(t*.13+b.ph)%7;b.m.opacity=f<.09&&Math.sin(t*90)>0?.55:.97}},visible(v){list.forEach(b=>b.g.visible=b.garden?!v:v)}}
 }
 

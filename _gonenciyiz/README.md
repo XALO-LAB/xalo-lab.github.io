@@ -51,7 +51,8 @@ Son komut değişen her dosya için çalışır, çakışan yerleri işaretler. 
 - Sunucu 15 dakika boş kalınca uyur, uyanması yaklaşık bir dakika sürer. Sayfa açılır açılmaz uyandırılır.
 - Sunucu yeniden başlayınca açık odalar kapanır. Skorlar etkilenmez, orada durmaz.
 - Skorlar ve istatistikler Firebase'de `gonenciyiz/oyuncular`, ilerleme (yetenek, jeton, görünüm, çanta) `gonenciyiz/kayitlar` altında kalıcı durur. Kurallar `_sohbet/kurallar.json` içinde; dosya değişince Firebase'de yeniden yayınlanmalı.
-- Misafirin skorları kendi tarayıcısında birikir, ortak tabloda görünmez. Giriş yapınca hesabına eklenir.
+- Misafirin skorları kendi tarayıcısında birikir, ortak tabloda görünmez; aynı odadakiler birbirinin satırını doğrudan alır. Giriş yapınca hesabına eklenir.
+- Oyun kimliğinde büyük harf olabilir ama veritabanı kuralı kabul etmez: `hesap.js` → `depoAdi` kanatK için kanat_k yazar.
 - Hesapta kayıt varsa girişte o geçerlidir; tarayıcıdaki misafir ilerlemesinden yalnızca skor ve istatistikler eklenir.
 - Takım maçını oyuncuların tarayıcıları yürütür, sunucu paketleri dağıtır.
 - Skorları oyuncunun tarayıcısı bildirir; hile yapmak isteyen yapabilir.

@@ -34,8 +34,8 @@ function showdown(S,api){S.show=true;S.who=-1;const A=[...Array(S.n).keys()].fil
  const T=[...S.tot];for(const l of lv){let m=0;for(let p=0;p<S.n;p++)m+=max(0,min(T[p],l)-pr);const E=A.filter(p=>S.tot[p]>=l),b=max(...E.map(p=>val[p])),W=E.filter(p=>val[p]===b).sort((a,c)=>(a-S.btn-1+S.n)%S.n-(c-S.btn-1+S.n)%S.n),sh=floor(m/W.length);W.forEach((p,i)=>win[p]=(win[p]||0)+sh+(i===0?m-sh*W.length:0));nm=nm||HN[cls(b)];pr=l}
  {const over=S.tot.reduce((a,t)=>a+max(0,t-pr),0);if(over){const w=+Object.keys(win)[0];win[w]+=over}}
  for(const p in win){S.stack[p]+=win[p];S.lab[p]='+'+win[p];api.score(+p,'poker',win[p],win[p])}for(const p of A)if(!win[p])S.lab[p]=HN[cls(val[p])];const best=A.reduce((a,p)=>val[p]>val[a]?p:a,A[0]);S.res={win,name:HN[cls(val[best])],show:A};S.wait=5.5;S.go=0;api.sfx('fis')}
-registerTableGame({id:'poker',name:'Poker',min:2,max:6,time:30,info:'Texas Hold’em, limitsiz. Fişler oyun fişidir. Körler on elde bir ikiye katlanır.',
- options:[{k:'fis',v:[[500,'500 fiş'],[1000,'1000 fiş'],[2500,'2500 fiş']],d:1}],
+registerTableGame({id:'poker',name:'Poker',kisa:'En iyi beş kart potu alır',min:2,max:6,time:30,info:'Texas Hold’em, limitsiz. Fişler oyun fişidir. Körler on elde bir ikiye katlanır.',
+ options:[{k:'fis',ad:'Başlangıç fişi',v:[[500,'500 fiş'],[1000,'1000 fiş'],[2500,'2500 fiş']],d:1}],
  help:'<p>Herkese iki kapalı kart, masaya sırayla üç, bir, bir açık kart. En iyi beş kart kazanır.</p><p>Sıralama: per, döper, üçlü, kent, renk, full, kare, kent flöş.</p><p>Pas: elden çık. Gör: bahsi eşitle. Artır: bahsi yükselt.</p>',
  setup:({n,names,bots,opt})=>{const A=v=>Array(n).fill(v),S={n,names:[...names],bots:[...bots],start:opt.fis,stack:A(opt.fis),buy:A(0),bet:A(0),tot:A(0),fold:A(false),all:A(false),out:A(false),acted:A(false),gor:A(0),lab:A(''),hole:A([]),board:[],deck:[],btn:floor(random()*n),who:-1,cur:0,minR:20,bb:max(10,opt.fis/50),h:0,res:null,wait:0,turnKey:0,go:0,show:false};hand(S,{sfx(){}});return S},
  rename(S,p,name,bot){S.names[p]=name;S.bots[p]=bot;if(!bot&&S.stack[p]<=0)S.stack[p]=S.start},
@@ -60,9 +60,9 @@ registerTableGame({id:'poker',name:'Poker',min:2,max:6,time:30,info:'Texas Hold�
   for(let p=0;p<v.n;p++){const a=L.at(p,.40);if(v.res?.win?.[p])o.push({id:'w'+v.h+p,t:'chips',v:v.res.win[p],...L.at(p,.44),from:{x:0,z:.1}});if(v.bet[p])o.push({id:'k'+p+v.h,t:'chips',v:v.bet[p],...a,from:L.at(p,.7)});if(v.stack[p]>0)o.push({id:'s'+p,t:'chips',v:v.stack[p],...L.at(p,.66,.20),anlik:1})
    if(p===v.btn)o.push({id:'btn',t:'disc',text:'D',...L.at(p,.52,-.16)});if(!v.fold[p])(v.has[p]?v.hole[p]:[]).forEach((c,i)=>{const w=v.res&&c,q=L.at(p,p===me?.60:.62,(i-.5)*(w||p===me?.09:.05));o.push({id:'h'+v.h+p+i,t:'card',f:c||null,...q,y:i*.0012,dl:.12*(p+i*v.n)*(v.board.length?0:1)+.01,s:p===me||w?1.25:1})})}
   return o},
- hud(v,{me}){const my=me>=0,turn=my&&v.who===me,need=my?v.cur-v.bet[me]:0,mx=my?v.bet[me]+v.stack[me]:0,b=[];let line=v.res?Object.keys(v.res.win).map(p=>v.names[p]+' +'+v.res.win[p]).join(' · ')+(v.res.name?' · '+v.res.name:''):v.idle?'Oyuncu bekleniyor':'Pot '+v.pot+(v.who>=0?turn?' · Sıra sende':' · Sıra: '+v.names[v.who]:'')
+ hud(v,{me}){const my=me>=0,turn=my&&v.who===me,need=my?v.cur-v.bet[me]:0,mx=my?v.bet[me]+v.stack[me]:0,b=[];let line=v.res?Object.keys(v.res.win).map(p=>v.names[p]+' +'+v.res.win[p]).join(' · ')+(v.res.name?' · '+v.res.name:''):v.idle?'Oyuncu bekleniyor':turn?need?'Kalmak için '+min(need,v.stack[me])+' koy, artır ya da pas de':'Bekle ya da bahis aç':v.who>=0?'Sıra: '+v.names[v.who]:''
   if(my&&v.stack[me]<=0&&(v.out[me]||v.res))b.push({t:'Yeniden fiş al',m:{k:'al'},c:'ana'});let num=null
   if(turn){const c=min(need,v.stack[me]);if(need)b.push({t:'Pas',m:{k:'pas'},c:'kir'});b.push({t:need?c<need?'Hepsiyle gör '+c:'Gör '+c:'Bekle',m:{k:'gor'}});if(mx>v.cur&&v.art){const lo=min(mx,v.cur+v.minR);if(lo<mx)num={min:lo,max:mx,step:5,v:lo,t:v.cur?'Artır':'Bahis',m:x=>({k:'artir',v:x>=mx-4?mx:x})};b.push({t:'Hepsi '+mx,m:{k:'artir',v:mx}})}}
-  return {title:'Poker · el '+v.h+' · kör '+v.bb/2+'/'+v.bb,line,hand:my&&v.has[me]&&!v.fold[me]?v.hole[me].filter(Boolean):[],btn:b,num,panel:turn&&v.mine?'<p>Elin: <b>'+v.mine+'</b></p>':''}}
+  return {title:'Poker · el '+v.h+' · kör '+v.bb/2+'/'+v.bb,line,hand:my&&v.has[me]&&!v.fold[me]?v.hole[me].filter(Boolean):[],btn:b,num,cip:[{t:'Pot '+v.pot},...(my&&v.mine&&!v.fold[me]?[{t:'Elin: '+v.mine}]:[])]}}
 })
 
