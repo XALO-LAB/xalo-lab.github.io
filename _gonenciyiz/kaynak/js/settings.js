@@ -3,7 +3,7 @@ import {assetURL} from './assets.js'
 // ═══════════════ v9 ayarlar + tema ═══════════════
 // Görüntü, ses ve erişilebilirlik. Değerler tarayıcıda saklanır, oyun her karede buradan okur.
 const DEF={
- preset:'ultra',res:1,shadows:true,shadowRes:4096,bloom:1,rays:1,lens:true,grain:1,vignette:1,ca:1,fov:0,shake:1,fps:false,weatherFx:true,
+ preset:'ultra',res:1,shadows:true,shadowRes:4096,bloom:1,rays:1,lens:true,grain:1,vignette:1,ca:1,fov:0,shake:1,fps:false,weatherFx:true,dogrudan:true,
  master:.9,sfx:1,amb:1,music:.8,ui:.8,
  uiScale:1,cb:false,contrast:false,reduceMotion:false,bigText:false,assist:false,dodgeTap:true,bubbles:true,flash:true,aniKorku:true,
  xStyle:'nokta',xColor:'#ffffff',xSize:1,xGap:1,xWidth:2,xOpacity:.9,shoulder:1,skateHelp:true,bmx:[0,3,4]
@@ -35,6 +35,7 @@ const TABS=[
   ['ca','Renk sapması','range',[0,2,.05,v=>Math.round(v*100)+'%']],
   ['fov','Görüş alanı','range',[-12,24,1,v=>(v>0?'+':'')+v+'°']],
   ['shake','Kamera sarsıntısı','range',[0,1.5,.05,v=>Math.round(v*100)+'%']],
+  ['dogrudan','Kareyi doğrudan ekrana ver (daha akıcı; sayfa yenilenince uygulanır)','toggle'],
   ['fps','FPS ve teknik bilgi (F3)','toggle']]],
  ['Nişangâh','crosshair',[
   ['xStyle','Biçim','select',[['nokta','Nokta'],['arti','Artı'],['artinokta','Artı ve nokta'],['tk','T'],['halka','Halka'],['yok','Kapalı']]],

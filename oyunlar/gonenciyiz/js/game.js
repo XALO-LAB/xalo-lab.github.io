@@ -76,7 +76,11 @@ loadTheme();applyBody(GS)
 const loader=makeLoader(document.getElementById('load'));loader.set(.3,'Sahne kuruluyor…')
 import {sprite,icon} from './icons.js'
 sprite()
-const surface=document.createElement('canvas'),gl=surface.getContext('webgl2',{antialias:true,alpha:true});const r=gl?new T.WebGLRenderer({canvas:surface,context:gl,alpha:true}):software(surface)
+// desynchronized: kare, sayfanın geri kalanını beklemeden ekrana verilir. Ölçüm (Iris Xe, Chrome): boş bir tuval bile onsuz 30 fps'te kalıyordu.
+// Yalnız Windows'ta istenir: başka yerde denenmedi, ekran kartsız Linux'ta sayfayı kilitliyor
+// Sönük ya da menzil dışı ışık piksel başına hesaplanmaz. Görüntü aynı kalır, sahnedeki 13 lambanın yükü kalkar
+T.ShaderChunk.lights_fragment_begin=T.ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight,/g,'if ( directLight.visible && directLight.color != vec3( 0.0 ) ) RE_Direct( directLight,')
+const surface=document.createElement('canvas'),gl=surface.getContext('webgl2',{antialias:false,alpha:true,powerPreference:'high-performance',desynchronized:GS.dogrudan&&/Windows/.test(navigator.userAgent)});const r=gl?new T.WebGLRenderer({canvas:surface,context:gl,alpha:true}):software(surface)
 document.body.append(r.domElement)
 r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.055,1700)
@@ -1405,7 +1409,7 @@ function prompts(){
  if(!use.hidden){const t='H · '+(held.type==='gun'?'Ateş':held.type==='melee'?'Savur':held.type==='ride'?(skate.on?'İn':'Bin'):held.type==='throw'?'Fırlat':held.type==='squirt'?'Sık':held.type==='smoke'?(held.lit?'Çek':'Yak ve çek'):held.type==='drink'?'Yudumla':'Isır')+' · '+kinds[held.kind].name+' %'+Math.round(held.left*100);if(use.textContent!==t)use.textContent=t}
  const fxOn=drunk+high>.02
  $('clearBtn').hidden=passing||!task&&!fxOn
- $('clearBtn').textContent=task?'X · '+(task===7?'Kalk':'İptal'):'X · Ayıl'
+ {const b=$('clearBtn'),t=task?'X · '+(task===7?'Kalk':'İptal'):'X · Ayıl';if(b.textContent!==t)b.textContent=t}
  $('haze').style.opacity=haze
  if(menuDef?.at&&(menuDef.at.distance(P)>2.1||page!=='play'||task))closeMenu()
  if(icebox.open&&!menuDef&&doorTimer<=0&&icebox.distance(P)>2.1)closeFridge()
@@ -2169,6 +2173,7 @@ const stats=statsRef=makeStats({notify,bank,icon,fx:l=>{for(let i=0;i<60;i++){co
 function applySettings(S,k){
  applyBody(S)
  if(k==='*'||k==='preset'||k==='res')resize()
+ if(k==='*'||k==='preset')fx.ornek(S.preset==='dusuk'?0:S.preset==='orta'?2:4)
  if(k==='preset'&&G)setTimeout(()=>{gQ=gTop();G.setQuality(gQ)})
  if(k==='*'||k==='preset'||k==='shadows'||k==='shadowRes'){r.shadowMap.enabled=S.shadows;sun.castShadow=S.shadows;if(sun.shadow.mapSize.x!==S.shadowRes){sun.shadow.mapSize.set(S.shadowRes,S.shadowRes);sun.shadow.map?.dispose();sun.shadow.map=null}scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true})}
  if(k==='master'&&ac?.master)ac.master.gain.setTargetAtTime(S.master,ac.currentTime,.05)
@@ -2188,11 +2193,11 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v33';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v34';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
- r.shadowMap.enabled=GS.shadows;sun.castShadow=GS.shadows;if(GS.shadowRes!==4096)sun.shadow.mapSize.set(GS.shadowRes,GS.shadowRes)
+ fx.ornek(GS.preset==='dusuk'?0:GS.preset==='orta'?2:4);r.shadowMap.enabled=GS.shadows;sun.castShadow=GS.shadows;if(GS.shadowRes!==4096)sun.shadow.mapSize.set(GS.shadowRes,GS.shadowRes)
 }
 // ── v11 karakter: KayKit gövdesi + 139 animasyon
 let avatarV2=null,kitClips={}
@@ -2948,7 +2953,7 @@ function trimShadows(){
   if(o.geometry.boundingSphere.radius*o.getWorldScale(v).length()/1.732<.045)o.castShadow=false
  })
 }
-let prev=performance.now(),acc=0,step=1/120,lastDraw=0,total=0,frameCount=0,quality=860
+let prev=performance.now(),acc=0,step=1/120,lastDraw=0,total=0,frameCount=0,quality=860,prDene=null,prKilit=0
 if(!gl)r.quality(1360)
 function frame(now){
  requestAnimationFrame(frame)
@@ -2967,11 +2972,14 @@ function frame(now){
    // iniş hızlı, çıkış temkinli: çözünürlük eşik etrafında gidip gelmez (her değişim takılma yaratır)
    const fps=frameCount/total,pixels=r.getPixelRatio(),ideal=min(devicePixelRatio,1.6,2000/innerWidth)*GS.res,low=min(.66,ideal)
    let target=min(ideal,max(low,pixels))
-   if(fps<37){target=max(low,pixels-.14);resCeil=pixels;goodRun=0}
+   // yük işlemcideyse çözünürlük düşürmek yalnız görüntüyü bozar: işe yaramayan düşüş geri alınır, bir süre denenmez
+   if(prDene){if(fps<prDene.fps*1.06){target=min(ideal,prDene.pr);prKilit=60}prDene=null}
+   else if(prKilit>0)prKilit--
+   if(fps<37){if(!prKilit&&pixels>low+.03){prDene={fps,pr:pixels};target=max(low,pixels-.14);resCeil=pixels}goodRun=0}
    else if(fps>56){if(++goodRun>=4&&pixels+.07<resCeil){target=min(ideal,pixels+.07);goodRun=0}else if(goodRun>40){resCeil=9;goodRun=0}}
    else goodRun=0
    if(abs(target-pixels)>.03)r.setPixelRatio(target)
-   shadowLazy=fps<48
+   shadowLazy=fps<48;streamer.yuk+=fps<44?.34:fps>57?-.1:0
    // orman yoğunluğu: önayar tavanı, kare hızına göre iner çıkar
    if(garden){const top=gTop();if(fps<37)gQ=max(.5,min(gQ,top)-.12);else if(fps>56&&gQ<top)gQ=min(top,gQ+.04);gQ=min(gQ,top);G.setQuality(gQ)}
    total=frameCount=0
@@ -3050,12 +3058,12 @@ function frame(now){
  if(garden&&G.poz&&page==='play')emoteNow={clip:G.poz,rate:1}
  camera(dt);masa.view(cam,dt);if(arr)flyStep(dt);if(window.__camAt){const c=window.__camAt;cam.fov=c[6]||45;cam.updateProjectionMatrix();cam.position.set(c[0]+1000,c[1],c[2]+1000);cam.lookAt(c[3]+1000,c[4],c[5]+1000)}if(window.__front){const f=hero.rotation.y+(window.__front.a??.6),R=window.__front.r??1.7,y=window.__front.y??1.25;hero.visible=true;cam.fov=45;cam.updateProjectionMatrix();cam.position.set(P.x-sin(f)*R,P.y+y+.15,P.z-cos(f)*R);cam.lookAt(P.x,P.y+y,P.z)}rivals.hud(cam);life.hud(cam,garden&&page==='play');if(fight.react>0)fight.react-=dt;rain();snow?.update(cam,time.value,weather===3&&!(garden&&G.ready&&G.roofed(P.x,P.z)),garden,dt,r.domElement.height)
  skate.frame(dt,page!=='play');bmx.frame(dt);kanat.guncel(dt,time.value);bmxParkStep(dt);GONENCIYIZ_CANLI.park(team.peers);guardStep(dt);mopStep(dt);if(walked>4){scores.stat('walk',Math.round(walked));walked=0}
- gunTick(dt);if(!islakG&&G.ready){islakG=true;const M=G.H.MAT;islak.ekle(M.stone,M.deck,M.roof,M.conc,M.asph)}islak.guncel(dt,weather);if(!garden&&shadeA.angleTo(sunDir)>.004){shadeA.copy(sunDir)}
+ gunTick(dt);if(!islakG&&G.ready){islakG=true;streamer.ekle((x,z)=>G.indoor(x,z));const M=G.H.MAT;islak.ekle(M.stone,M.deck,M.roof,M.conc,M.asph)}islak.guncel(dt,weather);if(!garden&&shadeA.angleTo(sunDir)>.004){shadeA.copy(sunDir)}
  if(garden&&G.ready){G.light(sun,sunDir,P);G.sky(scene,hemi,base.hemi,mode,weather,dt,P,gun.v);G.update(dt,{P,page,mode,weather,gun:gun.v,sunDir,sunColor:sun.color,sunI:sun.intensity/2.8,night:mode===2,pace,yaw,scene,gs:GS,vx,vz})}
  pvp?.update(dt);raid?.update(dt);if(!garden)evS.step(dt);mrt.update(dt,{garden,hour:gun.h,pace,page});masa.update(dt,{garden,page,seatTag:seat?seats[seat][5]:''});bm.update(dt,{garden,page,vx,vz,pace,air,zone:garden&&G.zone});dalis?.update(dt,!garden);updateEnv();chaos.update(dt,{P,pv:{x:vx,z:vz},garden,page});arcade.update(dt,scene,garden,page);life.update(dt,{garden,page});rivals.update(dt,{garden,page})
  {const out=!garden&&!(P.z>-.45&&P.x<9.32),f=hero.rotation.y
   wflash=wfx.update(dt,{weather,mode,garden:garden||!GS.weatherFx,cam,P,time:time.value,outside:out,breathFrom:page==='play'?{x:P.x-Math.sin(f)*.2,y:P.y+1.6,z:P.z-Math.cos(f)*.2,dx:-Math.sin(f),dz:-Math.cos(f)}:null}).flash
-  streamer.update();streamer.stats(dt)}
+  streamer.update(dt);streamer.stats(dt)}
  smoke(dt,time.value,[wirePose(),...team.positions()],slide,sideSlide,cam.position,!garden&&(page==='play'||page==='tv'),suiteSlide)
  hall.visible=A.visible&&(!!gl||page==='flight'||cam.position.z>-.5||cam.position.x>6||cam.matrixWorld.elements[10]<.7)
  if(A.visible){updateCoast(time.value,outsideVisible(),cam);ilk.gemiler(updateCoast.gemiler)}
