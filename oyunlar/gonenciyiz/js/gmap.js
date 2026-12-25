@@ -49,7 +49,7 @@ export function map(ctx,{W,F,H,O}){
   for(const a of W.wild?.all||[])if(a.k==='Cow'&&visible('mera')){g.fillStyle='#ffe2a8';g.beginPath();g.arc(X(a.x),Z(a.z),3*d,0,7);g.fill()}
   arrow(g,X(c.x),Z(c.z),-(ctx.hero.rotation.y),13*d);let n=0;for(let i=0;i<N*NZ;i++)n+=seen[i];bs.textContent='Keşif %'+(store.d.tam?100:min(100,Math.round(n/(N*NZ)*100/.82)))+' · Kozalak '+(store.d.cones||[]).length+'/'+(W.poi?.cones.length||12)}
  big.addEventListener('pointerdown',()=>toggle(false));el.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'){e.stopPropagation();toggle(true)}})
- const toggle=v=>{openB=v??!openB;big.classList.toggle('on',openB);bank.play(openB?'ui_open_001':'ui_close_001',{vol:.3})}
+ const toggle=v=>{openB=v??!openB;big.classList.toggle('on',openB)}
  return {name:'harita',toggle,get open(){return openB},found,
   world(on){if(!on){el.classList.remove('on');toggle0()}},
   update(dt,c){const on=c.page==='play'&&!ctx.photo?.()&&ctx.GS.map!==false;el.classList.toggle('on',on);if(c.page!=='play'&&openB)toggle0()

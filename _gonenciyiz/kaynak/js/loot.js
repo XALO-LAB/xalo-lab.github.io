@@ -216,8 +216,8 @@ export function makeLoot(o){
  addEventListener('keyup',e=>{if(isOpen)e.stopImmediatePropagation()},true)
  scores.on(()=>{if(isOpen&&tab==='score')draw()})
  let after=null
- function show(t='bag',slot){if(isOpen){go(t);return}stage();shoot();o.pause();L=structuredClone(modern(o.look()));clean();tab=t;if(slot!=null)sel=slot;else sel=bag.held;armed=0;snapKey='';S.rot=-.28;S.y=FOCUS.full[0];S.h=FOCUS.full[1];isOpen=true;el.hidden=false;document.body.classList.add('looting');el.focus({preventScroll:true});play('ui_open_001');draw();dressUp();last=0;requestAnimationFrame(loop);if(t==='score')scores.pull()}
- function hide(){if(!isOpen)return;isOpen=false;el.hidden=true;document.body.classList.remove('looting');play('ui_close_001',.3);S.av?.dispose();S.av=null;S.job++;drag=null;o.commitLook();o.resume()}
+ function show(t='bag',slot){if(isOpen){go(t);return}stage();shoot();o.pause();L=structuredClone(modern(o.look()));clean();tab=t;if(slot!=null)sel=slot;else sel=bag.held;armed=0;snapKey='';S.rot=-.28;S.y=FOCUS.full[0];S.h=FOCUS.full[1];isOpen=true;el.hidden=false;document.body.classList.add('looting');el.focus({preventScroll:true});draw();dressUp();last=0;requestAnimationFrame(loop);if(t==='score')scores.pull()}
+ function hide(){if(!isOpen)return;isOpen=false;el.hidden=true;document.body.classList.remove('looting');S.av?.dispose();S.av=null;S.job++;drag=null;o.commitLook();o.resume()}
  return {show,hide,go,get open(){return isOpen},get tab(){return tab},el,render,get S(){return S},set rail(v){rail=v;draw()},set game(v){game=v;draw()},get sel(){return sel},act}
 }
 
