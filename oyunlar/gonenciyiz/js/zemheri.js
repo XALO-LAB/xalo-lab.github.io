@@ -76,7 +76,7 @@ export async function zemheri(ctx,{W,F,H,B,O}){
   Y.bak=max(0,Y.bak-dt*.5)
   if(Y.st==='goz'){if(d<14||Y.t<0)return cekil(6+rnd()*9);hiz=d>31?2.4:0;return yuru(dt,x,z,hiz,true)}
   if(Y.st==='kov'){if(Y.t<0){Y.t=9.6}hiz=Y.t<1.6?0:HIZ.kov;if(d<2.4)return sor(en);return yuru(dt,x,z,hiz,Y.t<1.6)}
-  const gur=Y.gur&&simdi()-Y.gur.t<9000&&hypot(Y.gur.x-Y.x,Y.gur.z-Y.z)<Y.gur.r,ilgi=gur||en.pace>4.2&&d<30||en.fe&&d<22||d<8;Y.il=max(0,(Y.il||0)-dt);if(ilgi)Y.il=5
+  const gur=Y.gur&&simdi()-Y.gur.t<9000&&hypot(Y.gur.x-Y.x,Y.gur.z-Y.z)<Y.gur.r,ilgi=gur||en.pace>4.2&&d<(en.pace>6.5?40:30)||en.fe&&d<22||d<8;Y.il=max(0,(Y.il||0)-dt);if(ilgi)Y.il=5
   if(d<3)return sor(en);if(Y.t<0&&d>18)return cekil(5+rnd()*6)
   yuru(dt,x,z,Y.il>0?d<9?HIZ.iz*.62:HIZ.iz:HIZ.ag,false)}
  function yuru(dt,x,z,v,dur){

@@ -11,6 +11,8 @@ import {fun} from './gfun.js'
 import {alive} from './gcan.js'
 import {etkinlik} from './getk.js'
 import {zemheri} from './zemheri.js'
+import {bisikletYeri} from './gbisiklet.js'
+import {parkur} from './gparkur.js'
 // Gönen içerikleri; sıra yükleme sırasıdır
 export function gonenParts(c){
  const KEY='gonenciyiz.gonen',store=c.store={d:{},save(){try{localStorage.setItem(KEY,JSON.stringify(store.d))}catch{}}};try{store.d=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
@@ -18,6 +20,7 @@ export function gonenParts(c){
  return [
  async w=>w.W.foot=football(c,w),
  async w=>w.W.range=await range(c,w),
+ w=>parkur(c,w),
  w=>village(c,w),
  w=>wild(c,w),
  async w=>w.W.poi=await places(c,w),
@@ -27,6 +30,7 @@ export function gonenParts(c){
  async w=>w.W.fun=fun(c,w),
  async w=>w.W.etk=await etkinlik(c,w),
  async w=>zemheri(c,w),
+ w=>bisikletYeri(c,w),
  async w=>w.W.map=map(c,w)
 ]}
 

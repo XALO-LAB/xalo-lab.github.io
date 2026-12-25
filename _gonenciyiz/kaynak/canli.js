@@ -24,6 +24,8 @@
       for (const k of ALANLAR) if (kare[k] && !(k === 'emoteRate' && kare[k] === 1)) o[k] = sade(kare[k]);
       if (C.oyun?.fener()) o.fe = 1;
       { const d = C.oyun?.zd?.(); if (d) o.zd = d; if (C.oyun?.zs?.()) o.zs = 1; } // Zemheri: hedef olabilir mi, sürükleniyor mu
+      if (kare.bmx) { const { r: renk, ...b } = kare.bmx; o.bmx = sade(b); o.br = renk; }
+      { const p = C.oyun?.park?.(); if (p) o.bp = p.map(yuv); }
       if (kare.sk && C.oyun) {
         const b = C.oyun.skate.board, p = b.children[0];
         o.tahta = [b.rotation.y, p.rotation.x, p.rotation.z, b.position.y].map(yuv);
@@ -36,12 +38,38 @@
       const k = q.x || {}, h = (q.canli ??= {}), o = {}, e = 1 - Math.exp(-dt * 14);
       for (const a of ALANLAR) if (k[a] !== undefined) o[a] = k[a];
       if (k.sk) { h.sk ??= { ...k.sk }; for (const a in k.sk) h.sk[a] = (h.sk[a] ?? k.sk[a]) + (k.sk[a] - (h.sk[a] ?? k.sk[a])) * e; o.sk = h.sk; o.ride = 1; } else h.sk = null;
+      // bisiklet: açılar karşıda ara karelerle sürer, büyük sıçramalar (takla sayacının sıfırlanması) doğrudan alınır
+      if (k.bmx) { h.bmx ??= { ...k.bmx }; for (const a in k.bmx) { const f = k.bmx[a] - (h.bmx[a] ?? k.bmx[a]); h.bmx[a] = Math.abs(f) > 5 && !/pd|tk/.test(a) ? k.bmx[a] : (h.bmx[a] ?? k.bmx[a]) + f * e; } o.bmx = h.bmx; } else h.bmx = null;
       return o;
+    },
+    // Yere bırakılmış bisikletler.
+    yatan: new Map(),
+    park(peers) {
+      const { bisiklet, sahne } = C.oyun || {};
+      if (!sahne) return;
+      for (const [id, y] of C.yatan) if (!peers.get(id)?.x?.bp) { y.m.sil(); C.yatan.delete(id); }
+      for (const [id, q] of peers) {
+        const p = q.x?.bp;
+        if (!p) continue;
+        const k = String(p);
+        let y = C.yatan.get(id);
+        if (y?.k === k) continue;
+        y?.m.sil();
+        const m = bisiklet(p.slice(4));
+        m.guncel({ gd: 0.5 });
+        m.g.position.set(p[0], p[1] + 0.06, p[2]);
+        m.g.rotation.set(0, p[3], 1.36, 'YXZ');
+        sahne.add(m.g);
+        C.yatan.set(id, { m, k });
+      }
     },
     // Altındaki kaykay.
     arac(q, dt) {
-      const tahta = q.x?.tahta, { T, heldModel } = C.oyun || {}, g = q.actor.object;
+      const tahta = q.x?.tahta, { T, heldModel, bisiklet } = C.oyun || {}, g = q.actor.object;
       if (!T) return;
+      const h = (q.canli ??= {});
+      if (h.bmx && (!h.bis || h.bisG !== g)) { h.bis?.sil(); h.bis = bisiklet(q.x.br); h.bis.g.name = 'CanliBmx'; h.bisG = g; g.add(h.bis.g); }
+      if (h.bis) { h.bis.g.visible = !!h.bmx; if (h.bmx) { h.bis.guncel(h.bmx); if (q.x.br && h.bisR !== String(q.x.br)) h.bis.renkle(q.x.br), h.bisR = String(q.x.br); } }
       let b = g.getObjectByName('CanliTahta');
       if (tahta && !b) {
         b = new T.Group(); b.name = 'CanliTahta';
