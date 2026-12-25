@@ -2,6 +2,18 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "27"
+  tarih: 25 Aralık 2026
+  notlar:
+    - Yelken kanat geldi. Terasta, seyir kulesinin tepesinde ve taş sütunların tepesinde asılı duruyor. Q çarkındaki Araçlar'dan her yerde alıyorsun.
+    - Kanat sırtındayken korkuluktan dışarı zıpla, açılıyor. A ve D yatırıyor, W daldırıyor, S yükseltiyor, boşluk fren.
+    - Denizin üstünde beyaz bir bulut var. İçinden geçen Gönen ormanının üstünde çıkıyor. Gönen'in batısındaki bulut da Kartal'a getiriyor.
+    - Dönen kuşların altındaki hava kaldırıyor. Gece bunu yanan ateşler yapıyor.
+    - Yeni etkinlik, kanat turu. Kartal'da 12, Gönen'de 16 halka. Askının yanında başlatıyorsun, odadakiler altı saniye içinde katılıyor.
+    - 12 m/s altında koşarak iniyorsun, hızlıysan yuvarlanıyorsun. Ağaca çarpan düşüyor.
+    - Yanan ateşin yanında bisikletin zinciri artık atmıyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "26"
   tarih: 25 Aralık 2026
   notlar:

@@ -52,6 +52,10 @@ export const BADGES=[
  ['takla','Baş Aşağı','Bisikletle geri takla at.','gamepad-2',80],
  ['bmx5','Beş Bin','Bisikletle tek komboda 5.000 puan.','trophy',200],
  ['golsuper','Göl Uçuşu','Gölün üstünde superman yap.','droplets',150],
+ ['kanat','Kanatlandın','Yelken kanatla havalan.','wind',60],
+ ['bulut','Bulutun İçinden','Kanatla buluttan geçip Gönen’e çık.','wind',150],
+ ['kanatEv','Eve Dönüş','Kanatla terasa in.','house',120],
+ ['akbilsiz','Akbilsiz','Vapurun güvertesine in.','trophy',150],
  ['dodge','Matrix','Bir saldırıdan takla atarak kaç.','person-standing',60]
 ]
 const SAY={
@@ -371,7 +375,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    stat('chaos',gain)
   }
   const s=stat(key)
-  const rule={kick:'first',slipperThrow:s>=10&&'slipper',slip:'banana',firework:'firework',indoorBoom:'indoor',fall34:'fall34',swish:'swish',dunk:'dunk',grind:'grind',parry:'parry',mop:s>=30&&'mop',bull:'bull',drunkBull:'drunkBull',flop:s>=10&&'flop',balloon:s>=15&&'wet',rollPerfect:'rollPro',unclog:'plumber',explode:'boom',showerOk:'shower',confetti:'confetti',slipperAir:'slipperHit',fivefive:'fivefive',goal:'goal',nightFirework:'night',pet:'dog',fetch:'fetch',radio:'radio',kickflip:'kickflip',ko:'ko',npcSlip:'npcSlip',hitNpc:s>=25&&'brawler',heavyHit:s>=10&&'heavy10',dodge:'dodge',takla:'takla',bmx5:'bmx5',golsuper:'golsuper'}[key]
+  const rule={kick:'first',slipperThrow:s>=10&&'slipper',slip:'banana',firework:'firework',indoorBoom:'indoor',fall34:'fall34',swish:'swish',dunk:'dunk',grind:'grind',parry:'parry',mop:s>=30&&'mop',bull:'bull',drunkBull:'drunkBull',flop:s>=10&&'flop',balloon:s>=15&&'wet',rollPerfect:'rollPro',unclog:'plumber',explode:'boom',showerOk:'shower',confetti:'confetti',slipperAir:'slipperHit',fivefive:'fivefive',goal:'goal',nightFirework:'night',pet:'dog',fetch:'fetch',radio:'radio',kickflip:'kickflip',ko:'ko',npcSlip:'npcSlip',hitNpc:s>=25&&'brawler',heavyHit:s>=10&&'heavy10',dodge:'dodge',takla:'takla',bmx5:'bmx5',golsuper:'golsuper',kanat:'kanat',bulut:'bulut',kanatEv:'kanatEv',akbilsiz:'akbilsiz'}[key]
   onEvent?.(key,pts)
   if(rule)unlock(rule)
   save()

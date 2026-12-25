@@ -25,6 +25,7 @@
       if (C.oyun?.fener()) o.fe = 1;
       { const d = C.oyun?.zd?.(); if (d) o.zd = d; if (C.oyun?.zs?.()) o.zs = 1; } // Zemheri: hedef olabilir mi, sürükleniyor mu
       if (kare.bmx) { const { r: renk, ...b } = kare.bmx; o.bmx = sade(b); o.br = renk; }
+      if (kare.kn) o.kn = sade(kare.kn);
       { const p = C.oyun?.park?.(); if (p) o.bp = p.map(yuv); }
       if (kare.sk && C.oyun) {
         const b = C.oyun.skate.board, p = b.children[0];
@@ -40,6 +41,7 @@
       if (k.sk) { h.sk ??= { ...k.sk }; for (const a in k.sk) h.sk[a] = (h.sk[a] ?? k.sk[a]) + (k.sk[a] - (h.sk[a] ?? k.sk[a])) * e; o.sk = h.sk; o.ride = 1; } else h.sk = null;
       // bisiklet: açılar karşıda ara karelerle sürer, büyük sıçramalar (takla sayacının sıfırlanması) doğrudan alınır
       if (k.bmx) { h.bmx ??= { ...k.bmx }; for (const a in k.bmx) { const f = k.bmx[a] - (h.bmx[a] ?? k.bmx[a]); h.bmx[a] = Math.abs(f) > 5 && !/pd|tk/.test(a) ? k.bmx[a] : (h.bmx[a] ?? k.bmx[a]) + f * e; } o.bmx = h.bmx; } else h.bmx = null;
+      if (k.kn) { h.kn = k.kn.el || !h.kn || h.kn.el ? { ...k.kn } : h.kn; if (!k.kn.el) for (const a in k.kn) h.kn[a] = (h.kn[a] ?? k.kn[a]) + (k.kn[a] - (h.kn[a] ?? k.kn[a])) * (1 - Math.exp(-dt * 9)); o.kn = h.kn; } else h.kn = null;
       return o;
     },
     // Yere bırakılmış bisikletler.
@@ -65,11 +67,13 @@
     },
     // Altındaki kaykay.
     arac(q, dt) {
-      const tahta = q.x?.tahta, { T, heldModel, bisiklet } = C.oyun || {}, g = q.actor.object;
+      const tahta = q.x?.tahta, { T, heldModel, bisiklet, kanatModeli } = C.oyun || {}, g = q.actor.object;
       if (!T) return;
       const h = (q.canli ??= {});
       if (h.bmx && (!h.bis || h.bisG !== g)) { h.bis?.sil(); h.bis = bisiklet(q.x.br); h.bis.g.name = 'CanliBmx'; h.bisG = g; g.add(h.bis.g); }
       if (h.bis) { h.bis.g.visible = !!h.bmx; if (h.bmx) { h.bis.guncel(h.bmx); if (q.x.br && h.bisR !== String(q.x.br)) h.bis.renkle(q.x.br), h.bisR = String(q.x.br); } }
+      if (h.kn && (!h.kan || h.kanG !== g)) { h.kan?.sil(); h.kan = kanatModeli(); h.kanG = g; g.add(h.kan.g); }
+      if (h.kan) { h.kan.g.visible = !!h.kn; if (h.kn) h.kan.guncel(h.kn, dt); }
       let b = g.getObjectByName('CanliTahta');
       if (tahta && !b) {
         b = new T.Group(); b.name = 'CanliTahta';
