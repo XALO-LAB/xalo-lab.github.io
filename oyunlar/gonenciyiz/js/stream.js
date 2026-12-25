@@ -6,7 +6,13 @@ import * as T from './three.js'
 // 2) Yükleme ekranı: ilerleme, ipuçları, shader ön derleme (compileAsync) ile ilk karede takılma olmaz.
 // 3) F3 geliştirici paneli: fps, kare süresi, çizim çağrısı, üçgen, ayıklanan nesne, bellek.
 // Yeri, dönüşü, ölçeği ve bağlı olduğu nesne değişmeyenin dünya matrisi yeniden kurulmaz (sahnede 8 bin nesne var, çoğu durur)
-{const O3=T.Object3D.prototype,asil=O3.updateMatrixWorld
+// Not, matrisi gerçekten kuran updateMatrix'te tutulur: lookAt ve getWorldPosition matrisi ara değerlerle kurar. Not başka yerde tutulunca
+// yerinde duran kamera (oyun masası) bir kare eski, bir kare yeni yöne bakıyordu
+{const O3=T.Object3D.prototype,asil=O3.updateMatrixWorld,kur=O3.updateMatrix
+ O3.updateMatrix=function(){
+  kur.call(this)
+  const p=this.position,q=this.quaternion,s=this.scale,k=this._trs||(this._trs=new Float64Array(10));k[0]=p.x;k[1]=p.y;k[2]=p.z;k[3]=q.x;k[4]=q.y;k[5]=q.z;k[6]=q.w;k[7]=s.x;k[8]=s.y;k[9]=s.z
+ }
  O3.updateMatrixWorld=function(f){
   if(this.matrixAutoUpdate){
    const p=this.position,q=this.quaternion,s=this.scale,c=this._trs
@@ -14,7 +20,7 @@ import * as T from './three.js'
     this.matrixAutoUpdate=false;try{asil.call(this,f)}finally{this.matrixAutoUpdate=true}
     return
    }
-   const k=c||(this._trs=new Float64Array(10));k[0]=p.x;k[1]=p.y;k[2]=p.z;k[3]=q.x;k[4]=q.y;k[5]=q.z;k[6]=q.w;k[7]=s.x;k[8]=s.y;k[9]=s.z;this._ust=this.parent
+   this._ust=this.parent
   }
   asil.call(this,f)
  }}
