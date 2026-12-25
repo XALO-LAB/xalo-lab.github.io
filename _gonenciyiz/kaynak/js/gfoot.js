@@ -75,7 +75,7 @@ export function football(ctx,{W,H,B,O}){
  }
  // vuran ayak: top gövdenin hangi yanındaysa
  const side=()=>{const q=state.ball,P=ctx.P(),y=yaw(),dx=q.pos.x-P.x,dz=q.pos.z-P.z;return dx*cos(y)-dz*sin(y)<-.05?'l':'r'}
- return {name:'futbol',state,extra,match,hit,pitch:{x:CX,z:CZ,hl:HL,hw:HW},
+ return {name:'futbol',start,stop,state,extra,match,hit,pitch:{x:CX,z:CZ,hl:HL,hw:HW},
   // sağ tık: topla aşırtma, topsuz kayarak müdahale. true dönerse nişan ve savunma çalışmaz
   aux(P,held){if(!/^(fist|gear)$/.test(held)||ctx.state().air)return false;if(near(P)&&(!match.on||match.may())){hit('asirt',.5);return true}return match.on&&match.slide()},
   sliding:()=>match.sliding,

@@ -21,7 +21,8 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
   W.onReady?.(W.est);W.ready=true;W.setQuality(quality);progress(1,'Hazır');return W})())
  const L=(x,z)=>[x-O.x,z-O.z]
  W.y=(x,z,y)=>H.floorY(x-O.x,z-O.z,y)
- W.ok=(x,z,py=0)=>{x-=O.x;z-=O.z;if(x<F.LIM.x0||x>F.LIM.x1||z<F.LIM.z0||z>F.LIM.z1)return false;if(!W.ready)return true;if(!H.walkable(x,z,py))return false;const h=H.floorY(x,z,py);if(h>py+.34)return false;for(const p of W.parts)if(p.blocks?.(x,z,py))return false;return true}
+ W.top=(x,z,py)=>W.ready?H.topAt(x-O.x,z-O.z,py):-1e3
+ W.ok=(x,z,py=0,me)=>{x-=O.x;z-=O.z;if(x<F.LIM.x0||x>F.LIM.x1||z<F.LIM.z0||z>F.LIM.z1)return false;if(!W.ready)return true;if(!H.walkable(x,z,py,.33,me))return false;const h=H.floorY(x,z,py);if(h>py+.34)return false;for(const p of W.parts)if(p.blocks?.(x,z,py))return false;return true}
  W.water=(x,z)=>{x-=O.x;z-=O.z;const p=H.POOL_L;if(x>p.x0+.05&&x<p.x1-.05&&z>p.z0+.05&&z<p.z1-.05)return {w:POOL.w,pool:true,depth:2};if(F.lakeQ(x,z)<1.12&&H.floorY(x,z)<F.LAKE.level+.1){const d=F.LAKE.level-F.ground(x,z);if(d>0)return {w:F.LAKE.level,pool:false,depth:d}}return null}
  W.ceil=(x,z)=>{x-=O.x;z-=O.z;{const h=H.hutAt(x,z);if(h)return h.cy}if(H.inCellar(x,z)&&(x<H.STAIR.x0||z>H.STAIR.z1))return .05;for(const r of W.roofs||[])if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return r[4];return H.roofed(x,z)&&z<H.HOUSE.z1?H.WALLH:1e3}
  W.indoor=(x,z)=>H.indoor(x-O.x,z-O.z)||!!H.hutAt(x-O.x,z-O.z);W.roofed=(x,z)=>{x-=O.x;z-=O.z;if(H.roofed(x,z))return true;for(const r of W.roofs||[])if(x>r[0]&&x<r[1]&&z>r[2]&&z<r[3])return true;return false}

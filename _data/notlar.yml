@@ -2,6 +2,15 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "23"
+  tarih: 25 Aralık 2026
+  notlar:
+    - Taşın, kütüğün, koltuğun, masanın, tezgâhın üstüne zıplayıp durabiliyorsun. Kenarından yürüyünce düşüyorsun.
+    - Girdiğin her etkinlikten B ile ya da ekrandaki düğmeyle çıkıyorsun. Maçta ve seferde yanlışlıkla olmasın diye iki kez basılıyor.
+    - Harita M tuşunda. Sesi kapatma P tuşuna geçti.
+    - Gönen'deki evin mutfağı yenilendi. Masa kalktı; küçük alçak L koltuk, daha büyük TV ve altında DVD oynatıcılı konsol geldi.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "22"
   tarih: 25 Aralık 2026
   notlar:

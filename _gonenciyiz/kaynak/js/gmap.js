@@ -23,7 +23,7 @@ export function map(ctx,{W,F,H,O}){
  // simgeler
  const img={},pic=(n,col=CREAM)=>{const k=n+col;if(!img[k]){const i=new Image();i.src='data:image/svg+xml;utf8,'+encodeURIComponent(icon(n).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"'));img[k]=i}return img[k]}
  const el=document.createElement('div');el.id='gmap';el.innerHTML='<canvas></canvas><div class="gmI"><b></b><span></span></div>';document.body.append(el);const cv=el.firstChild,cx=cv.getContext('2d'),nm=el.querySelector('b'),sb=el.querySelector('span')
- const big=document.createElement('div');big.id='gbig';big.innerHTML='<div class="gbT"><b>Gönen</b><span></span></div><canvas></canvas><div class="gbF"><kbd>B</kbd> Kapat</div>';document.body.append(big);const bv=big.querySelector('canvas'),bx=bv.getContext('2d'),bs=big.querySelector('span')
+ const big=document.createElement('div');big.id='gbig';big.innerHTML='<div class="gbT"><b>Gönen</b><span></span></div><canvas></canvas><div class="gbF"><kbd>M</kbd> Kapat</div>';document.body.append(big);const bv=big.querySelector('canvas'),bx=bv.getContext('2d'),bs=big.querySelector('span')
  let D=0,R=0,openB=false,acc=0,toastT=0,lastC=0
  const size=()=>{const d=min(2,devicePixelRatio||1),w=cv.clientWidth||180;if(cv.width!==Math.round(w*d)){cv.width=cv.height=Math.round(w*d)}D=d;R=cv.width/2}
  const badge=(g,x,y,r,ic,col,bg='#0b0b0de0')=>{g.fillStyle=bg;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=r*.13;g.strokeStyle=col;g.stroke();const i=pic(ic,col);if(i.complete&&i.naturalWidth)g.drawImage(i,x-r*.62,y-r*.62,r*1.24,r*1.24)}
@@ -58,7 +58,7 @@ export function map(ctx,{W,F,H,O}){
    for(const [n,p] of Object.entries(F.POI))if(!found.has(n)&&hypot(p.x-c.x,p.z-c.z)<(n==='gol'?34:n==='mera'?33:n==='koy'?46:n==='poligon'?13:15)&&c.page==='play'){found.add(n);store.d.poi=[...found];store.save();nm.textContent=p.n;sb.textContent='Keşfedildi · '+(found.size-2)+' / '+(Object.keys(F.POI).length-2);toastT=4.2;el.classList.add('found');bank.play('jingles_NES11',{vol:.28});try{ctx.account().coins(15)?.catch?.(()=>{})}catch{}}
    if(toastT>0){toastT-=dt;if(toastT<=0)el.classList.remove('found')}else{const d=hypot(c.x+3,c.z+6),t=d>48?'Ev '+Math.round(d)+' m':'',n=(store.d.cones||[]).length,u=n?'Kozalak '+n+'/'+W.poi.cones.length:'';if(nm.textContent!==t)nm.textContent=t;if(sb.textContent!==u)sb.textContent=u}
    acc+=dt;if(acc>.032){acc=0;if(on)mini(c);if(openB)full(c)}
-   if(on&&!store.d.mapTip){store.d.mapTip=1;store.save();setTimeout(()=>notify('B · Harita. Gezdikçe açılır.',3200),2500)}
+   if(on&&!store.d.mapTip){store.d.mapTip=1;store.save();setTimeout(()=>notify('M · Harita. Gezdikçe açılır.',3200),2500)}
   }}
  function toggle0(){openB=false;big.classList.remove('on')}
 }
