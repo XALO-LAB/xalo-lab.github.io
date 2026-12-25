@@ -22,7 +22,7 @@ export function makePvp(ctx){
  const S={free:true,shield:0,by:null,ks:0,lastK:0,frozen:false,spec:null,specAt:0,stash:false,out:0,dmg:new Map()};let M=null,bots=[],MAP=null,padM=[]
  const me=()=>net.pid,mine=()=>M?.pl[me()],live=()=>M?.st==='live'&&!!mine(),inM=()=>!!mine(),mateOf=pid=>!!(M?.team&&mine()&&M.pl[pid]&&M.pl[pid].t===mine().t&&pid!==me())
  const nameOf=pid=>pid===me()?ctx.name():M?.pl[pid]?.n||team.peers.get(pid)?.name||'Oyuncu'
- const can=pid=>{if(ctx.raidOn?.()||!net.mode||!fight.hp||S.frozen)return false;const a=inM(),b=!!M?.pl[pid];if(a||b)return a&&b&&M.st==='live'&&!mateOf(pid);return S.free}
+ const can=pid=>{if(ctx.raidOn?.()||!net.mode||!fight.hp||S.frozen)return false;const a=inM(),b=!!M?.pl[pid]&&!M.pl[pid].gone;if(a||b)return a&&b&&M.st==='live'&&!mateOf(pid);return S.free}
  // ═════ arayüz
  const el=(id,h='')=>{const d=document.createElement('div');d.id=id;d.innerHTML=h;document.body.append(d);return d}
  const top=el('pvTop','<div class="pvT"></div><div class="pvS"></div>'),feed=el('pvFeed'),big=el('pvBig'),dirs=el('pvDir'),board=el('pvBoard'),panel=el('pvPanel'),low=el('pvLow');let open=false,showB=false
@@ -75,7 +75,11 @@ export function makePvp(ctx){
  function apply(d){const was=M?.st,ol=mine()?.lv;if(!net.host){if(!M||M.id!==d.id){const yok=!d.pl[me()]||d.pl[me()].gone||S.ayrildi===d.id;if(yok||d.st==='bitti'){if(yok)invite(d.st!=='bitti'&&d.mode!=='son');return}return enter(d)}Object.assign(M,d)}if(!M||!mine())return;if(was!==M.st||S.lastSt!==M.st){S.lastSt=M.st;if(M.st==='say'){S.frozen=true}if(M.st==='live'){S.frozen=false;S.shield=now()+1500;bank.play('whistle2',{vol:.45,jitter:0});say('Başla','',900)}if(M.st==='bitti')over()}
   if(M.mode==='yaris'&&ol!==undefined&&mine().lv!==ol){S.lvT=.2}padsDraw();if(showB||M.st==='bitti')drawBoard()}
  function over(){S.frozen=true;showB=true;drawBoard();const L=order(),i=L.findIndex(q=>q[0]===me()),w=M.wt!==null?mine().t===M.wt:M.win===me();big.className='';bank.play(w?'jingles_PIZZA00':'jingles_NES04',{vol:.45});scores.submit('pvp',mine().k,mine().k);if(w){scores.stat('pvpWin');scores.stat('win')}coins(10+mine().k*3+(w?40:0));if(!fight.hp){fight.hp=100}}
- function quit(silent){if(!M)return;const was=S.in||inM();S.in=false;S.ayrildi=net.host?0:M.id;if(!silent&&net.mode){if(net.host){net.send('mopen',0);for(const p of Object.keys(M.pl))if(p!==me()&&!M.pl[p].bot)net.send('mend',1,p)}else net.send('mleave',1)}M=null;clearBots();S.frozen=false;S.spec=null;S.shield=0;showB=false;board.className='';low.className='';for(const p of padM)p.g.visible=false;if(S.stash){bag.unstash();S.stash=false}if(was)ctx.home();MAP=null;if(team.solo())team.leave()}
+ // Maçı yürüten çıkınca maç bitmez: kalan bir oyuncuya geçer
+ const kalan=pl=>Object.entries(pl).find(([p,q])=>p!==me()&&!q.bot&&!q.gone&&net.room()?.players.has(p))?.[0]
+ async function quit(silent){if(!M||S.devir)return
+  if(!silent&&net.mode==='host'&&M.st!=='bitti'&&inM()){const c=kalan(M.pl),id=M.id;if(c){S.devir=true;await net.devret(c);S.devir=false;if(M?.id!==id)return}}
+  const was=S.in||inM();S.in=false;S.ayrildi=net.host?0:M.id;if(!silent&&net.mode){if(net.host){net.send('mopen',0);for(const p of Object.keys(M.pl))if(p!==me()&&!M.pl[p].bot)net.send('mend',1,p)}else net.send('mleave',1)}M=null;clearBots();S.frozen=false;S.spec=null;S.shield=0;showB=false;board.className='';low.className='';for(const p of padM)p.g.visible=false;if(S.stash){bag.unstash();S.stash=false}if(was)ctx.home();MAP=null;if(team.solo())team.leave()}
  net.on('mend',()=>{if(M)quit(true);invite(0)})
  net.on('_yonetici',()=>{if(!net.host){bots=[];return}
   const R=net.room();if(M&&inM()&&!M.pl[me()].gone){M.ready=new Set(Object.keys(M.pl));tick=0
@@ -117,7 +121,7 @@ export function makePvp(ctx){
  // botun ölümü herkese kendi kimliğiyle gider
  net.on('bdie',(e)=>onDie(e.d,e.p))
  function botHit(b,to,n,k,h,dx,dz,w){const d={n:min(CAP,max(1,round(n*DG(GUNS[k])))),x:dx,z:dz,k,h:h?1:0,g:GUNS[k]?1:0,w:w?1:0};if(to===me())take(d,b.pid);else{const q=bots.find(q=>q.pid===to);if(q)botHurt(q,b.pid,d);else net.send('bhit',{d,f:b.pid},to)}}
- net.on('bhit',e=>take(e.d,e.f))
+ net.on('bhit',e=>{if(inM())take(e.d,e.f)})
  function botShoot(b,s,g,dt){const o=[b.x-sin(b.yaw)*.5,b.y+1.42,b.z-cos(b.yaw)*.5],hd=rnd()<.12,ty=s.y+(hd?1.62:1.15),dx=s.x-o[0],dy=ty-o[1],dz=s.z-o[2],L=hypot(dx,dy,dz),er=b.sk.e*(1+min(1.4,(s.sp||0)*.13))*(1+1.2*max(0,1-b.see/1.4))+g.sp;let end=null;for(let i=0;i<min(4,g.pel);i++){const a=(rnd()+rnd()+rnd()-1.5)*er*1.5,e=(rnd()+rnd()+rnd()-1.5)*er*1.2,ox=a*L,oy=e*L;if(!i)end=[o[0]+dx*1.02+cos(b.yaw)*ox,ty+oy,o[2]+dz*1.02-sin(b.yaw)*ox];if(abs(ox)<.27&&oy>(hd?-1.4:-.9)&&oy<(hd?.16:.42)&&!s.shield)botHit(b,s.pid,g.dmg*(g.pel>1?g.pel/4:1)*CAT[g.cat]*b.sk.d*(hd&&abs(ox)<.14?1.7:1),b.k,hd&&abs(ox)<.14,dx/L,dz/L)}b.s=now();b.combo=2;b.dur=.32;const m={k:b.k,o:o.map(r2),e:[end.map(r2)],p:b.pid};net.send('shot',m);seeShot(m)}
  const r2=v=>round(v*100)/100
  function botStep(b,dt){b.t+=dt;if(M.st==='bitti'){b.v=0;return}if(b.hp<=0){b.v=0;if(M.mode==='son')return;b.dead-=dt;if(b.dead<=0&&M.st==='live')botSpawn(b);return}if(M.st!=='live'){b.v=0;return}

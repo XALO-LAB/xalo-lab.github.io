@@ -14,7 +14,7 @@ const POZ_BOYU = 26, SIK = 60;                 // iki duruş paketi arasında en
 const hata = (status, m, data) => Object.assign(Error(m), { status, data });
 const bekle = (ms) => new Promise((r) => setTimeout(r, ms));
 const dinleyen = new Map();
-let mod = '', ws = null, oda = null, jeton = '', yon = '', sahip = { g: '', k: '' }, saatFarki = 0, gm = false, mesgul = 0;
+let mod = '', ws = null, oda = null, jeton = '', yon = '', sahip = { g: '', k: '' }, saatFarki = 0, gm = false, mesgul = 0, devir = false;
 
 export const net = {
   pid: '', code: '', ping: 0, back: false, kv: new Map(), kasa: {},
@@ -50,8 +50,17 @@ export const net = {
   },
   // Maç ya da sefer kurmadan önce: yönetici sen ol. Başkası maç yürütüyorsa hata verir.
   async yoneticiOl() { if (mod === 'oda' && !net.host) await iste('yonetici'); },
-  mesgul(v) { v = v ? 1 : 0; if (mod === 'oda' && v !== mesgul) { mesgul = v; yolla({ k: 'q', i: 0, r: 'bildir', b: { mesgul: v } }); } },
+  // Maçı ya da seferi yürüten yönetici kendi isteğiyle çıkarken işi kalan birine bırakır; geçtiyse true.
+  async devret(pid) {
+    if (mod !== 'oda' || !net.host || !kisi(pid)) return false;
+    net.mesgul(0); devir = true; yolla({ k: 'e', t: 'devral', d: 1, to: pid });
+    for (let i = 0; i < 50 && net.host && mod === 'oda'; i++) await bekle(50);
+    devir = false;
+    return mod === 'oda' && !net.host;
+  },
+  mesgul(v) { v = v && !devir ? 1 : 0; if (mod === 'oda' && v !== mesgul) { mesgul = v; yolla({ k: 'q', i: 0, r: 'bildir', b: { mesgul: v } }); } },
 };
+net.on('devral', (d, from) => { if (from === yon) net.yoneticiOl().catch(() => {}); });
 const kisi = (pid) => { const p = oda?.players.get(pid); return !!p && !p.bot; };
 const yolla = (m) => { if (ws?.readyState === 1) ws.send(JSON.stringify(m)); };
 
