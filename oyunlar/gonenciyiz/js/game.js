@@ -1038,7 +1038,7 @@ function endTask(cancel=false){
  if(mini.active&&t)mini.cancel()
  if(t===5||t===6)stand()
  if(t===8){if(showerDrops)showerDrops.visible=false;if(returnPoint){P.copy(returnPoint);returnPoint=null}}
- if(t===7&&uykuO){uykuO=0;account.world({auto:true,o:Math.round(gun.world.o)})}
+ if(t===7&&uykuO){uykuO=0;account.uyku(Math.round(gun.world.o))}
  if(t===7){fight.lie=false;P.y=gndAt(P.x,P.z);if(returnPoint){P.copy(returnPoint);P.y=basilan(P.x,P.z);returnPoint=null}}
  if(cancel)return
  if(t===1){chaos.event('rollPerfect',80,P);if(stats.perk('sarma',20))bag.add('joint',false);if(bag.add('joint',true)>=0)notify('Ciguranzi hazır.',2200)}
@@ -2188,7 +2188,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v32';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v33';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)

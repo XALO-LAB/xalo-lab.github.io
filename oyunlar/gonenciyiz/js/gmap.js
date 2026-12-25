@@ -25,11 +25,11 @@ export function map(ctx,{W,F,H,O}){
  const el=document.createElement('div');el.id='gmap';el.innerHTML='<canvas></canvas><div class="gmI"><b></b><span></span></div>';document.body.append(el);const cv=el.firstChild,cx=cv.getContext('2d'),nm=el.querySelector('b'),sb=el.querySelector('span')
  const big=document.createElement('div');big.id='gbig';big.innerHTML='<div class="gbT"><b>Gönen</b><span></span></div><canvas></canvas><div class="gbF"><kbd>M</kbd> Kapat</div>';document.body.append(big);const bv=big.querySelector('canvas'),bx=bv.getContext('2d'),bs=big.querySelector('span')
  let D=0,R=0,openB=false,acc=0,toastT=0,lastC=0
- const size=()=>{const d=min(2,devicePixelRatio||1),w=cv.clientWidth||180;if(cv.width!==Math.round(w*d)){cv.width=cv.height=Math.round(w*d)}D=d;R=cv.width/2}
+ let en=0,enN=0;const size=()=>{if(!en||--enN<0){en=cv.clientWidth||180;enN=45}const d=min(2,devicePixelRatio||1),w=en;if(cv.width!==Math.round(w*d)){cv.width=cv.height=Math.round(w*d)}D=d;R=cv.width/2}
  const badge=(g,x,y,r,ic,col,bg='#0b0b0de0')=>{g.fillStyle=bg;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=r*.13;g.strokeStyle=col;g.stroke();const i=pic(ic,col);if(i.complete&&i.naturalWidth)g.drawImage(i,x-r*.62,y-r*.62,r*1.24,r*1.24)}
  const arrow=(g,x,y,a,s)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-s);g.lineTo(s*.7,s*.8);g.lineTo(0,s*.42);g.lineTo(-s*.7,s*.8);g.closePath();g.fillStyle=LIME;g.fill();g.lineWidth=s*.2;g.strokeStyle='#0b0b0d';g.stroke();g.restore()}
  const visible=k=>found.has(k)||store.d.tam
- function mini(c){size();const z=(c.pace>7?1.05:1.5)*D*(cv.clientWidth/180),yaw=c.yaw,ca=cos(yaw),sa=sin(yaw),g=cx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,R*2,R*2);g.save();g.beginPath();g.arc(R,R,R-3*D,0,7);g.clip();g.fillStyle='#0c130f';g.fillRect(0,0,R*2,R*2)
+ function mini(c){size();const z=(c.pace>7?1.05:1.5)*D*(en/180),yaw=c.yaw,ca=cos(yaw),sa=sin(yaw),g=cx;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,R*2,R*2);g.save();g.beginPath();g.arc(R,R,R-3*D,0,7);g.clip();g.fillStyle='#0c130f';g.fillRect(0,0,R*2,R*2)
   g.translate(R,R*1.12);g.rotate(yaw);g.scale(z,z);g.translate(-c.x,-c.z);g.drawImage(base,X0,Z0,SX,SZ);if(!store.d.tam)g.drawImage(fog,X0,Z0,SX,SZ);g.restore()
   const pr=(x,y)=>{const dx=(x-c.x)*z,dy=(y-c.z)*z;return [R+dx*ca-dy*sa,R*1.12+dx*sa+dy*ca]},rim=R-14*D
   const put=(x,y,ic,col,edge,rr=9)=>{let [a,b]=pr(x,y);const d=hypot(a-R,b-R);if(d>rim){if(!edge)return;a=R+(a-R)/d*rim;b=R+(b-R)/d*rim}badge(g,a,b,rr*D,ic,col)}

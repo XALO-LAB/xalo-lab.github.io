@@ -1565,6 +1565,7 @@ body.sefer #vitals .rings>:not(:first-child){display:none}
    }
    if(body.action==='save'){const {action,...rest}=body;s.profile={...(s.profile||{}),...rest};save();return reply(200,{profile:s.profile})}
    if(body.action==='reward'){s.milestones|=body.flag|0;save();return reply(200,{milestones:s.milestones})}
+   if(body.action==='uyku'){if(s.world.auto&&Number.isFinite(body.o)){s.world.o=body.o;save()}return reply(200,{world:s.world})}
    if(body.action==='world'){s.world={sky:Math.min(2,body.sky|0),weather:Math.min(4,body.weather|0),auto:!!body.auto,oh:body.oh!==false&&!!body.auto,o:+body.o||0,...(Number.isFinite(body.hs)?{hs:body.hs}:{})};save();return reply(200,{world:s.world})}
    if(body.action==='effect')return reply(200,{ok:true})
    if(body.action==='give'){s.gear=body.gear|0;save();return reply(200,{gear:s.gear})}
