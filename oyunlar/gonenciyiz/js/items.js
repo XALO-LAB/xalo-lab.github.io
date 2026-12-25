@@ -49,7 +49,7 @@ export const kinds={
  watermelon:K('Karpuz','cherry','food',4,{hunger:-100,thirst:-60,pee:3},'Yiyecek'),
  pizza:K('Pizza dilimi','pizza','food',4,{hunger:-100,poop:3,thirst:1},'Yiyecek'),
  menemen:K('Menemen','cooking-pot','food',5,{hunger:-100,poop:4},'Yiyecek'),
- joint:K('Ciguranzi','joint','smoke',7,{high:.115,thirst:2,hunger:3}),
+ joint:K('Ciguranzi','joint','smoke',7,{high:.26,thirst:2,hunger:3}),
  // v6 oyuncaklar: type throw → H/sol tık fırlatır; squirt → su püskürtür. Yeni türler hep sona eklenir (ağ kimlikleri sabit).
  terlik:K('Terlik','footprints','throw',1,null,'Oyuncak'),
  balon:K('Su balonu','droplets','throw',6,null,'Oyuncak'),

@@ -9,6 +9,16 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "38"
+  tarih: 26 Aralık 2026
+  notlar:
+    - Skorlar anında hesabına yazılıyor ve herkesin tablosunda hemen görünüyor. Çıkıp girince eski skor gelmiyor.
+    - Yelken kanat skoru olan hesaplarda bütün skorların kaydı takılıyordu, düzeldi. Bekleyen skorlar ilk girişte kendiliğinden yazılır.
+    - Süreyle ölçülen oyunlarda (orman koşusu, kaçan tavuklar, posta turu gibi) en kötü süre rekor sayılıyordu, artık en kısa süre sayılıyor.
+    - Odadaki misafirlerin skorları da tabloda görünüyor.
+    - Ciguranzi kafası çok daha hızlı doluyor, bir tanesi göstergeyi neredeyse dolduruyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "37"
   tarih: 26 Aralık 2026
   notlar:

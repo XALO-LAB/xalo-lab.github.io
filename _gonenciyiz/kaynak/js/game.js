@@ -1021,7 +1021,7 @@ function applyUse(){
  if(fx.heal){fight.hp=min(100,fight.hp+fx.heal);bank.play('ui_confirmation_001',{vol:.35});chaos.burst(P.x,P.y+1,P.z,26,{color:'#ff5a6a',s:.045,life:1,g:-1.4,d:1.2},1.2,1.4);chaos.floatText('+'+fx.heal+' can',P.x,P.y+2.1,P.z)}
  const before=drunk
  if(fx.drunk)drunk=clamp(drunk+fx.drunk,0,1.4)
- if(fx.high)pendingHigh=min(.6,pendingHigh+fx.high)
+ if(fx.high)pendingHigh=min(1,pendingHigh+fx.high)
  if(fx.drunk>0&&Math.floor(drunk*4)>Math.floor(before*4))notify(pick(sayings.drunk,drunk),2000)
  if(res.done&&fx.drunk>0&&++finished>=10)account.reward(32)
  if(res.type==='drink')fxs.gulp(res.kind,left0);else if(res.type==='food')fxs.crunch(res.kind);nausea(res,before)
@@ -1073,7 +1073,7 @@ function updateSocial(dt){
   if(task===8&&showerDrops){showerDrops.visible=true;showerDrops.children.forEach((d,i)=>{d.position.y=2.2-((time.value*3.2+i*.137)%1)*2.1})}
   if(L&&(elapsed>=L||taskDone)&&!mini.active){const t=task;taskDone=false;endTask();if(t===6)notify('Sifonu çekmeyi unutma. Koku bir süre kalacak.',2200);if(t===8){stuckT=0;if(team.active())contact='clean';cleanBlobs(hero);notify('Tertemiz oldun.',1400)}}
  }
- const ramp=min(pendingHigh,dt*.044),previousHigh=high
+ const ramp=min(pendingHigh,dt*.3),previousHigh=high
  pendingHigh-=ramp
  drunk=max(0,drunk-dt*.013);high=clamp(high+ramp-dt*.0095,0,1.6)
  if(Math.floor(high*5)>Math.floor(previousHigh*5))notify(pick(sayings.high,high),1650)
@@ -2182,6 +2182,11 @@ const arcade=makeArcade({bank,ballModel:g=>heldModel('basketbol',g),score:(g,v,t
 chaos.hooks.batTick=dt=>{for(const b of chaos.bodies){const q=b.batted;if(!q)continue;q.t+=dt;if(q.t>.25&&(b.airborne===0||q.t>6)){const d=Math.hypot(b.pos.x-q.x,b.pos.z-q.z);b.batted=null;if(d>4){chaos.floatText(d.toFixed(1).replace('.',',')+' m',b.pos.x,b.pos.y+1,b.pos.z,d>22);if(d>22){chaos.event('homerun',80,b.pos);bank.play('crowd',{vol:.4})}if(d>(GS.bat||0)+.5&&d>10){GS.bat=Math.round(d*10)/10;saveGS();notify('En uzun vuruş: '+GS.bat.toString().replace('.',',')+' m',1600)}}}}}
 chaos.hooks.bowl=(n,strike)=>{if(n)scores.submit('strike',strike?20:n);if(strike)scores.stat('strike');arcade.scorePop(scores.me(),n+' lobut',strike?'Strike':'')}
 const boards=makeBoards({scene,scores})
+// skorlar odada anında: her oyuncu kendi satırını yollar, yeni gelenle karşılıklı değişilir (misafirler de görünsün)
+{const verildi=new Set(),yolla=to=>{if(net.odada)net.send('skor',scores.satirim(),to)};let t=0
+ scores.kendi=()=>{if(net.odada&&!t)t=setTimeout(()=>{t=0;yolla()},250)}
+ net.on('_katildi',pid=>{verildi.add(pid);yolla(pid)});net.on('_left',pid=>verildi.delete(pid));net.on('_closed',()=>verildi.clear())
+ net.on('skor',(d,from)=>{if(from===net.pid)return;const p=net.room()?.players.get(from);if(!p||p.bot)return;scores.odadan(p.name,d);if(!verildi.has(from)){verildi.add(from);yolla(from)}})}
 const wfx=weatherFx({scene,renderer:r,chaos,audio:getAC,sfx:bank,onThunder:()=>lifeRef?.scare()})
 const stats=statsRef=makeStats({notify,bank,icon,fx:l=>{for(let i=0;i<60;i++){const a=i/60*6.283;chaos.sparks.emit(P.x+Math.cos(a)*.7,.2+i%3*.4,P.z+Math.sin(a)*.7,0,1.6+Math.random(),0,{color:'#ffd23f',s:.06,life:1.2,g:-.2,d:.8})}}})
 function applySettings(S,k){
@@ -2207,7 +2212,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v37';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v38';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)

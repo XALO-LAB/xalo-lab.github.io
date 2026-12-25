@@ -57,7 +57,9 @@ for (const [yol, veri] of dosyalar) {
 // ----- index.html -----
 // Adresteki ?v= özeti sayesinde değişmeyen dosya önbellekten, değişen dosya sunucudan gelir.
 const sayfa = readFileSync(join(kaynak, 'index.html'), 'utf8');
-const azIyi = /LOW=(\[[^\]]*\])/.exec(sayfa)?.[1] ?? dur('LOW listesi bulunamadı.');
+// Küçük değerin iyi olduğu oyunlar, scores.js → GAMES satırlarının beşinci alanından.
+const azIyi = JSON.stringify([...readFileSync(join(kaynak, 'js/scores.js'), 'utf8').matchAll(/^ \['(\w+)',(?:'[^']*',){3}1,/gm)].map((m) => m[1]));
+if (azIyi === '[]') dur('scores.js içinde süreli oyun bulunamadı.');
 const surumlu = (ad) => `./js/${ad}?v=${moduller.get(ad)}`;
 const harita = JSON.stringify({ imports: Object.fromEntries([...moduller.keys()].map((ad) => ['./js/' + ad, surumlu(ad)])) });
 const bolumler = {
