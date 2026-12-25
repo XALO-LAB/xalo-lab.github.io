@@ -1,6 +1,7 @@
 
 // Sentez ses efektleri: dosya gerekmez, hepsi Web Audio ile üretilir.
-export function sfx(getAc){
+// uzak verilirse başka oyuncunun sesidir: uzak.k uzaklığa göre kısar, kayıt yoksa sentez çalınmaz
+export function sfx(getAc,uzak){
  const live=()=>{const ac=getAc();return ac&&ac.state==='running'?ac:null}
  function noise(ac,{type='lowpass',f=800,f2=0,q=1,gain=.3,dur=.3,attack=.01,delay=0,am=0,amDepth=.6}){
   const t=ac.currentTime+delay,src=ac.createBufferSource(),flt=ac.createBiquadFilter(),g=ac.createGain()
@@ -41,7 +42,7 @@ export function sfx(getAc){
   open(){const ac=live();if(!ac)return;noise(ac,{type:'lowpass',f:500,gain:.12,dur:.25,attack:.02})}
  }
  // gerçek kayıtlar: varsa sentezin yerine geçer (CREDITS.md)
- const B=(n,o)=>window.__bank?.play(n,o)||false,rec=(k,f)=>{const old=api[k];api[k]=(...a)=>{if(!live())return;if(!f(...a))old(...a)}}
+ const B=(n,o)=>window.__bank?.play(n,uzak?{...o,vol:(o?.vol??1)*uzak.k}:o)||false,rec=(k,f)=>{const old=api[k];api[k]=(...a)=>{if(!live())return;if(!f(...a)&&!uzak)old(...a)}}
  rec('gulp',(k='drink',left=.5)=>{if(left>=.99){if(/can|cola|beer/.test(k))B('canopen',{vol:.6});else if(/wine|raki|vodka|whisky|milk|juice|ayran/.test(k))B(k==='wine'?'cork':'uncork',{vol:.6})}if(/wine|raki|vodka|whisky|water|milk/.test(k))B('glug',{vol:.55,delay:.12});const n=B('gulp',{vol:.95,jitter:.05});if(n){B('gulp',{vol:.8,delay:.46,jitter:.06});B('gulp',{vol:.6,delay:.9,jitter:.06});if(k==='can'||k==='cola'||k==='beer')Math.random()<.35&&B('burp',{vol:.55,delay:1.5});else if(Math.random()<.3)B('drinkah',{vol:.4,delay:1.3})}return n})
  rec('crunch',(k='')=>{const soft=/yogurt|cake|cheese|menemen|chocolate|muz|watermelon/.test(k),hard=/apple|croissant|baklava|pizza/.test(k),n=soft?'chew':hard?'crunchy':'bite';if(!B(hard?'bite':n,{vol:.8}))return false;for(const [d,v,r] of [[.32,.5,1],[.6,.42,.93],[.88,.34,.88],[1.14,.24,.84]])B(n,{vol:v*(soft?1.2:1),delay:d,rate:r});return true})
  rec('paper',n=>B('paper',{vol:n<0?.5:.4,rate:n<0?.8:1}));rec('lighter',()=>B('lighter',{vol:.6}));rec('boom',()=>B('boom',{vol:1,jitter:.02}))
