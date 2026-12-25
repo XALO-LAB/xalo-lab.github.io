@@ -1533,7 +1533,7 @@ function fastPose(){
  if(GUNS[k]){x.g=Math.round(pitch*100)/100;on('ga',aiming?1:0)}
  {const f=fight.foot,n=performance.now();if(f?.k&&(f.hold||n-f.t0<(f.d||.5)*1000))x.fo=[f.k,Math.round(f.t0),f.d||.5,f.p??.6,f.s||'r',f.hold?1:0];if(dunk)x.dk=[Math.round(dunk.id||(dunk.id=n)),+dunk.t.toFixed(2),dunk.kind,dunk.T0,dunk.hang,dunk.dir,dunk.rim.x,dunk.rim.y,dunk.rim.z,dunk.grip.z];if(charging)x.ss=+clamp(charge,.05,1).toFixed(2);if(shotRel>0)x.sr=+(shotRel/.75).toFixed(2)}
  on('b',guard.on?1:0);on('z',zoneKey());if(dalis?.on){const d=dalis.pose();if(d)x.dv=[d.st,+d.f.toFixed(2),+d.t.toFixed(2),+d.k.toFixed(2),d.p,+d.o.toFixed(2)]}if(fight.reload&&reloadT)x.rl=[fight.reload.k,Math.round(fight.reload.d),Math.round(fight.reload.t0)]
- on('sw',fight.swim);on('cl',fight.climb);on('hz',fight.horse);on('ct',fight.cart);on('zp',fight.zip);on('ro',rollT>0?1:0);on('em',emoteNow?.clip);on('va',fight.variant);on('hu',Math.round(fight.hurt||0));on('ge',currentGear());on('dr',stuckT>0?1:0);on('pu',fight.puke>0?+fight.puke.toFixed(2):0)
+ on('sw',fight.swim);on('cl',fight.climb);on('hz',fight.horse);on('ct',fight.cart);on('zp',fight.zip);on('ro',rollT>0?1:0);on('eg',fight.egil?1:0);on('em',emoteNow?.clip);on('va',fight.variant);on('hu',Math.round(fight.hurt||0));on('ge',currentGear());on('dr',stuckT>0?1:0);on('pu',fight.puke>0?+fight.puke.toFixed(2):0)
  return {t:Math.round(performance.now()),p:wirePose(),x:{...x,...GONENCIYIZ_CANLI.paket()}}
 }
 const team=party($,{
@@ -1735,8 +1735,9 @@ document.addEventListener('pointerlockchange',()=>{
   if(page!=='play'&&page!=='flight'||dialog.open||team.isOpen()||account.modal()||panelUp()){unlock();return}
  }
  if(had&&!locked&&page==='play'&&mini.active){mini.cancel();return}
- if(had&&!locked&&page==='play'&&!menuDef&&!loot.open&&!dialog.open&&!team.isOpen()&&!cmd.open&&!stats.open&&!chaos.panelOpen&&!settingsUI.open&&!panelUp())setPage('pause')
- if(had&&!locked&&page==='flight'&&beforeFlight==='play')setPage('pause')
+ // v35: Esc boş. Tarayıcı fareyi yine de bırakır; oyun sürer, tıklayınca fare geri döner
+ if(had&&!locked&&page==='play'&&document.hasFocus()&&!menuDef&&!loot.open&&!dialog.open&&!team.isOpen()&&!cmd.open&&!stats.open&&!chaos.panelOpen&&!settingsUI.open&&!panelUp()&&!masa?.seated)notify('Fare serbest. Dönmek için ekrana tıkla.',1800)
+ if(had&&!locked&&page==='flight'&&beforeFlight==='play')endFlight()
 })
 document.addEventListener('pointerlockerror',()=>{freeLook=true})
 let lockedAfter=0
@@ -1843,14 +1844,14 @@ function swapCamera(){view=false;first=!first}
 $('back').onclick=closeTV;$('start').onclick=team.launch;$('menu').onclick=()=>setPage('pause')
 $('noise').onclick=mute;$('camButton').onclick=swapCamera
 $('travel').onclick=travel;$('view').onclick=toggle
-$('full').onclick=()=>{let call=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.();call?.catch(()=>{})}
+$('full').onclick=()=>{let call=document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.();call?.then(()=>{if(document.fullscreenElement)navigator.keyboard?.lock?.(['ControlLeft','ControlRight','KeyW','KeyN','KeyT','Escape'])?.catch(()=>{})}).catch(()=>{})}
 $('continueGame').onclick=team.launch
 $('pauseBag').onclick=()=>{fromMenu=true;openLoot('bag')}
 $('pauseCrew').onclick=team.open;$('pausePvp').onclick=()=>{start();raid?.on?raid.open():pvp.open()};$('pvpBtn').onclick=()=>pvp.open();$('partyPvp').onclick=()=>{$('playRoom').click();setTimeout(()=>pvp.open(),60)}
 $('pauseAudio').onclick=mute
 $('pauseHelp').onclick=help
 $('pauseGM').onclick=()=>account.manage()
-// ESC önce en üstteki pencereyi kapatır; oyunu ya da menüyü değil
+// Esc yalnız en üstteki pencereyi kapatır; duraklatma P’dedir
 function closeTop(){
  if(settingsUI.open)settingsUI.toggle(false)
  else if(cmd.open)cmd.toggle(false)
@@ -1860,7 +1861,7 @@ function closeTop(){
  if(page==='play'&&!coarse)lock()
  return true
 }
-// ── her etkinlikten çıkış (v23): B, ekrandaki düğme ya da Esc menüsü. Sonuncusu: yanlışlıkla basılmasın diye iki kez sorulur
+// ── her etkinlikten çıkış (v23): B, ekrandaki düğme ya da duraklatma menüsü. Sonuncusu: yanlışlıkla basılmasın diye iki kez sorulur
 function etkinlikte(){
  const m=G.foot?.match,z=G.zone,poi=k=>G.zones?.list.find(q=>q.id===k)
  if(raid?.on)return ['Seferden çık',()=>raid.quit(),1]
@@ -1899,7 +1900,7 @@ $('pauseBirak').onclick=()=>{team.launch();birak(true)}
 function birakCiz(){const e=page==='play'||page==='pause'?etkinlikte():null,t=e?e[0]:'';birakEl.hidden=!e||page!=='play'||photo||!!menuDef||panelUp()&&!masa?.isOpen;$('pauseBirak').hidden=!e;if(birakEl.dataset.t!==t){birakEl.dataset.t=t;birakEl.innerHTML='<kbd>B</kbd>';birakEl.append(t);$('pauseBirak').textContent=t}}
 setInterval(birakCiz,200)
 onkeydown=e=>{
- if(e.code==='KeyB'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&page==='play'&&!dialog.open&&!team.isOpen()&&!account.modal()&&!settingsUI.open&&!menuDef&&!(panelUp()&&!masa?.isOpen)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&birak()){e.preventDefault();return}
+ if(e.code==='KeyB'&&!e.repeat&&!e.metaKey&&!e.altKey&&page==='play'&&!dialog.open&&!team.isOpen()&&!account.modal()&&!settingsUI.open&&!menuDef&&!(panelUp()&&!masa?.isOpen)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&birak()){e.preventDefault();return}
  if(raid?.key(e,true)||pvp?.key(e,true))return
  if(dalis?.on&&page==='play'&&dalis.key(e,true))return
  if(ilk.S.on){if(!e.repeat)ilkGec(e);return}
@@ -1922,7 +1923,7 @@ onkeydown=e=>{
  if(skill.active&&page==='play'&&['Space','Enter'].includes(e.code)){
   e.preventDefault();if(!e.repeat)skill.press();return
  }
- if(page==='pause'&&!e.repeat&&['Escape','Tab'].includes(e.code)){
+ if(page==='pause'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&['KeyP','Tab'].includes(e.code)){
   e.preventDefault();return e.code==='Tab'?(fromMenu=true,openLoot('bag')):team.launch()
  }
  if(panelUp()){if(['Escape','KeyE','Tab'].includes(e.code)&&!e.repeat){e.preventDefault();G.foot?.match.close();if(bm.isOpen)bm.close();if(masa?.isOpen)masa.close()}return}
@@ -1940,18 +1941,21 @@ onkeydown=e=>{
  if(page==='play'&&skate.on&&(/^Numpad\d$/.test(e.code)||e.code==='Space')){e.preventDefault();if(!e.repeat)skate.key(e.code);return}
  let k=e.code
  if(page==='flight'&&!e.repeat&&['Escape','Space','Enter'].includes(k)){e.preventDefault();endFlight();return}
- if(k==='Escape'&&!e.repeat){if(menuDef){closeMenu();return}if(page==='tv')closeTV();else if(page==='play')setPage('pause');return}
+ if(k==='Escape'&&!e.repeat){if(menuDef){closeMenu();return}if(page==='tv')closeTV();return}
  if(page==='tv'){if(e.repeat&&k==='KeyE'&&!$('videoURL').value)e.preventDefault();return}
- if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&(e.ctrlKey||/^Control/.test(k)))return
+ if(/^Control/.test(k)){if(page==='play'&&!e.repeat){e.preventDefault();egilBas(k)}return}
+ if(e.metaKey||e.altKey||e.ctrlKey&&page!=='play')return
+ if(e.ctrlKey)e.preventDefault() // eğilirken tarayıcı kısayolları çalışmasın
  if(['Space','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(k))e.preventDefault()
  if(e.repeat)return
  if(k==='F1'||k==='Slash'&&e.shiftKey){e.preventDefault();return help()}
  if(k==='KeyR'&&page!=='flight'){e.preventDefault();if(page==='play'&&GUNS[bag.heldEntry().kind]){reload();return}return team.open()}
 
  if(k==='KeyG'&&page!=='flight')return account.manage()
- if(k==='KeyP')return mute()
+ if(k==='KeyP'){if(page==='play')setPage('pause');return}
+ if(k==='KeyV')return mute()
  if(k==='F3'){e.preventDefault();streamer.toggleDev();return}
- if(GS.dodgeTap&&['KeyW','KeyA','KeyS','KeyD'].includes(k)&&page==='play'&&!e.repeat){const t=performance.now();if(lastTap.k===k&&t-lastTap.t<300){dodge();lastTap.t=0}else lastTap={k,t}}
  if(k==='Backquote'&&(page==='play'||cmd.open)){e.preventDefault();cmd.toggle();if(cmd.open){unlock();const i=$('cmdInput');if(i){i.value='/';i.dispatchEvent(new Event('input'))}}else if(!coarse)lock();return}
  if(k==='KeyL'&&(page==='play'||cmd.open)){cmd.toggle();if(cmd.open)unlock();else if(!coarse)lock();return}
  if(k==='KeyI'&&(page==='play'||stats.open)){stats.toggle();if(stats.open)unlock();else if(page==='play'&&!coarse)lock();return}
@@ -1982,7 +1986,7 @@ onkeydown=e=>{
  if(k==='KeyC')swapCamera()
  if(k==='KeyH'&&!(garden&&G.foot?.press(P,bag.heldEntry().kind)))strike()
 }
-onkeyup=e=>{keys[e.code]=false;if(raid?.key(e,false)||pvp?.key(e,false))return;if(e.code==='KeyH'&&charging)chargeRelease();if(e.code==='KeyH')G.foot?.release(P);if(['Space','Enter'].includes(e.code))skill.release();skate.keyup(e.code);if(e.code==='Space')bmx.bosluk(false);if(e.code==='KeyQ'&&page==='play'&&dial.active())dial.release();if(e.code==='KeyE')eUp()}
+onkeyup=e=>{if(/^Control/.test(e.code))egilBirak(e.code);keys[e.code]=false;if(raid?.key(e,false)||pvp?.key(e,false))return;if(e.code==='KeyH'&&charging)chargeRelease();if(e.code==='KeyH')G.foot?.release(P);if(['Space','Enter'].includes(e.code))skill.release();skate.keyup(e.code);if(e.code==='Space')bmx.bosluk(false);if(e.code==='KeyQ'&&page==='play'&&dial.active())dial.release();if(e.code==='KeyE')eUp()}
 onblur=()=>{clearInput();if(page==='play'&&!dialog.open&&!panelUp())setPage('pause')}
 function look(dx,dy,scale){
  if(!Number.isFinite(dx+dy))return
@@ -2042,6 +2046,7 @@ canvas.onpointerdown=e=>{if(e.button===0)mouseHeld=true;
 }
 canvas.onpointermove=e=>{if(drag&&drag.pointerId===e.pointerId){look(e.clientX-drag.clientX,e.clientY-drag.clientY,.005);drag=e}}
 canvas.onlostpointercapture=()=>drag=null
+canvas.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false}) // Ctrl basılıyken tekerlek sayfayı büyütmesin
 canvas.onwheel=e=>{if(dial.active())return dial.turn(e.deltaY);if(page==='play'&&!e.shiftKey)zoom=clamp(zoom+e.deltaY*.003,1.66,5.8)}
 const pad=$('pad')
 pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);stick(e)}
@@ -2193,7 +2198,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v34';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v35';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2253,13 +2258,21 @@ const cmd=makeConsole({icon,bodies:BODIES,getClips:()=>kitClips,run:(c,arg)=>{
  return 'Bilinmeyen komut. /yardım'
 }})
 const rivals=rivalsRef=makeRivals({scene,buildActor,removeActor,chaos,bank,notify,getP:()=>P,free:(x,z)=>ok(x,z),swatches,hurtPlayer,count:0,mods:{heavyHand:()=>stats.perk('kavga',5),calm:()=>stats.perk('kavga',20)}})
-let lastTap={k:'',t:0},swingN=0,lastSwing=0,rollT=0,rollCd=0
-function dodge(){
- const t=performance.now();if(t<rollCd||air||fallT||seat||task||!fight.hp)return
- rollCd=t+900*stats.mult.rollCd();rollT=.6;fight.roll=.6
- if(pace>.3)hero.rotation.y=Math.atan2(-vx,-vz)
- bank.play('rpg_cloth1',{vol:.6});bank.play('footstep_concrete',{vol:.4,delay:.35});chaos.event('roll',5,P)
+let swingN=0,lastSwing=0,rollT=0 // rollT: yalnız kanattan yuvarlanarak iniş
+// ── v35 eğilme: Ctrl basılı tutulunca, kısa basışta kilitlenir. Boşluk ve Shift kilidi açar
+let egilKilit=false,egilT=0,egilOnce=false,egK=0
+const egilTus=()=>!!(keys.ControlLeft||keys.ControlRight)
+function egilBas(k){egilOnce=egilKilit;egilKilit=false;egilT=performance.now();keys[k]=true}
+function egilBirak(k){if(keys[k]&&page==='play'&&performance.now()-egilT<250)egilKilit=!egilOnce}
+function egilStep(kos){
+ if(queued>0||kos||!fight.hp||fallT)egilKilit=false
+ const e=(egilTus()||egilKilit)&&!air&&!swim&&!fallT&&!!fight.hp&&!guard.on&&!dunk&&!(climbT>0)&&!(rollT>0)
+ if(!!e!==!!fight.egil){fight.egil=e?1:0;bank.play('rpg_cloth1',{vol:.16,rate:1.3})}
 }
+// araçta, oturunca, suda ve havada eğik durulmaz
+function egilSil(){if(!fight.egil&&!egilKilit)return;const b=skate.on||bmx.on||kanat.on||G.riding||seat||task||swim||dalis?.on||masa?.seated;if(b)egilKilit=false;if(b||air||!fight.hp||fallT)fight.egil=0}
+// Ctrl+W’yi tarayıcı sekmeyi kapatmak için kullanır ve sayfa bunu engelleyemez: hiç değilse sorsun
+addEventListener('beforeunload',e=>{if(page==='play'&&(egilTus()||performance.now()-egilT<1500)){e.preventDefault();e.returnValue=''}})
 // basketbol: basılı tut → güç dolar, bırak → at. Hafif nişan yardımı yalnız potaya bakarken.
 const chargeEl=document.createElement('div');chargeEl.id='chargeBar';chargeEl.innerHTML='<i></i><span>Güç</span>';chargeEl.hidden=true;document.body.append(chargeEl)
 let shotPlan=null
@@ -2399,7 +2412,6 @@ function fire(e){
 const PVE=.55;let lastHurt=0,regT=0 // oyuncuya gelen hasar çarpanı; üst üste vuruşlar yumuşar
 function hurtPlayer(n,dir,who){
  if(!fight.hp||gmState.god)return
- if(rollT>0){chaos.floatText('Kaçtı!',P.x,P.y+2,P.z);chaos.event('dodge',25,P);return}
  const l=Math.hypot(dir.x,dir.z)||1
  n=guardHit(n,dir,who);if(!n)return
  if(garden&&G.riding){fight.hp=max(0,fight.hp-n);flash=max(flash,.5);shake=max(shake,.4);if(fight.hp>0)return;G.wild.dismount(true);fight.hp=1}
@@ -2462,7 +2474,6 @@ G.saat=()=>({h:gun.target(),sabit:!gun.world.auto});G.safak=v=>gun.ek=v
 function pvpHurt(n,dir,o={}){
  if(!fight.hp||gmState.god&&!o.match)return 0
  const l=Math.hypot(dir.x,dir.z)||1
- if(rollT>0&&!o.gun){chaos.floatText('Kaçtı!',P.x,P.y+2,P.z);chaos.event('dodge',25,P);return 0}
  if(!o.gun)n=guardHit(n,dir,o.who);else if(guard.on&&(dir.x*sin(yaw)+dir.z*cos(yaw))/l>.4){n*=.55;fight.blockHit=performance.now();guardE-=.08}
  if(!o.match)n*=stats.mult.taken();n=Math.round(n);if(!n)return 0
  if(task)endTask(true);if(seat)stand();if(skate.on)skate.bail('Vuruldun');if(bmx.on)bmx.bail('Vuruldun');kanat.kes();closeMenu()
@@ -2542,7 +2553,7 @@ function bmxBin(aci){
  if(task)endTask(true);if(seat)stand();if(skate.on)skate.stop(true);setAim(false);guardOff();closeMenu();if(first)first=false
  if(bmxP){if(Math.hypot(P.x-bmxP.x,P.z-bmxP.z)<2){hero.rotation.y=bmxP.a}bmxTopla()}else hero.rotation.y=yaw
  if(typeof aci==='number')hero.rotation.y=yaw=aci
- bmx.start();chaos.event('bmx',10,P);if(!store_.bmx){store_.bmx=1;try{localStorage.setItem('gz-bmx','1')}catch{}notify('W pedal, S fren, A/D gidon, Shift hızlı. Boşluk basılı tut, bırak: zıpla. Havada A/D, S/W ve fare tuşları hareket.',5200)}
+ bmx.start();chaos.event('bmx',10,P);if(!store_.bmx){store_.bmx=1;try{localStorage.setItem('gz-bmx','1')}catch{}notify('W pedal, S fren, A/D gidon, Shift hızlı. Boşluk basılı tut, bırak: zıpla. Havada bir daha Boşluk: ikinci zıplama. Havada A/D, S/W ve fare tuşları hareket.',5200)}
 }
 const store_=Object.fromEntries(['bmx','kanat'].map(k=>{try{return [k,+localStorage.getItem('gz-'+k)||0]}catch{return [k,0]}}))
 function bmxIn(){
@@ -2675,7 +2686,7 @@ function physics(dt){
  }
  if(x||z||queued>0)wave=gesture=0
  if(view&&(x||z||queued>0))toggle()
- let run=keys.ShiftLeft||keys.ShiftRight||sprinting,v=(swim?(run?2.6:1.55):guard.on?1.65:aiming&&armed()&&!air?2:peeing?.9:mopping?1.5:run?5.87:2.87)*gmState.speed*hizK*(1-.22*min(1,drunk))*(1-.12*min(1,high))/max(1,Math.hypot(x,z)),accel=air?5.8:x||z?16:22
+ let run=keys.ShiftLeft||keys.ShiftRight||sprinting;egilStep(run&&(x||z));let v=(swim?(run?2.6:1.55):fight.egil?1.75*stats.mult.egil():guard.on?1.65:aiming&&armed()&&!air?2:peeing?.9:mopping?1.5:run?5.87:2.87)*gmState.speed*hizK*(1-.22*min(1,drunk))*(1-.12*min(1,high))/max(1,Math.hypot(x,z)),accel=air?5.8:x||z?16:22
  vx=follow(vx,(x*cos(yaw)-z*sin(yaw))*v,dt,accel);vz=follow(vz,(-z*cos(yaw)-x*sin(yaw))*v,dt,accel)
  if(rollT>0){rollT-=dt;const f=hero.rotation.y,k=7.2*Math.min(1,rollT/.25+.35);vx=-sin(f)*k;vz=-cos(f)*k;fight.roll=rollT}else fight.roll=0
  if(footS.t>0){footS.t-=dt;const k=footS.v*Math.max(0,footS.t/footS.d)**.7;vx=-sin(footS.y)*k;vz=-cos(footS.y)*k}
@@ -2863,7 +2874,7 @@ function camera(dt){
  if(kanat.kamera(cam,dt,yaw,pitch)){shade.visible=false;smoothedDistance=3.5;fovBase=cam.fov;return}
  // Patlama kamerası: yukarıdan dönerek etrafa saçılanı gösterir
  if(!fight.hp&&deathCause==='poop'){hero.visible=shade.visible=false;const a=time.value*.4;cam.position.set(deathAt.x+sin(a)*4.2,gndS+3.1,deathAt.z+cos(a)*4.2);cam.lookAt(deathAt.x,gndS+.4,deathAt.z);cam.fov=62;cam.updateProjectionMatrix();return}
- const drop=task===7?-1.15:sitOffset(seat)
+ egK=follow(egK,fight.egil?1:0,dt,11);const drop=(task===7?-1.15:sitOffset(seat))-.62*egK
  if(!task&&!seat)taskOrbit=false
  if((task===1||mobileTask()&&seat)&&!taskOrbit){
   const a=hero.rotation.y,side=sin(a),front=cos(a)
@@ -3056,7 +3067,7 @@ function frame(now){
  if(pace>.4||air||seat||task)customClip=null;emoteNow=null
  if(customClip&&page==='play'){const c=kitClips[customClip.clip];customClip.t+=dt;if(c&&!/Idle|ing$|Loop|Pose|Crouching|Sneaking|Crawling|Holding/.test(customClip.clip)&&customClip.t>c.duration+.1)customClip=null;else emoteNow={clip:customClip.clip,rate:1}}
  if(garden&&G.poz&&page==='play')emoteNow={clip:G.poz,rate:1}
- camera(dt);masa.view(cam,dt);if(arr)flyStep(dt);if(window.__camAt){const c=window.__camAt;cam.fov=c[6]||45;cam.updateProjectionMatrix();cam.position.set(c[0]+1000,c[1],c[2]+1000);cam.lookAt(c[3]+1000,c[4],c[5]+1000)}if(window.__front){const f=hero.rotation.y+(window.__front.a??.6),R=window.__front.r??1.7,y=window.__front.y??1.25;hero.visible=true;cam.fov=45;cam.updateProjectionMatrix();cam.position.set(P.x-sin(f)*R,P.y+y+.15,P.z-cos(f)*R);cam.lookAt(P.x,P.y+y,P.z)}rivals.hud(cam);life.hud(cam,garden&&page==='play');if(fight.react>0)fight.react-=dt;rain();snow?.update(cam,time.value,weather===3&&!(garden&&G.ready&&G.roofed(P.x,P.z)),garden,dt,r.domElement.height)
+ egilSil();camera(dt);masa.view(cam,dt);G.foot?.match.isaret(cam);if(arr)flyStep(dt);if(window.__camAt){const c=window.__camAt;cam.fov=c[6]||45;cam.updateProjectionMatrix();cam.position.set(c[0]+1000,c[1],c[2]+1000);cam.lookAt(c[3]+1000,c[4],c[5]+1000)}if(window.__front){const f=hero.rotation.y+(window.__front.a??.6),R=window.__front.r??1.7,y=window.__front.y??1.25;hero.visible=true;cam.fov=45;cam.updateProjectionMatrix();cam.position.set(P.x-sin(f)*R,P.y+y+.15,P.z-cos(f)*R);cam.lookAt(P.x,P.y+y,P.z)}rivals.hud(cam);life.hud(cam,garden&&page==='play');if(fight.react>0)fight.react-=dt;rain();snow?.update(cam,time.value,weather===3&&!(garden&&G.ready&&G.roofed(P.x,P.z)),garden,dt,r.domElement.height)
  skate.frame(dt,page!=='play');bmx.frame(dt);kanat.guncel(dt,time.value);bmxParkStep(dt);GONENCIYIZ_CANLI.park(team.peers);guardStep(dt);mopStep(dt);if(walked>4){scores.stat('walk',Math.round(walked));walked=0}
  gunTick(dt);if(!islakG&&G.ready){islakG=true;streamer.ekle((x,z)=>G.indoor(x,z));const M=G.H.MAT;islak.ekle(M.stone,M.deck,M.roof,M.conc,M.asph)}islak.guncel(dt,weather);if(!garden&&shadeA.angleTo(sunDir)>.004){shadeA.copy(sunDir)}
  if(garden&&G.ready){G.light(sun,sunDir,P);G.sky(scene,hemi,base.hemi,mode,weather,dt,P,gun.v);G.update(dt,{P,page,mode,weather,gun:gun.v,sunDir,sunColor:sun.color,sunI:sun.intensity/2.8,night:mode===2,pace,yaw,scene,gs:GS,vx,vz})}

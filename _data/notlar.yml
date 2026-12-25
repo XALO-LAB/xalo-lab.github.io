@@ -9,6 +9,18 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "35"
+  tarih: 25 Aralık 2026
+  notlar:
+    - Futbol maçında topun kimde olduğu yazıyor. Topun üstünde takım renginde ok var, top görüş dışındaysa ok ekranın kenarından yönünü gösteriyor.
+    - Online maçta topu süren oyuncu artık herkeste aynı görünüyor, kendi sürdüğün top geride kalmıyor.
+    - Ctrl ile eğilme geldi. Basılı tut ya da kısa basıp eğik kal. Odadakiler de görüyor.
+    - BMX'te havada Boşluk'a bir daha basınca ikinci kez zıplanıyor.
+    - Yön tuşuna çift basınca atılan takla kalktı.
+    - P oyunu duraklatıyor ve devam ettiriyor. Esc yalnız açık pencereyi kapatıyor. Ses kısayolu V oldu.
+    - Maç ve oyun masası pencerelerinin düğmeleri pencerenin içinde duruyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "34"
   tarih: 25 Aralık 2026
   notlar:

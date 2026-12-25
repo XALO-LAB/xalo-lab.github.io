@@ -1,6 +1,6 @@
 import {bisiklet} from './bisiklet.js'
 // ═══════════════ v26 BMX ═══════════════
-// W pedal, S fren, A/D gidon, Shift ayakta pedal. Boşluk basılı tut, bırak: zıpla.
+// W pedal, S fren, A/D gidon, Shift ayakta pedal. Boşluk basılı tut, bırak: zıpla; havada bir kez daha bas: ikinci zıplama.
 // Havada A/D döner, S/W takla atar, sol tık tailwhip (basılı: superman), sağ tık barspin (basılı: no hander). Yerde sağ tık basılı: manual.
 // Tuşa basılmazsa bisiklet havada kendini zemine göre düzeltir. Puan düzeni kaykaydakiyle aynı.
 const {sin,cos,atan,atan2,hypot,abs,min,max,sign,round,floor,PI:pi,random:rnd,exp}=Math,TAU=pi*2,G=13,DER=pi/180
@@ -18,8 +18,10 @@ export function makeBmx({P,hero,free,gnd,yer,sinir,chaos,bank,scores,bail,renk,m
  const sil=()=>{S.list=[];S.base=0;S.used={}}
  function dus(neden){const h=S.h,s=max(S.s,3);if(S.list.length){hud.className='skHud on bail';hudT=1.4}sil();S.kaza=1;P.y=max(P.y,gnd(P.x,P.z));stop(true);S.kaza=0;bank.play('impact_metal_light',{vol:.7,rate:.9});bail(h,s,neden)}
  const gor=()=>{if(!bis){bis=bisiklet(renk());bis.g.name='Bmx';hero.add(bis.g)}bis.renkle(renk());bis.g.visible=true}
- function zipla(v){if(S.air)return;S.vy=max(0,S.egim*S.s*.8)+v*Math.sqrt(M('zip'));S.air=true;S.yuk=1;S.kz=1;S.kx=0;S.airT=0;S.spin=S.egV=0;S.eg=atan(S.egim);manualBit();S.sarj=-1;S.cok=0;bank.play('swing2',{vol:.35,rate:.8});ekle('Zıplama',25)}
- function bosluk(on){if(!S.on)return;if(on){if(!S.air&&S.sarj<0)S.sarj=0}else if(S.sarj>=0)zipla(3.9+2.35*min(1,S.sarj/.45))}
+ function zipla(v){if(S.air)return;S.vy=max(0,S.egim*S.s*.8)+v*Math.sqrt(M('zip'));S.air=true;S.cift=0;S.yuk=1;S.kz=1;S.kx=0;S.airT=0;S.spin=S.egV=0;S.eg=atan(S.egim);manualBit();S.sarj=-1;S.cok=0;bank.play('swing2',{vol:.35,rate:.8});ekle('Zıplama',25)}
+ // havada ikinci zıplama: uçuş başına bir kez, dönüş ve takla sürer
+ function cift(){if(S.cift||S.airT<.08)return;S.cift=1;S.yuk=1;S.vy=max(0,S.vy)*.35+5.2*Math.sqrt(M('zip'));bank.play('swing2',{vol:.4,rate:1.15});for(let i=0;i<8;i++)chaos.bits.emit(P.x+(rnd()-.5)*.8,P.y+.05,P.z+(rnd()-.5)*.8,(rnd()-.5)*2,-.6-rnd(),(rnd()-.5)*2,{color:'#ffffff',s:.04,life:.4,g:1,d:2});ekle('Çift zıplama',60)}
+ function bosluk(on){if(!S.on)return;if(on){if(S.air)cift();else if(S.sarj<0)S.sarj=0}else if(S.sarj>=0)zipla(3.9+2.35*min(1,S.sarj/.45))}
  // düğme 0 sol, 1 sağ
  function tik(d,on){if(!S.on)return;const t=performance.now();if(on){fare[d]=t;if(!S.air&&!d){bank.play('bell',{vol:.35,rate:1.5});fare[0]=null}return}
   const t0=fare[d];fare[d]=null;if(!t0||!S.air||t-t0>210)return;if(d){if(!S.bar){S.bar={t:0,d:.42};bank.play('swing',{vol:.25,rate:1.7})}}else if(!S.whip){S.whip={t:0,d:.56};bank.play('swing2',{vol:.35,rate:1.1})}}
@@ -86,7 +88,7 @@ export function makeBmx({P,hero,free,gnd,yer,sinir,chaos,bank,scores,bail,renk,m
   // zemin: önünden ve arkasından eğim
   const y1=gnd(P.x,P.z),fx=-sin(S.h)*.45,fz=-cos(S.h)*.45,ya=gnd(P.x+fx,P.z+fz),yb=gnd(P.x-fx,P.z-fz);let e2=(ya-yb)/.9;if(abs(e2)>1.3)e2=(y1-y0)/max(.02,abs(S.s)*dt);S.egim2=max(-1.1,min(1.1,e2))
   // zemin, serbest düşüşten hızlı alçalıyorsa teker kalkar
-  const bos=y0+S.egim*S.s*dt-G*.5*dt*dt-y1;if(!S.air&&S.s>3.2&&bos>dt*S.s*.1&&(S.egim-S.egim2>.16||bos>.35)){S.air=true;S.kz=iz;S.kx=ix;S.airT=0;S.spin=S.egV=0;S.eg=atan(S.egim);S.vy=max(-9,min(8.5,S.egim*S.s))+(S.sarj>=0?1.6+2*min(1,S.sarj/.45):0);S.sarj=-1;manualBit();P.y=max(y1,y0+S.vy*dt);S.yuk=0}
+  const bos=y0+S.egim*S.s*dt-G*.5*dt*dt-y1;if(!S.air&&S.s>3.2&&bos>dt*S.s*.1&&(S.egim-S.egim2>.16||bos>.35)){S.air=true;S.cift=0;S.kz=iz;S.kx=ix;S.airT=0;S.spin=S.egV=0;S.eg=atan(S.egim);S.vy=max(-9,min(8.5,S.egim*S.s))+(S.sarj>=0?1.6+2*min(1,S.sarj/.45):0);S.sarj=-1;manualBit();P.y=max(y1,y0+S.vy*dt);S.yuk=0}
   else if(!S.air){const e=max(-.9,min(.9,(y1-y0)/max(.004,abs(S.s)*dt)*sign(S.s||1)));if(abs(S.s)>.3){S.egim=yak(S.egim,e,1-exp(-dt*30));S.s=max(-2,min(17,S.s-S.egim*8.6*dt))}else S.egim*=exp(-dt*6)
    {P.y=y1>P.y?yak(P.y,y1,1-exp(-dt*30)):yak(P.y,y1,1-exp(-dt*24));if(y1-P.y>.2)P.y=y1-.2;S.eg=yak(S.eg,atan(S.egim2)*(S.manual?0:1)+(S.manual?.5+S.manual.b*.22:0),1-exp(-dt*13))}}
   else if(P.y<=y1&&S.vy<=0){indi(y1);if(!S.on)return}
