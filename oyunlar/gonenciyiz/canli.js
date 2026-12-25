@@ -2,7 +2,7 @@
 // Oyun duruşla birlikte can, vuruş, nişan gibi alanları yolluyor. Eksik kalanlar (kaykay, savunma, paspas,
 // oturma yüksekliği, dans hızı…) kendi karakterimizin çizildiği bilgiden alınıp aynı pakete eklenir.
 (() => {
-  // Oyunun duruş paketindeki kısa adlarla (h s g ga b z dv rl sw cl hz ct zp ro em va hu ge dr pu fo dk ss sr) çakışmamalı.
+  // Oyunun duruş paketindeki kısa adlarla (h s g ga b z zd zs dv rl sw cl hz ct zp ro em va hu ge dr pu fo dk ss sr) çakışmamalı.
   const ALANLAR = ['blockHit', 'dartAim', 'emoteRate', 'gunEmpty', 'holdBall', 'jump2', 'mop', 'sitH', 'sitZ', 'sk'];
   const yuv = (v) => Math.round(v * 100) / 100;
   const sade = (v, derin = 0) => {
@@ -23,6 +23,7 @@
       if (havada) o.hava = 1;
       for (const k of ALANLAR) if (kare[k] && !(k === 'emoteRate' && kare[k] === 1)) o[k] = sade(kare[k]);
       if (C.oyun?.fener()) o.fe = 1;
+      { const d = C.oyun?.zd?.(); if (d) o.zd = d; if (C.oyun?.zs?.()) o.zs = 1; } // Zemheri: hedef olabilir mi, sürükleniyor mu
       if (kare.sk && C.oyun) {
         const b = C.oyun.skate.board, p = b.children[0];
         o.tahta = [b.rotation.y, p.rotation.x, p.rotation.z, b.position.y].map(yuv);

@@ -34,7 +34,8 @@ export function atmosphere(scene,gpu){
  const cloud=new T.DataTexture(gpu?vapour:new Uint8Array(4),gpu?W:1,gpu?H:1,T.RedFormat);cloud.wrapS=T.RepeatWrapping;cloud.magFilter=T.LinearFilter;cloud.minFilter=T.LinearFilter;cloud.unpackAlignment=1;cloud.needsUpdate=true
  const U={env:{value:cloud},pal:{value:Array.from({length:6},()=>new T.Vector3())},sunD:{value:new T.Vector3(0,.1,-1)},moonD:{value:new T.Vector3(0,-1,0)},wx:{value:new T.Vector4()},P1:{value:new T.Vector4()},P2:{value:new T.Vector4()},clock:{value:0},height:{value:0},night:{value:0},nearBlue:{value:new T.Vector3()},deepBlue:{value:new T.Vector3()}}
  // ekran kartında gök, gün döngüsünün ara değerlerinden kare kare hesaplanır
- function apply(v){for(let i=0;i<6;i++)U.pal.value[i].copy(v.pal[i]);U.nearBlue.value.copy(v.pal[6]);U.deepBlue.value.copy(v.pal[7]);U.sunD.value.copy(v.sun);U.moonD.value.copy(v.moon);U.wx.value.copy(v.wx);U.P1.value.set(v.cl,v.lt,v.ms,v.gaz);U.P2.value.set(v.saz,v.gk,v.ss,0);U.night.value=v.ss>0?0:1}
+ const SIS=new T.Vector4(.036,.054,.088,.97) // Zemheri gecesi: gök sisin renginde kapanır
+ function apply(v){for(let i=0;i<6;i++)U.pal.value[i].copy(v.pal[i]);U.nearBlue.value.copy(v.pal[6]);U.deepBlue.value.copy(v.pal[7]);U.sunD.value.copy(v.sun);U.moonD.value.copy(v.moon);U.wx.value.copy(v.wx);if(v.kor>0)U.wx.value.lerp(SIS,v.kor);U.P1.value.set(v.cl,v.lt,v.ms,v.gaz);U.P2.value.set(v.saz,v.gk,v.ss,0);U.night.value=v.ss>0?0:1}
  function draw(mode,weather=0){
   if(gpu)return
   let p=palettes[mode],ht=[.104,.39,.208][mode],dark=mode===2

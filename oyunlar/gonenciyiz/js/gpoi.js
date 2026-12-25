@@ -95,7 +95,7 @@ export async function places(ctx,{W,F,H,B,O}){
   b.box(x1-.65,hy+.74,Kz+.1,.9,.05,1.3,M.woodL);for(const [a,c] of [[-.38,-.55],[.38,-.55],[-.38,.55],[.38,.55]])b.box(x1-.65+a,hy+.37,Kz+.1+c,.07,.74,.07,M.beam);H.rects.push([x1-1.1,x1,Kz-.55,Kz+.75,hy-1,hy+.78,'masa']);b.box(x1-.62,hy+.775,Kz+.05,.3,.02,.22,new T.MeshStandardMaterial({color:'#f0e4c4',roughness:1}),{ry:.3});b.box(x1-.62,hy+.79,Kz+.05,.28,.012,.2,new T.MeshStandardMaterial({color:'#5a2a1c',roughness:.8}),{ry:.32})
   b.cyl(x0+.6,hy+.45,z0+.55,.28,.26,.8,M.black,{n:16});b.tube([x0+.6,hy+.8,z0+.55],[x0+.6,hy+3.6,z0+.55],.07,M.black);F.addSolid(x0+.6,z0+.55,.34,3);out.push(put('Lantern',x1-.6,Kz+.55,.4,.4,{y:hy+.77}),put('Axe',x1+.32,z0+.1,.8,.3,{dy:0,rz:.25}),put('Stump2',x1+1.8,z0-.4,.5,1),put('Ukulele',x0+2.35,z1-.35,.62,.4,{y:hy+.02,rx:-.22}))
   spots.push({key:'ukulele',label:()=>'Ukulele çal',x:x0+2.35,z:z1-.4,r:1.3,ic:'music',at:[x0+2.35,hy+.35,z1-.35],act:()=>ctx.ukulele()})
-  spots.push({key:'gunluk',label:()=>'Günlüğü oku',x:x1-.62,z:Kz+.05,r:1.5,ic:'moon',at:[x1-.62,hy+.8,Kz+.05],act:()=>note('14 Kasım 1934','Taşlar geceleri mırlıyor. Dolunayda kediye üç kez dokundum, yer beni tutmaz oldu.<br><br>Kurtlar ateşi sevmez. Kuleden çevre görünür, hepsi değil. Tam haritayı kuzeybatıdaki taş sütunların tepesine bıraktım. Çıkabilen alsın.<br><br>Ormanın ortasında bir asansör var. Kapısı açılınca deniz kokuyor. Kimseye anlatmadım.')})}
+  spots.push({key:'gunluk',label:()=>'Günlüğü oku',x:x1-.62,z:Kz+.05,r:1.5,ic:'moon',at:[x1-.62,hy+.8,Kz+.05],act:()=>note('14 Kasım 1934','Taşlar geceleri mırlıyor. Dolunayda kediye üç kez dokundum, yer beni tutmaz oldu.<br><br>Kurtlar ateşi sevmez. Kuleden çevre görünür, hepsi değil. Tam haritayı kuzeybatıdaki taş sütunların tepesine bıraktım. Çıkabilen alsın.<br><br>Ormanın ortasında bir asansör var. Kapısı açılınca deniz kokuyor. Kimseye anlatmadım.<br><br><i>Zemheri.</i> Dedem derdi ki lafın içine kara koy, yolunu değiştirir.')})}
  const noteEl=document.createElement('div');noteEl.id='gNote';document.body.append(noteEl);let noteP=null
  function note(h,t){if(noteP){noteP=null;noteEl.className='';return}noteEl.innerHTML='<b>'+h+'</b><p>'+t+'</p>';noteEl.className='on';noteP={x:Pl().x,z:Pl().z,t:0};bank.play('rpg_cloth1',{vol:.4,rate:1.4})}
  W.note=note
@@ -126,12 +126,12 @@ export async function places(ctx,{W,F,H,B,O}){
  // kaktüs: gövde katı, çevresi batar
  for(const c of H.cacti)F.addSolid(c.x,c.z,c.r*.5,c.h);let prick=0,emb=0,cook=0
  const v=new T.Vector3(),dir=new T.Vector3()
- return {name:'yerler',spots,spire:sp,cones,bigfoot:bf,cuce:gn,fires,TOP,fish,
+ return {name:'yerler',fire,light,fm,note,stones,spots,spire:sp,cones,bigfoot:bf,cuce:gn,fires,TOP,fish,
   world(on){noteEl.className='';noteP=null;if(!on){if(moon>0){moon=0;ctx.gravity(0)}fish.st=0;fish.bob.visible=lineM.visible=false}},
   blocks:()=>false,
   candidates(x,z,P){const o=[];for(const s of spots){const d=hypot(s.x-x,s.z-z);if(d>s.r||s.when&&!s.when()||s.y!==undefined&&abs(P.y-s.y)>2.2||s.y===undefined&&abs(P.y-s.at[1])>2.2)continue;o.push({key:s.key,label:s.label(),d:d-(s.r-.6),act:s.act,ic:s.ic,at:s.at,ar:s.ar||.5})}return o},
   update(dt,c){const P=c.P,x=c.x,z=c.z,night=c.night,t=time.value,wet=c.weather===1||c.weather===4
-   if(!camp.user&&camp.on!==(night&&!wet))light(camp,night&&!wet,true);if(!hearth.user&&hearth.on!==night)light(hearth,night,true)
+   if(!W.korkuGece&&!camp.user&&camp.on!==(night&&!wet))light(camp,night&&!wet,true);if(!hearth.user&&hearth.on!==night)light(hearth,night,true)
    // ateşler
    sp.update(t,x,z);W.cans.update(dt,hypot(x-41,z+12)<26);let near=null,nd=1e9;W.fireNear=0;emb-=dt;for(const f of fires){f.k+=((f.on?1:0)-f.k)*min(1,dt*2.5);const d=hypot(f.x-x,f.z-z);f.g.visible=f.k>.02&&d<140;if(f.g.visible)for(const m of f.g.children){m.material.uniforms.k.value=f.k;m.rotation.y+=dt*.15}if(f.k>.05){W.fireNear=max(W.fireNear,(1-d/14)*f.k*(f.s>.5?1:.4));if(d<nd){nd=d;near=f}if(d<45&&emb<0){chaos.sparks.emit(f.x+O.x+(rnd()-.5)*f.s*.5,f.y+f.s*.6,f.z+O.z+(rnd()-.5)*f.s*.5,(rnd()-.5)*.5,.9+rnd()*1.2,(rnd()-.5)*.5,{color:rnd()<.5?'#ff9a3a':'#ffd27a',s:.018,life:1.1+rnd(),g:-.5,d:.6,flutter:2});if(f!==hearth)chaos.bits.emit(f.x+O.x,f.y+f.s*1.4,f.z+O.z,(rnd()-.5)*.3,.7,(rnd()-.5)*.3,{color:'#8b8b8b',s:.14*f.s+.05,life:2.4,g:-.25,d:.8,fade:1.8,flutter:.5})}
      if(f===hearth&&emb<0&&E.chimney)chaos.bits.emit(E.chimney.x+O.x,E.chimney.y,E.chimney.z+O.z,.25+(rnd()-.5)*.3,.9,(rnd()-.5)*.3,{color:'#c9c9cc',s:.32,life:4.5,g:-.12,d:.35,fade:1.6,flutter:.4})
@@ -141,7 +141,7 @@ export async function places(ctx,{W,F,H,B,O}){
    // kaktüs
    prick-=dt;if(prick<0&&!W.riding&&c.page==='play'&&fight.hp>0)for(const q of H.cacti){const d=hypot(q.x-x,q.z-z);if(d<q.r+.3&&P.y<H.floorY(q.x,q.z)+q.h){prick=.85;hurt(7,{x:x-q.x,z:z-q.z},'Kaktüs');bank.play('squelch',{vol:.4,rate:1.7});break}}
    // taş çember
-   const glow=moon>0?1:night&&hypot(C.x-x,C.z-z)<40?.32+.2*sin(t*1.4):0,rc=runeM.color;rc.r+=(.02+.5*glow-rc.r)*min(1,dt*2);rc.g+=(.05+2.6*glow-rc.g)*min(1,dt*2);rc.b+=(.05+2.3*glow-rc.b)*min(1,dt*2)
+   const glow=moon>0||W.runK?1:night&&hypot(C.x-x,C.z-z)<40?.32+.2*sin(t*1.4):0,rc=runeM.color;rc.r+=(.02+.5*glow-rc.r)*min(1,dt*2);rc.g+=(.05+2.6*glow-rc.g)*min(1,dt*2);rc.b+=(.05+2.3*glow-rc.b)*min(1,dt*2)
    if(moon>0){moon-=dt;if(moon<=0){ctx.gravity(0);notify('Yer seni yine tutuyor.',1500)}if(rnd()<dt*30){const a=rnd()*6.28,r=rnd()*5;chaos.bits.emit(P.x+cos(a)*r,P.y+.05,P.z+sin(a)*r,0,.5+rnd(),0,{color:rnd()<.5?'#8ffff0':'#c9b6ff',s:.04,life:2.4,g:-.5,d:.5,flutter:.6})}}
    // not
    if(noteP){noteP.t+=dt;if(hypot(P.x-noteP.x,P.z-noteP.z)>1.2||c.page!=='play'){noteP=null;noteEl.className=''}}

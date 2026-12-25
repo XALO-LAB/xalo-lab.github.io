@@ -97,6 +97,7 @@ export async function wild(ctx,{W,F,H,B,O}){
  }
  function hunting(dt,c){
   const L=all.filter(a=>a.k==='Wolf'&&a.st!=='dead'),P=c.P,night=c.night,x=c.x,z=c.z;if(!L.length){pack.st='den';return}
+  if(W.korkuGece){const Y=W.zem;if(pack.st==='hunt'||Y&&Y.st!=='yok'&&!L.every(a=>a.st==='flee')&&L.some(a=>hypot(a.x-Y.x,a.z-Y.z)<26)){pack.st='den';pack.t=20;for(const a of L)flee(a,Y?.x??c.x,Y?.z??c.z,3)}return}
   const lead=L[0],d=min(...L.map(a=>hypot(a.x-x,a.z-z))),den=hypot(x-F.POI.in.x,z-F.POI.in.z)
   safe=F.rd(x,z,F.OUT)<4||x>F.forestEdge(z)+22||W.roofed(P.x,P.z)||(W.fires||[]).some(f=>f.on&&hypot(f.x-x,f.z-z)<12)||(c.kim?c.yuzuyor:GSt().swim)||P.y-W.y(P.x,P.z)<-.5||P.y-F.ground(x,z)>1.6&&!GSt().air||!(c.kim?c.hp:fight.hp)||c.page!=='play'?1:0
   pack.t-=dt

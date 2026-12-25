@@ -44,14 +44,14 @@ for(const k of K){k.pal=PAL[k.p].map(c=>new T.Vector3(...c).divideScalar(255));f
 const WX=[[0,0,0,0],[.663,.718,.773,.64],[.663,.718,.773,.84],[.875,.898,.925,.7],[.302,.333,.4,.8]],WN=[[0,0,0,0],[.204,.224,.298,.64],[.204,.224,.298,.84],[.294,.322,.4,.7],[.114,.129,.188,.8]]
 export function makeGun({scene,sky,hemi,sun,sunDir,base,now,onMode}){
  const v={h:19,sun:new T.Vector3(),moon:new T.Vector3(),pal:Array.from({length:8},()=>new T.Vector3()),wx:new T.Vector4(),day:1,ms:0,ss:1,saz:0,sel:.1,wk:0};for(const c of COL)v[c]=new T.Color();for(const n of NUM)v[n]=0
- const S={v,world:{sky:1,weather:0,auto:true,oh:true,o:0},mode:1,weather:0,h:13,night:false,first:true},c0=new T.Color(),wt=new T.Vector4(),wm=[1,1]
+ const S={ek:0,v,world:{sky:1,weather:0,auto:true,oh:true,o:0},mode:1,weather:0,h:13,night:false,first:true},c0=new T.Color(),wt=new T.Vector4(),wm=[1,1]
  const dirOf=(o,az,el)=>o.set(sin(az)*cos(el),sin(el),-cos(az)*cos(el))
  function target(){const w=S.world;return w.auto?hourAt(now(),w.o||0):w.hs??FIX[w.sky]??13}
  function set(w,snap){if(!w)return;S.world={sky:w.sky|0,weather:w.weather|0,auto:!!w.auto,oh:w.oh!==false&&!!w.auto,o:+w.o||0,hs:Number.isFinite(w.hs)?mod(w.hs,24):null};if(snap||S.first){S.first=false;S.h=target();S.snap=true}if(!S.world.auto){S.sm=modeOf(target())}else S.sm=null;tick(0,false)}
  function tick(dt,garden){
-  const th=target(),df=wrap12(th-S.h);S.h=abs(df)<.04||dt===0&&S.snap?th:mod(S.h+df*(1-exp(-dt*1.5))+Math.sign(df)*min(abs(df),dt*.5),24)
+  const th=mod(target()+S.ek,24),df=wrap12(th-S.h);S.h=abs(df)<.04||dt===0&&S.snap?th:mod(S.h+df*(1-exp(-dt*1.5))+Math.sign(df)*min(abs(df),dt*.5),24)
   const h=S.h,w=S.world,wx=w.oh?weatherAt(now(),w.o||0):w.weather;S.auto=w.auto
-  const m=S.sm??modeOf(h),ch=m!==S.mode||wx!==S.weather;S.mode=m;S.weather=wx;S.night=m===2
+  const m=S.ek>.01?modeOf(h):S.sm??modeOf(h),ch=m!==S.mode||wx!==S.weather;S.mode=m;S.weather=wx;S.night=m===2
   let i=0;while(i<K.length-2&&K[i+1].h<=h)i++;const a=K[i],b=K[i+1],k=sm(a.h,b.h,h);v.h=h
   for(let j=0;j<8;j++)v.pal[j].lerpVectors(a.pal[j],b.pal[j],k);for(const c of COL)v[c].lerpColors(a[c],b[c],k);for(const n of NUM)v[n]=a[n]+(b[n]-a[n])*k
   // güneş soldan (doğu) doğar, önden geçer, denizin üstünde batar; ay gece aynı yolu izler
@@ -63,7 +63,7 @@ export function makeGun({scene,sky,hemi,sun,sunDir,base,now,onMode}){
   const s1=wx?wx===4?.2:.35:1,h1=wx?wx===4?.7:.85:1;wm[0]+=(s1-wm[0])*kk;wm[1]+=(h1-wm[1])*kk
   hemi.color.copy(v.hc);hemi.intensity=base.hemi=v.hi*wm[1];sun.color.copy(isSun?v.sc:c0.set('#b3cdff'));sun.intensity=(isSun?v.si*v.ss:.57*v.ms*(garden?1.9:1))*wm[0]
   if(!garden){sun.position.copy(sunDir);scene.fog.color.copy(v.fog);if(v.wk>.01){const n=m===2;c0.set(n?0x474c65:wx===3?0xdfe5ec:wx===4?0x5a6070:0xb9c1c9);scene.fog.color.lerp(c0,min(1,v.wk*1.4))}scene.fog.density=[.00062,.0013,.0042,.0015,.0019][wx]}
-  sky.apply?.(v,m,wx);S.snap=false;if(ch)onMode?.(m,wx)
+  v.kor=garden?S.korku||0:0;sky.apply?.(v,m,wx);S.snap=false;if(ch)onMode?.(m,wx)
  }
  S.set=set;S.tick=tick;S.target=target;return S
 }

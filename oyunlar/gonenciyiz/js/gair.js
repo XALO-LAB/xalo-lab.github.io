@@ -73,7 +73,7 @@ export function air(ctx,{W,F,H,B,O}){
      const y=b.y+(fold?sin((b.h||0)/.18*pi)*.05+.05*b.s:0);S.setScalar(vis?b.s:0);M4.compose(V.set(b.x,y,b.z),Q.setFromEuler(E.set(pt-(fold?.25:0),b.a,0,'YXZ')),S);birds.setMatrixAt(b.i,M4);fa.array[b.i*2]=flap;fa.array[b.i*2+1]=fold}}
    birds.instanceMatrix.needsUpdate=true;fa.needsUpdate=true
    // sesler
-   song-=dt;if(song<0){song=night?14+rnd()*24:1.8+rnd()*4.6;if(!ind&&!wet&&c.page==='play'){const q=(rnd()-.5)*1.8;if(night){if(F.canopy(c.x,c.z)>.2||rnd()<.4)bank.play('owl',{vol:.3+rnd()*.2,pan:q,lowpass:3200})}else bank.play(rnd()<.14?'crow':'songbird',{vol:.10+rnd()*.16,pan:q,lowpass:2800+rnd()*5000})}}
+   song-=dt;if(song<0){song=night?14+rnd()*24:1.8+rnd()*4.6;if(!ind&&!wet&&c.page==='play'&&!(night&&W.sus<.35)){const q=(rnd()-.5)*1.8;if(night){if(F.canopy(c.x,c.z)>.2||rnd()<.4)bank.play('owl',{vol:.3+rnd()*.2,pan:q,lowpass:3200})}else bank.play(rnd()<.14?'crow':'songbird',{vol:.10+rnd()*.16,pan:q,lowpass:2800+rnd()*5000})}}
    plop-=dt;if(plop<0){plop=5+rnd()*9;const L=F.LAKE,d=hypot(c.x-L.x,c.z-L.z);if(d<60){const a=rnd()*6.28,x=L.x+cos(a)*L.rx*.6*rnd(),z=L.z+sin(a)*L.rz*.6*rnd();chaos.burst(x+O.x,L.level+.05,z+O.z,9,{color:'#dff4f2',s:.045,life:.7,g:9},1,2.2);bank.play('plop',{vol:.4*(1-d/60),pan:pan(x,z)})}}
   }}
 }

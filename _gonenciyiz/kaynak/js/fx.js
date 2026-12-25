@@ -60,13 +60,13 @@ export function postFX(renderer,gpu){
    gl_FragColor=vec4(col*a*ph*k,L);}`,{dep:{value:null},shm:{value:null},inv:{value:new T.Matrix4()},smat:{value:new T.Matrix4()},eye:{value:new T.Vector3()},sun:{value:new T.Vector3()},col:{value:new T.Color()},nf:{value:new T.Vector2()},k:{value:0},time:{value:0},far:{value:30}})
  // derinliği gözeten bulanıklık: ağaç kenarından taşmaz, titrek örnekleri eritir
  const volBlur=mat(`uniform sampler2D tex;uniform vec2 dir;varying vec2 vUv;void main(){vec4 c=texture2D(tex,vUv);vec3 s=c.rgb*.2;float w=.2;for(int i=1;i<5;i++){float f=float(i),g=exp(-f*f*.1)*.2;for(int q=-1;q<2;q+=2){vec4 n=texture2D(tex,vUv+dir*f*float(q));float e=g*exp(-abs(n.a-c.a)/(.25+c.a*.06));s+=n.rgb*e;w+=e;}}gl_FragColor=vec4(s/w,c.a);}`,{tex:{value:null},dir:{value:new T.Vector2()}})
- const uniforms={vol:{value:null},volK:{value:0},tex:{value:target.texture},bloom:{value:null},rays:{value:null},time:{value:0},drunk:{value:0},high:{value:0},hit:{value:0},aspect:{value:1},
-  res:{value:new T.Vector2(1,1)},bloomK:{value:.32},grainK:{value:1},vigK:{value:1},caK:{value:1},wet:{value:0},frost:{value:0},bars:{value:0},exposure:{value:1},night:{value:0},fade:{value:0}}
+ const uniforms={delik:{value:0},vol:{value:null},volK:{value:0},tex:{value:target.texture},bloom:{value:null},rays:{value:null},time:{value:0},drunk:{value:0},high:{value:0},hit:{value:0},aspect:{value:1},
+  res:{value:new T.Vector2(1,1)},bloomK:{value:.32},grainK:{value:1},vigK:{value:1},caK:{value:1},wet:{value:0},frost:{value:0},bars:{value:0},exposure:{value:1},night:{value:0},fade:{value:0},korku:{value:0}}
  const final=mat(`
-  uniform sampler2D tex,bloom,rays,vol;uniform float volK,time,drunk,high,hit,aspect,bloomK,wet,frost,bars,exposure,night,fade,grainK,vigK,caK;uniform vec2 res;varying vec2 vUv;
+  uniform sampler2D tex,bloom,rays,vol;uniform float delik,volK,time,drunk,high,hit,aspect,bloomK,wet,frost,bars,exposure,night,fade,korku,grainK,vigK,caK;uniform vec2 res;varying vec2 vUv;
   // sürücüler isnan'ı atlayabilir: karşılaştırma ile de sınanır
   bool bad(vec3 c){return !(c.r>=-1e4&&c.r<6e4&&c.g>=-1e4&&c.g<6e4&&c.b>=-1e4&&c.b<6e4)||any(isnan(c))||any(isinf(c));}
-  vec4 S(vec2 u){u=clamp(u,vec2(.001),vec2(.999));vec4 c=texture2D(tex,u);if(!bad(c.rgb))return vec4(c.rgb,1.);
+  vec4 S(vec2 u){u=clamp(u,vec2(.001),vec2(.999));vec4 c=texture2D(tex,u);if(!bad(c.rgb))return vec4(c.rgb,delik>.5?clamp(c.a,0.,1.):1.); // delik: YouTube ekranı tuvalin altından bu açıklıktan görünür
    vec2 px=1./res;for(int r=1;r<9;r++){vec3 acc=vec3(0.);float n=0.;float R=float(r*r)*.5+1.;for(int k=0;k<8;k++){float a=float(k)*.7854+float(r)*.4;vec3 q=texture2D(tex,clamp(u+vec2(cos(a),sin(a))*R*px,vec2(.001),vec2(.999))).rgb;if(!bad(q)){acc+=q;n+=1.;}}if(n>2.)return vec4(acc/n,1.);}
    return vec4(.5,.5,.5,1.);}
   float H(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
@@ -124,7 +124,7 @@ export function postFX(renderer,gpu){
    // derecelendirme: gölgeler hafif camgöbeği, ışıklar sıcak
    float l=dot(col,vec3(.2126,.7152,.0722));
    col+=mix(vec3(-.006,.004,.014),vec3(.012,.004,-.01),smoothstep(.15,.75,l))*(1.-night*.5);
-   col=mix(vec3(l),col,1.06+.65*h-.25*d);
+   col=mix(vec3(l),col,(1.06+.65*h-.25*d)*(1.-.42*korku));
    col=(col-.5)*1.035+.5;
    col*=1.+.1*h*sin(time*1.7+uv.x*3.+uv.y*2.);
    col+=h*.05*vec3(.6+.4*sin(time*.6),.5+.5*sin(time*.6+2.1),.5+.5*sin(time*.6+4.2))*smoothstep(.2,.9,length(c));
@@ -139,7 +139,7 @@ export function postFX(renderer,gpu){
  const pass=(m,to)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(screen,flat)}
  const v=new T.Vector3(),fwd=new T.Vector3()
  return {
-  render(scene,cam,{drunk=0,high=0,hit=0,time=0,wet=0,frost=0,bars=0,sun=null,sunPower=0,night=0,fade=0,exposure=1,bloom=.26,grain=1,vignette=1,ca=1,volume=null}){
+  render(scene,cam,{drunk=0,high=0,hit=0,time=0,wet=0,frost=0,bars=0,sun=null,sunPower=0,night=0,fade=0,korku=0,delik=0,exposure=1,bloom=.26,grain=1,vignette=1,ca=1,volume=null}){
    renderer.getDrawingBufferSize(size)
    if(target.width!==size.x||target.height!==size.y){
     target.setSize(size.x,size.y)
@@ -180,7 +180,7 @@ export function postFX(renderer,gpu){
    uniforms.bloom.value=up[0].texture;uniforms.rays.value=rays.texture
    uniforms.drunk.value=Math.min(1.3,drunk);uniforms.high.value=Math.min(1.6,high);uniforms.hit.value=hit
    uniforms.time.value=time;uniforms.aspect.value=size.x/size.y;uniforms.res.value.set(size.x,size.y)
-   uniforms.wet.value=wet;uniforms.frost.value=frost;uniforms.bars.value=bars;uniforms.night.value=night;uniforms.fade.value=fade;uniforms.exposure.value=exposure;uniforms.bloomK.value=bloom;uniforms.grainK.value=grain;uniforms.vigK.value=vignette;uniforms.caK.value=ca
+   uniforms.wet.value=wet;uniforms.frost.value=frost;uniforms.bars.value=bars;uniforms.night.value=night;uniforms.korku.value=korku;uniforms.delik.value=delik;uniforms.fade.value=fade;uniforms.exposure.value=exposure;uniforms.bloomK.value=bloom;uniforms.grainK.value=grain;uniforms.vigK.value=vignette;uniforms.caK.value=ca
    pass(final,null)
    renderer.autoClear=auto
   }
