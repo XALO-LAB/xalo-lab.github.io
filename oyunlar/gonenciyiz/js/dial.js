@@ -15,13 +15,13 @@ export function makeDial({icon,bank,onClose}){
   const it=shown(),n=Math.max(it.length,1),w=TAU/n,g=.022;sel=-1
   svg.innerHTML=it.map((x,i)=>`<path data-i="${i}" class="${x.off?'off':''}" d="${n===1?arc(.001,TAU-.001,112,282):arc(i*w-w/2+g,i*w+w/2-g,112,282)}"/>`).join('')+`<circle r="101"/>`
   box.innerHTML=it.map((x,i)=>{const a=i*w,R=199;return `<div data-i="${i}" class="${x.off?'off':''}" style="left:${(50+Math.sin(a)*R/6).toFixed(2)}%;top:${(50-Math.cos(a)*R/6).toFixed(2)}%">${x.img?`<img src="${x.img}" alt="">`:icon(x.icon||'sparkles')}<span>${x.label}</span>${x.items||x.sub_?'<i></i>':''}</div>`}).join('')
-  if(dir){el.firstChild.animate([{transform:`scale(${dir>0?.82:1.14})`,opacity:.2},{transform:'none',opacity:1}],{duration:150,easing:'cubic-bezier(.2,.9,.3,1)'})}
+  if(dir){el.firstChild.animate([{transform:`scale(${dir>0?.82:1.14})`,opacity:.2},{transform:'none',opacity:1}],{duration:160,easing:'cubic-bezier(.2,.9,.3,1)'})}
   label()
  }
  function label(){const m=cur(),x=shown()[sel];kick.textContent=stack.length>1?stack.map(s=>s.title).slice(0,-1).join(' › '):'';name.textContent=x?x.label:m.title;sub.textContent=x?(x.off&&x.why||x.sub||''):pages()>1?`Sayfa ${page+1} / ${pages()}`:''}
  function mark(i){if(i===sel)return;sel=i;svg.querySelectorAll('path').forEach((p,k)=>p.classList.toggle('on',k===i));box.childNodes.forEach((p,k)=>p.classList.toggle('on',k===i));if(i>=0)bank?.play('ui_click_002',{vol:.18});label()}
  function move(x,y){dx+=x;dy+=y;const l=Math.hypot(dx,dy),R=110;if(l>R){dx*=R/l;dy*=R/l}if(l<26)return mark(-1);const n=shown().length;mark(n?Math.round((Math.atan2(dx,-dy)/TAU+1)*n)%n:-1)}
- function open(menu){stack=[menu];page=0;dx=dy=0;openAt=performance.now();el.hidden=false;draw(1);bank?.play('ui_open_001',{vol:.3})}
+ function open(menu){stack=[menu];page=0;dx=dy=0;openAt=performance.now();el.hidden=false;draw(1)}
  function close(){if(el.hidden)return;el.hidden=true;stack=[];onClose?.()}
  function back(){if(stack.length>1){stack.pop();page=0;dx=dy=0;draw(-1);bank?.play('ui_close_001',{vol:.25})}else close()}
  function choose(i=sel){const x=shown()[i];if(!x)return false;if(x.off){bank?.play('ui_error_002',{vol:.3});return false}
