@@ -407,11 +407,11 @@ dialog.studio::backdrop,#closet::backdrop{background:linear-gradient(90deg,trans
 #menuCard button:disabled{opacity:.4}
 #menuCard svg.i{width:16px;height:16px;flex-shrink:0}
 .meter.need{--c:#9fd06a}.meter.hunger{color:#ffb86b}.meter.hunger em{background:#ffb86b}.meter.thirst{color:#7cc4ff}.meter.thirst em{background:#7cc4ff}.meter.toilet{color:#c99a6b}.meter.toilet em{background:linear-gradient(90deg,#c99a6b,#8a5a2b)}
-.meter.alarm i{animation:alarm .8s ease-in-out infinite}.meter.alarm .vi{color:#ff7a6b}
+.meter.alarm i{animation:alarm .8s steps(2) infinite}.meter.alarm .vi{color:#ff7a6b}
 @keyframes alarm{50%{box-shadow:0 0 0 2px #ff7a6b88}}
 #statusPill{position:absolute;top:62px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:6px 14px;border-radius:20px;background:var(--glass);border:1px solid var(--line);font-size:13px;font-weight:600;color:#d9f1a8;pointer-events:none}
 #statusPill i{width:1px;height:14px;background:var(--line)}#statusPill svg.i{width:16px;height:16px}
-#statusPill.danger{color:#ffb3a6;border-color:#ff8f7288;animation:alarm 1s infinite}
+#statusPill.danger{color:#ffb3a6;border-color:#ff8f7288;animation:alarm 1s steps(2) infinite}
 #stinkTint{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;background:radial-gradient(ellipse at 50% 55%,transparent 30%,#7f9b2a66 75%,#4d6b14aa),#93b33022}
 #muck{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(ellipse at 50% 50%,transparent 45%,#4a2c12aa 85%,#2b1a0add)}
 #context #useBtn{color:#ffe1a6;border-color:#ffce7d66}
@@ -973,7 +973,7 @@ body[data-page=pause] #adminToggle,body[data-page=pause] header .location{displa
 .menuLoc{display:none!important}
 /* canlar: arka plansız, yalnız simgeler yan yana, sol alt */
 #hud #vitals{left:18px!important;bottom:14px!important;top:auto!important}
-#vitals .gauge.critical .vi{animation:vPulse .8s ease-in-out infinite}
+#vitals .gauge.critical .vi{animation:vPulse .8s steps(1) infinite}
 @keyframes vPulse{50%{transform:scale(1.18)}}
 #vitals .vInfo{background:none!important;padding:0 2px!important}
 #vitals .wallet strong,#vitals #held{text-shadow:0 1px 3px #000}

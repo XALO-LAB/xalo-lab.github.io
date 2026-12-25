@@ -13,6 +13,7 @@
   tarih: 25 Aralık 2026
   notlar:
     - Windows'ta kare tarayıcıyı beklemeden ekrana veriliyor. Görüntüde sorun olursa Ayarlar > Görüntü'den kapatılabilir.
+    - Açlık, susuzluk gibi bir gösterge kritikken oyun yavaşlıyordu, düzeldi.
     - Gönen'de uzaktaki küçük nesneler artık çizilmiyor, duran nesneler her karede yeniden hesaplanmıyor.
     - Kare hızı düşünce çözünürlük yalnız işe yarıyorsa düşüyor. Güçlü ekran kartında görüntü boşuna bulanıklaşmıyor.
     - F3 panelinde oyunun hangi ekran kartını kullandığı yazıyor.

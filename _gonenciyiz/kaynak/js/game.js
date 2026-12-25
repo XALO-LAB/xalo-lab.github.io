@@ -1409,7 +1409,7 @@ function prompts(){
  if(!use.hidden){const t='H · '+(held.type==='gun'?'Ateş':held.type==='melee'?'Savur':held.type==='ride'?(skate.on?'İn':'Bin'):held.type==='throw'?'Fırlat':held.type==='squirt'?'Sık':held.type==='smoke'?(held.lit?'Çek':'Yak ve çek'):held.type==='drink'?'Yudumla':'Isır')+' · '+kinds[held.kind].name+' %'+Math.round(held.left*100);if(use.textContent!==t)use.textContent=t}
  const fxOn=drunk+high>.02
  $('clearBtn').hidden=passing||!task&&!fxOn
- $('clearBtn').textContent=task?'X · '+(task===7?'Kalk':'İptal'):'X · Ayıl'
+ {const b=$('clearBtn'),t=task?'X · '+(task===7?'Kalk':'İptal'):'X · Ayıl';if(b.textContent!==t)b.textContent=t}
  $('haze').style.opacity=haze
  if(menuDef?.at&&(menuDef.at.distance(P)>2.1||page!=='play'||task))closeMenu()
  if(icebox.open&&!menuDef&&doorTimer<=0&&icebox.distance(P)>2.1)closeFridge()
