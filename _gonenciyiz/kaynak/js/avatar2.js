@@ -1,4 +1,5 @@
 
+import {kanatDon,KY,BAR} from './kanat.js'
 import {don,OLCU} from './bisiklet.js'
 import {GUNS,gunPoint} from './guns.js'
 import {shieldModel} from './items.js'
@@ -144,7 +145,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(held?.kind==='gear'&&fight.gear){kind=['','sopa','tokmak','tabanca'][fight.gear]||'';held={...held,kind,type:fight.gear===3?'squirt':'melee'}}
   const melee=held?.type==='melee',gun=held?.type==='gun'||held?.type==='squirt'
   // eller başka işteyken eşya görünmez
-  const t_=fight.task||0,busy=t_===1||t_>=5&&t_<=10||fight.swim||fight.climb||fight.hp===0||fight.lie||fight.ride||fight.bmx||fight.horse||fight.zip||(fight.fall||0)>0
+  const t_=fight.task||0,busy=t_===1||t_>=5&&t_<=10||fight.swim||fight.climb||fight.hp===0||fight.lie||fight.ride||fight.bmx||fight.kn&&!fight.kn.el||fight.horse||fight.zip||(fight.fall||0)>0
   hold(busy?'':kind,held?.type)
   lock=Math.max(0,lock-dt)
   // hareket, oturma/iniş/kalkış kuyruklarını keser: kayma olmaz
@@ -176,7 +177,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(lastSeat&&speed<.3)want='Sitting_Exit',opt={once:true,fade:.1,rate:1.5}
   else if(fight.task===5||fight.task===6)want='Sitting_Idle_Loop'
   else if(t_===1||t_>=8&&t_<=10)want='Idle_Loop'
-  else if(fight.zip)want='Jump_Loop',opt={fade:.2}
+  else if(fight.zip||fight.kn&&!fight.kn.el)want='Jump_Loop',opt={fade:.2}
   else if(fight.horse||fight.bmx)want='Sitting_Idle_Loop',opt={fade:.2}
   else if(fight.ride)want=air?'Jump_Loop':'Idle_Loop',opt={fade:.25}
   else if(air){want=vy>1?'Jump_Start':'Jump_Loop';opt={fade:.12,restart:!!fight.jump2&&!lastJ2}}
@@ -217,6 +218,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(workW>.01)workPose(workId,workW,time)
   if(rideW>.05&&!lock)ridePose(rideW,sk,time)
   horseW+=((fight.horse?1:0)-horseW)*(1-Math.exp(-dt*12));if(horseW>.02&&!lock)horsePose(horseW,fight.cart?0:speed,fight.hoof||0)
+  {const n=fight.kn&&!fight.kn.el?fight.kn:null;knW+=((n?1:0)-knW)*(1-Math.exp(-dt*(n?9:16)));if(n)knL=n;if(knW>.02&&knL&&!lock)kanatPose(knW,knL,time)}
   bmxW+=((bx?1:0)-bmxW)*(1-Math.exp(-dt*14));if(bx)bmxL=bx;if(bmxW>.02&&bmxL&&!lock)bmxPose(bmxW,bmxL)
   zipW+=((fight.zip?1:0)-zipW)*(1-Math.exp(-dt*12));if(zipW>.02&&!lock){const {up,at,right,fwd}=frame_(),h=wp('Head');for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,at(h,.40,.02,s*.17),right.clone().multiplyScalar(s).addScaledVector(fwd,.3),zipW);leg(sd,at(wp('pelvis'),-.74,.16+.05*Math.sin(time*3+s),s*.11),fwd,zipW)}}
   blockKick=Math.max(0,blockKick-dt*5);blockW+=((fight.block&&!lock?1:0)-blockW)*(1-Math.exp(-dt*18));if(blockW>.01)blockPose(blockW)
@@ -240,6 +242,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   }else diveF=diveT=0
   const dk=fight.dunk,sa=fl>0&&fl<1?2*Math.PI*(fl-Math.sin(2*Math.PI*fl)*.07):dk?.kind===7&&dk.t<dk.T0*.86?2*Math.PI*(u=>u*u*(3-2*u))(Math.min(1,dk.t/(dk.T0*.86))):0
   if(bx&&!lock)don(root,bx,true)
+  if(knW>.02&&knL&&!lock&&fight.kn)kanatDon(root,knL)
   if(sa){const c=v1.set(0,1.02+offY,-.02),p=root.position.clone().sub(c);qa.setFromAxisAngle(X,sa);root.quaternion.premultiply(qa);root.position.copy(p.applyQuaternion(qa)).add(c)}
  }
  // kilolu gövdelerde kollar gövdenin içine girmez
@@ -247,7 +250,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
  let poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
- let gunW=0,gunP=0,bmxW=0,bmxL=null,horseW=0,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
+ let gunW=0,gunP=0,bmxW=0,bmxL=null,knW=0,knL=null,horseW=0,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
  const hit={x:0,z:0,vx:0,vz:0,hx:0,hz:0,hvx:0,hvz:0}
@@ -472,6 +475,17 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    if(b.sp>.01)f.lerp(pv.clone().addScaledVector(fwd,-.82).addScaledVector(up,.06).addScaledVector(right,s*.1),b.sp)
    leg(sd,f,fwd.clone().addScaledVector(right,s*.4),w)}
  }
+ // yelken kanat: gövde askıda yüzüstü, eller çubukta, bacaklar arkada; frende ayaklar öne sarkar
+ function kanatPose(w,b,t){
+  const f=b.f||0,a=1.42*(1-.72*f)*w,o=root.parent
+  // önce gövde yatar: kök, karın hizasından öne döner
+  qa.setFromAxisAngle(X,-a);const m=v1.set(0,1.05,0),p=root.position.clone().sub(m).applyQuaternion(qa);root.quaternion.premultiply(qa);root.position.copy(p).add(v2.set(0,yakin_(1.05,.66+.25*f,w),.12*w));scene.updateMatrixWorld(true)
+  const L=(x,y,z)=>o.localToWorld(new V(x,y,z)),up=L(0,1,0).sub(L(0,0,0)).normalize(),right=L(1,0,0).sub(L(0,0,0)).normalize(),fwd=L(0,0,-1).sub(L(0,0,0)).normalize(),it=-(b.p||0)*.12
+  aim(B('neck_01'),B('Head'),fwd.clone().addScaledVector(up,.95),w)
+  for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,L(s*(.33-.02*f),KY+BAR.y+.07+.56*f,BAR.z+.09+it+.12*f),right.clone().multiplyScalar(s).addScaledVector(up,-.35),w)
+   const pv=wp('pelvis'),g=pv.clone().addScaledVector(fwd,-.80*(1-f)+.12*f).addScaledVector(up,-.02-.76*f+.02*Math.sin(t*2.3+s)).addScaledVector(right,s*.075);leg(sd,g,up.clone().multiplyScalar(-1).addScaledVector(fwd,.4*f),w)}
+ }
+ const yakin_=(a,b,k)=>a+(b-a)*k
  function ridePose(w,sk,t){
   sk=sk||{crouch:.2,tuck:0,lean:0,grab:0,by:0,push:0,bal:0,arms:1,yaw:0}
   const {up,at,right,fwd}=frame_(),dn=up.clone().multiplyScalar(-1),q=root.parent.getWorldQuaternion(new T.Quaternion()),o=root.parent.getWorldPosition(new V()),bz=new V(0,0,1).applyQuaternion(q),bx=new V(1,0,0).applyQuaternion(q)

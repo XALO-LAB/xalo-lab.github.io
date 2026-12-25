@@ -11,7 +11,8 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
  const W={H,F,ready:false,loading:null,est:null,plant:null,grass:null,parts:[],O}
  let quality=1,envT=9
  W.load=(progress=()=>{})=>W.loading||(W.loading=(async()=>{
-  const tick=()=>new Promise(q=>setTimeout(q,16))
+  // Kartal'da uçarken yükleme bekler, kare hızı düşmez; bulutta sürer
+  const tick=async()=>{do await new Promise(q=>setTimeout(q,W.bekle?.()?120:16));while(W.bekle?.())}
   progress(.05,'Arazi yükseltiliyor…');await tick();F.prepare();progress(.2,'Toprak, patikalar…');await tick();F.terrain(B);progress(.32,'13 bin ağaç dikiliyor…');await tick()
   W.plant=await F.planting(B,renderer);progress(.55,'Ev kuruluyor…');await tick();W.lake=F.lakeMesh(B);W.pool=F.poolMesh(B,H.POOL_L,POOL.w);W.est=await H.buildEstate(B);progress(.75,'Bahçe…');await tick();await H.plantGarden(B);W.grass=F.grass(B)
   // sabit sayıda nokta ışık: seyahatte gölgelendiriciler yeniden derlenmesin
@@ -51,7 +52,7 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
  W.unlight=sun=>{W.hemi?.groundColor.set(0xbaa0b2);sun.target.position.set(0,0,0);const s=sun.shadow.camera;Object.assign(s,{left:-18,right:18,top:18,bottom:-18,near:.1,far:65});s.updateProjectionMatrix();sun.shadow.normalBias=.018}
  let can=0,wd=1
  const c4=new T.Color()
- W.sky=(scene,hemi,base,mode,weather,dt,P,g)=>{W.gun=g||W.gun;const f=g?[g.gf]:FOG[mode];wd+=([1,1.35,3.2,1.6,1.7][weather]-wd)*min(1,dt*.5);can+=(W.canopy(P.x,P.z)-can)*min(1,dt*1.2);const ind=W.indoor(P.x,P.z)?1:0;{const q=W.korku||0;scene.fog.density=f[0]*wd*(1+can*.25)*(1-q)+q*max(f[0]*wd,.026+.016*can)};g?c3.copy(g.gc):c3.set(f[1]);{const wk=g?min(.7,g.wk*1.05):weather?.7:0;if(wk>.01)c3.lerp(c4.set(mode===2?'#2a3040':weather===3?'#d3dbe2':'#98a5ab'),wk)};if(W.korku>0&&mode===2)c3.lerp(c4.setRGB(.036,.054,.088),W.korku*.95);scene.fog.color.copy(c3);W.hemi=hemi;g&&!(ind&&mode!==2)?hemi.groundColor.copy(g.gg):hemi.groundColor.set(mode===2?'#8f93a2':ind?'#c9c2b4':'#b4b3a4');hemi.intensity=base*(1-can*(mode===2?.2:.3))*(ind?.78:1)*(g?g.gk:mode===2?3.3:1.12)*(1-.25*(W.korku||0));W.fogColor=c3;W.can=can}
+ W.sky=(scene,hemi,base,mode,weather,dt,P,g)=>{W.gun=g||W.gun;const f=g?[g.gf]:FOG[mode];wd+=([1,1.35,3.2,1.6,1.7][weather]-wd)*min(1,dt*.5);can+=(W.canopy(P.x,P.z)-can)*min(1,dt*1.2);const ind=W.indoor(P.x,P.z)?1:0;{const q=W.korku||0;scene.fog.density=f[0]*wd*(1+can*.25)*(1-q)*(W.pus??1)+q*max(f[0]*wd,.026+.016*can)};g?c3.copy(g.gc):c3.set(f[1]);{const wk=g?min(.7,g.wk*1.05):weather?.7:0;if(wk>.01)c3.lerp(c4.set(mode===2?'#2a3040':weather===3?'#d3dbe2':'#98a5ab'),wk)};if(W.korku>0&&mode===2)c3.lerp(c4.setRGB(.036,.054,.088),W.korku*.95);scene.fog.color.copy(c3);W.hemi=hemi;g&&!(ind&&mode!==2)?hemi.groundColor.copy(g.gg):hemi.groundColor.set(mode===2?'#8f93a2':ind?'#c9c2b4':'#b4b3a4');hemi.intensity=base*(1-can*(mode===2?.2:.3))*(ind?.78:1)*(g?g.gk:mode===2?3.3:1.12)*(1-.25*(W.korku||0));W.fogColor=c3;W.can=can}
  // ── her kare
  const lc=new T.Vector3(),tv=new T.Vector3(),td=new T.Vector3()
  W.update=(dt,{P,page,mode,weather,sunDir,sunColor,sunI,night,pace,yaw,scene,gs,vx=0,vz=0})=>{

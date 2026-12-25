@@ -327,11 +327,11 @@ export function coastline(A,gpu){
    boat.add(new T.Mesh(sail,new T.MeshBasicMaterial({color:0xfff4dc,side:T.DoubleSide})))
   }
   for(let a of [-1,1])for(let k=0;k<13;k++)box(-L*.45-1.55*k,.083,2*a+k*a*.49,2.45,.067,random()*.8+.16,0xffecdc,a*.26)
-  flush();boat.scale.setScalar(2.15);boats.push({boat,x:[-23,9,-117,83,-61,80,-21,54][j],z:[-108,-146,-110,-102,-134,-148,-119,-138][j],s:j%2===0?1:-1,v:ferry?.88:.29})
+  flush();boat.scale.setScalar(2.15);boat.userData.kanat=1;boats.push({boat,x:[-23,9,-117,83,-61,80,-21,54][j],z:[-108,-146,-110,-102,-134,-148,-119,-138][j],s:j%2===0?1:-1,v:ferry?.88:.29})
  }
  const birds=[],birdMats=[0xffedd3,0x41374b].map(color=>new T.MeshBasicMaterial({color,side:T.DoubleSide,fog:false,toneMapped:false}))
  for(let j=0;j<13;j++){
-  let bird=new T.Group();world.add(bird)
+  let bird=new T.Group();world.add(bird);bird.userData.kanat=1
   let wings=[]
   for(let s of [-1,1]){
    let g=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([0,0,.18,0,0,-.14,s*.64,.26,-.02,0,0,.18,s*.64,.26,-.02,s*.67,.26,.17,s*.64,.26,-.02,s*1.16,.14,.31,s*.67,.26,.17],3))
@@ -339,7 +339,7 @@ export function coastline(A,gpu){
   }
   birds.push({bird,wings,x:random()*73-41,y:random()*10+4,z:-20-random()*31})
  }
- return function(t,far=true,cam){
+ const guncelle=function(t,far=true,cam){
   world.visible=far;if(!far)return
   updateDistrict(t,cam)
   for(let {car,s,v,offset,z} of vehicles)car.position.set(s*((offset+t*v)%570-285),ground+.09,z)
@@ -349,5 +349,6 @@ export function coastline(A,gpu){
    bird.rotation.z=.24*sin(a);wings.forEach((w,k)=>w.rotation.z=(k?1:-1)*(.18+.42*sin(5.62*t+i))*max(.04,sin(a*3)))
   })
  }
+ guncelle.gemiler=boats;return guncelle
 }
 
