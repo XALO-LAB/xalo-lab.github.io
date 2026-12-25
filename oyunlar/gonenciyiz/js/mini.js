@@ -24,7 +24,7 @@ export function makeMini({sfx,tone}={}){
  const up=e=>{if(!g)return;if(cur.down){cur.down=false;g.mouse?.('up')}}
  addEventListener('pointerdown',down,true);addEventListener('mousedown',e=>{if(g){e.stopImmediatePropagation();e.preventDefault()}},true);addEventListener('pointerup',up,true)
  addEventListener('keydown',e=>{if(!g)return;e.stopImmediatePropagation();e.preventDefault();if(e.repeat)return
-  if(e.code==='Escape'){end({ok:false,reason:'Vazgeçtin',cancel:true});return}
+  if(e.code==='Escape'||e.code==='KeyB'){end({ok:false,reason:'Vazgeçtin',cancel:true});return}
   keys[e.code]=true;g.key?.(e.code,true)},true)
  addEventListener('keyup',e=>{if(!g)return;keys[e.code]=false;g.key?.(e.code,false)},true)
  // ── çizim yardımcıları

@@ -9,16 +9,17 @@ export class Jump{
  get rise(){return this.y-this.org}
  // yere inişe kalan süre
  left(){return (this.speed+Math.sqrt(Math.max(0,this.speed**2+2*this.g*this.y)))/this.g}
+ // inside: kapalı yerde en çok yükselme, açıkta false
  launch(inside){
   if(this.count>=2){
    if(this.flip)return false
-   const head=Math.max(0,inside?1.38-this.y:2.3-this.rise)
+   const head=Math.max(0,inside?inside-this.y:2.3-this.rise)
    this.speed=Math.max(this.speed,Math.min(4.4*Math.sqrt(this.boost||1),Math.sqrt(2*this.g*head)))
    this.flip=.0001;this.flipDur=Math.min(.62,Math.max(.2,this.left()*.92));return 'flip'
   }
   if(++this.count===1)this.org=this.y,this.speed=5.86*(this.boost||1)
   else{
-   const headroom=Math.max(0,inside?1.38-this.y:2.06-this.rise)
+   const headroom=Math.max(0,inside?inside-this.y:2.06-this.rise)
    this.speed=Math.min(6.48*(this.boost||1),Math.sqrt(2*this.g*headroom))
    this.duration=(this.speed+Math.sqrt(this.speed**2+2*this.g*this.y))/this.g
    this.time=0
@@ -29,7 +30,7 @@ export class Jump{
   if(!this.count)return false
   this.y+=this.speed*dt-this.g*dt*dt/2
   this.speed-=this.g*dt
-  if(inside&&this.y>1.38){this.y=1.38;this.speed=Math.min(0,this.speed)}
+  if(inside&&this.y>inside){this.y=inside;this.speed=Math.min(0,this.speed)}
   if(this.flip)this.flip=Math.min(1,this.flip+dt/this.flipDur)
   if(this.count===2){
    this.time+=dt

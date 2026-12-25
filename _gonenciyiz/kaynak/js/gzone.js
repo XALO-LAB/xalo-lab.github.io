@@ -1,5 +1,6 @@
 
 import * as T from './three.js'
+import {ADIM} from './ustu.js'
 // ═══════════════ v19 bölgeler: mağara, zindan, maden ve öteki kapalı yerler ═══════════════
 // Bölge ormandan çok uzakta (yerel z ≥ 2000) durur; kapıdan girince oyuncu oraya geçer. Dünya sorguları (zemin, duvar, tavan…) burada bölgeye yönlendirilir.
 // Bölge: {id,name,root,wx,wz, y,ok,solid,collide,ceil,surface,name(x,z), lamps:[{x,y,z,r,i,c}], amb:{sky,ground,i,fog,den}, update, cast, melee, cand, mini}
@@ -15,7 +16,7 @@ export function zones(ctx,{W,F,H,B,O}){
  let hidden=[];function hide(on){if(on){hidden=B.children.filter(o=>!o.isLight&&o.visible&&(o.isMesh||o.isPoints)&&!o.frustumCulled);for(const o of hidden)o.visible=false}else{for(const o of hidden)o.visible=true;hidden=[]}}
  // ── sorgu yönlendirme
  const inZ=z=>z-O.z>1500&&W.zone,wrap=(n,zi,f)=>{const o=W[n];W[n]=(...a)=>{const z=inZ(a[zi]);return z?f(z,...a):o(...a)}},lx=(z,x)=>x-z.wx,lz=(z,v)=>v-z.wz
- wrap('y',1,(z,x,v,y)=>z.y(lx(z,x),lz(z,v),y));wrap('ok',1,(z,x,v,py=0)=>z.ok(lx(z,x),lz(z,v),py));wrap('water',1,(z,x,v)=>z.water?.(lx(z,x),lz(z,v))||null);wrap('ceil',1,(z,x,v)=>z.ceil(lx(z,x),lz(z,v)))
+ wrap('y',1,(z,x,v,y)=>z.y(lx(z,x),lz(z,v),y));wrap('ok',1,(z,x,v,py=0,me)=>z.ok(lx(z,x),lz(z,v),py,me));wrap('top',1,(z,x,v,py)=>z.top?z.top(lx(z,x),lz(z,v),py):-1e3);wrap('water',1,(z,x,v)=>z.water?.(lx(z,x),lz(z,v))||null);wrap('ceil',1,(z,x,v)=>z.ceil(lx(z,x),lz(z,v)))
  wrap('indoor',1,()=>true);wrap('roofed',1,()=>true);wrap('canopy',1,()=>0);wrap('surface',1,(z,x,v)=>z.surface?.(lx(z,x),lz(z,v))||'footstep_concrete');wrap('place',1,(z,x,v)=>z.place?.(lx(z,x),lz(z,v))||z.name)
  wrap('solidAt',2,(z,x,y,v,p=0)=>z.solid(lx(z,x),y,lz(z,v),p));wrap('camHit',2,(z,x,y,v,p=0)=>z.solid(lx(z,x),y,lz(z,v),p,true));wrap('collide',2,(z,x,y,v,r)=>z.collide(lx(z,x),y,lz(z,v),r))
  const c0=W.candidates;W.candidates=P=>{const z=inZ(P.z);if(!z)return c0(P);const o=[];z.cand?.(o,lx(z,P.x),lz(z,P.z),P);for(const q of o)if(Array.isArray(q.at))q.at=[q.at[0],q.at[1],q.at[2]+z.wz-O.z];return o}
@@ -33,13 +34,15 @@ export function zones(ctx,{W,F,H,B,O}){
  let beat=0,bn=0;api.drum=(dt,ph=1)=>{beat-=dt;if(beat>0)return;bn=(bn+1)%8;beat=[0,.42,.36,.3][ph];const ac=ctx.getAC?.();if(!ac||ac.state!=='running')return;const v=.15*((window.gsettings||{}).music??1);if(!v)return;const hit=(f,g,d)=>{const o=ac.createOscillator(),q=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.35,t+d);q.gain.setValueAtTime(g,t);q.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(q).connect(ac.destination);o.start(t);o.stop(t+d+.02)};if([0,2,3,6].includes(bn))hit(96,v,.32);if(bn%4===2)hit(190,v*.4,.12)}
  return api
 }
+const genis=r=>r[1]-r[0]>.2&&r[3]-r[2]>.2
 // dikdörtgen duvarlı bölge için ortak sorgular. rects: [x0,x1,z0,z1,alt,üst]
 export function rectWorld(z,{rects,ceil=3.95,y=()=>0,bounds=()=>true}){
  const nrm={x:0,z:0,d:0,tag:'duvar'},grid=new Map(),G=4,key=(i,j)=>i*4096+j;let n=-1
  const index=()=>{grid.clear();for(const r of rects)for(let i=floor((r[0]-1)/G);i<=floor((r[1]+1)/G);i++)for(let j=floor((r[2]-1)/G);j<=floor((r[3]+1)/G);j++){const k=key(i+2048,j+2048);let L=grid.get(k);if(!L)grid.set(k,L=[]);L.push(r)}n=rects.length},at=(x,v)=>{if(n!==rects.length)index();return grid.get(key(floor(x/G)+2048,floor(v/G)+2048))||[]}
  z.reindex=()=>{n=-1};z.rects=rects;z.y=(x,v,py)=>y(x,v,py);z.ceil=(x,v)=>ceil
- z.free=(x,v,pad=.33,py=0)=>{if(!bounds(x,v))return false;for(const r of at(x,v))if(x>r[0]-pad&&x<r[1]+pad&&v>r[2]-pad&&v<r[3]+pad&&py<r[5]-.02&&py+1.6>r[4])return false;return true}
- z.ok=(x,v,py=0)=>z.free(x,v,.33,py)&&y(x,v,py)<=py+.42&&!z.blocks?.(x,v,py)
+ z.free=(x,v,pad=.33,py=0,me)=>{if(!bounds(x,v))return false;for(const r of at(x,v))if(x>r[0]-pad&&x<r[1]+pad&&v>r[2]-pad&&v<r[3]+pad&&py<r[5]-(me&&genis(r)?ADIM:.02)&&py+1.6>r[4])return false;return true}
+ z.top=(x,v,py)=>{const lim=py+ADIM;let h=-1e3;for(const r of at(x,v))if(r[5]<=lim&&r[5]>h&&genis(r)&&x>r[0]-.2&&x<r[1]+.2&&v>r[2]-.2&&v<r[3]+.2)h=r[5];return h}
+ z.ok=(x,v,py=0,me)=>z.free(x,v,.33,py,me)&&y(x,v,py)<=py+.42&&!z.blocks?.(x,v,py)
  z.solid=(x,yy,v,p=0,cam)=>{if(yy>ceil-(cam?.12:0))return true;if(!bounds(x,v))return true;for(const r of at(x,v))if((!cam||r[5]>1.2)&&x>r[0]-p&&x<r[1]+p&&v>r[2]-p&&v<r[3]+p&&yy<r[5]&&yy>r[4])return true;return false}
  z.collide=(x,yy,v,R)=>{nrm.d=0;for(const q of at(x,v)){if(yy-R*.6>q[5]||yy+R<q[4])continue;const dx=max(q[0]-x,0,x-q[1]),dz=max(q[2]-v,0,v-q[3]);if(dx||dz){const d=hypot(dx,dz);if(d<R&&R-d>nrm.d){nrm.x=(x<q[0]?-dx:x>q[1]?dx:0)/d;nrm.z=(v<q[2]?-dz:v>q[3]?dz:0)/d;nrm.d=R-d}}else{const a=[x-q[0],q[1]-x,v-q[2],q[3]-v],m=min(...a),i=a.indexOf(m);if(m+R>nrm.d){nrm.x=i===0?-1:i===1?1:0;nrm.z=i===2?-1:i===3?1:0;nrm.d=m+R}}}return nrm.d>0?nrm:null}
  return z}

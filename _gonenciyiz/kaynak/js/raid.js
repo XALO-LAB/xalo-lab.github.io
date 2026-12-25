@@ -213,7 +213,7 @@ export function makeRaid(ctx){
  function openP(){if(open)return;if(!R&&ctx.pvpBusy())return notify('Önce PvP maçını bitir.');if(!R){if(net.mode&&!net.host)net.send('zl',{op:'bak'});else if(!L)L=fresh()}open=true;draw();panel.className='on';ctx.unlock()}
  function close(){if(!open)return;open=false;panel.className='';if(!R&&L?.sl.includes(me())){if(!net.mode||!L.pl[me()]?.ready)ask({op:'out'});else notify('Hazırsın. Herkes hazır olunca sefer başlar.',2400)}ctx.lock()}
  function key(e,down){const k=e.code;if(open){if(down&&k==='Escape'){e.preventDefault();close()}return k!=='F11'}if(!R)return false;if(k==='Tab'){e.preventDefault();if(!(R.board>0||R.st==='son')){showB=down;hudT=0}return true}
-  if(!down)return false;if(ctx.page()!=='play')return false;if(/^Digit\d$/.test(k)){e.preventDefault();if(!e.repeat&&+k.slice(5)<5&&+k.slice(5)>0)skill(+k.slice(5)-1);return true}return ['KeyQ','KeyY','KeyU','KeyX','KeyL','KeyB'].includes(k)}
+  if(!down)return false;if(ctx.page()!=='play')return false;if(/^Digit\d$/.test(k)){e.preventDefault();if(!e.repeat&&+k.slice(5)<5&&+k.slice(5)>0)skill(+k.slice(5)-1);return true}return ['KeyQ','KeyY','KeyU','KeyX','KeyL','KeyM'].includes(k)}
  net.on('_yonetici',()=>{host=net.yonetici;if(!net.host){bots=[];return}
   const Od=net.room();if(!R){if(L){delete L.run;share()}for(const pid of [...Od.players.keys()])if(/^zbot/.test(pid)){Od.players.delete(pid);net.emit('_left',pid)}return}
   R.host=me();R.ready=new Set(Object.entries(R.pl).filter(([,p])=>!p.bot&&!p.gone).map(([p])=>p));R.rT=22;const z=Z()

@@ -62,7 +62,7 @@ export function fun(ctx,w){
   else if(u.st==='son'){beam(0);go(M.x+60,120,M.z-200,.6);if(u.t>6){ufo.visible=false;u.st='bitti';u.h=0;bank.level('gatemotor',0)}}
   if(u.h>0)k.root.position.y+=u.h;if(u.h>0){k.root.rotation.z=sin(u.t*1.7)*.4;k.root.visible=u.st!=='git'}else k.root.rotation.z=0}
  b.flush()
- return {name:'etkinlik',spots,wispPos:()=>[wisp.position.x,wisp.position.z],zip,run,tg,mus,eff,ufo:u,gw,tel,DIG,RP,
+ return {name:'etkinlik',spots,wispPos:()=>[wisp.position.x,wisp.position.z],zip,run,runStop,tg,mus,eff,ufo:u,gw,tel,DIG,RP,
   candidates(x,z,P){const o=[];if(W.riding)return o;for(const s of spots){if(s.when&&!s.when())continue;const d=hypot(s.x-x,s.z-z);if(d>s.r||s.y!==undefined&&abs(P.y-s.y)>2)continue;o.push({key:s.key,label:s.label(),d:d-(s.r-.6),act:s.act,ic:s.ic,at:s.at,ar:.6})}return o},
   world(on){if(!on){if(run.on)runStop();clearEff();ctx.size(1);eff.s=1;if(u.st!=='yok'){u.st='bitti';ufo.visible=false;u.h=0}}},
   update(dt,c){const x=c.x,z=c.z,P=c.P

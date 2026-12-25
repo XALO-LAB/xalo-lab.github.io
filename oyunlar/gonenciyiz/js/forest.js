@@ -1,6 +1,7 @@
 
 import * as T from './three.js'
 import {loadModel,assetURL} from './assets.js'
+import {izgara,geoTris} from './ustu.js'
 // ═══════════════ v16 Gönen arazisi ═══════════════
 // Yerel koordinatlar: x doğu, z güney, metre. Dünya konumu = yerel + O.
 // Yükselti haritası tek kaynaktır: görünen arazi, ayak basma, çim ve fizik aynı ızgarayı okur.
@@ -75,6 +76,15 @@ const grid=new Map(),gk=(i,j)=>(i+500)*1000+(j+500),GC=4
 export const solids=[] // daire engeller {x,z,r,h,y}
 export function addSolid(x,z,r,h=20){const q={x,z,r,h,y:ground(x,z)};solids.push(q);const a=floor((x-r)/GC),b=floor((x+r)/GC),c=floor((z-r)/GC),d=floor((z+r)/GC);for(let i=a;i<=b;i++)for(let j=c;j<=d;j++){const k=gk(i,j);let L=grid.get(k);if(!L)grid.set(k,L=[]);L.push(q)}return q}
 export function nearSolid(x,z,pad){const L=grid.get(gk(floor(x/GC),floor(z/GC)));let hit=null,b=0;for(let i=floor((x-pad)/GC);i<=floor((x+pad)/GC);i++)for(let j=floor((z-pad)/GC);j<=floor((z+pad)/GC);j++){const L=grid.get(gk(i,j));if(L)for(const q of L){const d=q.r+pad-hypot(x-q.x,z-q.z);if(d>b){b=d;hit=q}}}return hit}
+// ── oyuncunun üstünde durabileceği yuvarlak cisimler. Taş, kütük ve tomrukta gerçek yüzey (q.p: yerleşim, tepe[tür]: yükseklik ızgarası)
+const tepe={}
+const yuzey=(p,x,z)=>{const g=tepe[p.k];if(!g)return -1e3;const m=p.m,s2=p.s*p.s,dx=x-p.x,dz=z-p.z,a=(m[0]*dx+m[2]*dz)/s2,b=(m[8]*dx+m[10]*dz)/s2,h=g.at(a,b);return h<-9?-1e3:p.y+m[1]*a+m[5]*h+m[9]*b}
+function cevre(x,z,r,f){for(let i=floor((x-r)/GC);i<=floor((x+r)/GC);i++)for(let j=floor((z-r)/GC);j<=floor((z+r)/GC);j++){const L=grid.get(gk(i,j));if(L)for(const q of L)if(hypot(x-q.x,z-q.z)<q.r+r&&f(q))return true}return false}
+const YON=[0,1,2,3,4,5,6,7].map(i=>[cos(i*.7854)*.2,sin(i*.7854)*.2])
+// ayağın altındaki yüzey; en çok lim yüksekliğindekiler sayılır
+export function solidTop(x,z,lim){let h=-1e3;cevre(x,z,.35,q=>{const t=q.p?yuzey(q.p,x,z):q.h<4&&hypot(x-q.x,z-q.z)<q.r+.12?q.y+q.h:-1e3;if(t<=lim&&t>h)h=t});return h}
+// yandan çarpma: lim üstünde kalan cisim engeldir
+export const solidWall=(x,z,pad,py,lim)=>cevre(x,z,max(pad,.35),q=>{if(q.p&&tepe[q.p.k]){if(yuzey(q.p,x,z)>lim)return true;for(const [a,b] of YON)if(yuzey(q.p,x+a,z+b)>lim)return true;return false}return hypot(x-q.x,z-q.z)<q.r+pad&&py<q.y+q.h&&(q.h>4||lim<q.y+q.h)})
 const clear=[[POI.cember,13],[POI.kamp,10],[POI.kule,9],[POI.in,9],[POI.kulube,9],[{x:-168,z:83},4.2],[SPIRE,9.5],[{x:-72,z:-181},11],[{x:-336,z:-117},9],[{x:-240,z:169},9],[{x:BOOTH[0],z:BOOTH[1]},3],[{x:DOOR[0],z:DOOR[1]},4],[{x:-41,z:-5},3]]
 export const clearing=(x,z)=>{{const [a,b,c,d]=ZIP,u=c-a,v=d-b,t=max(0,min(1,((x-a)*u+(z-b)*v)/(u*u+v*v)));if(hypot(x-a-u*t,z-b-v*t)<3.4)return true}for(const [p,r] of clear)if(hypot(x-p.x,z-p.z)<r)return true;return false}
 let prepared=false
@@ -102,15 +112,15 @@ for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++)G[j*NX+i]=raw(X0+i*CELL,Z0+j*CELL)
 for(let i=0;i<4200;i++){const x=58+rnd()*262,z=(rnd()-.5)*500,u=rnd(),v=rnd(),e=rnd(),f=fieldAt(x,z);if(f.b>1.5||u>.42||x>228||x<66&&abs(z-4)<26)continue;const p=pathDist(x,z);if(p.d<2.4||VILLAGE.some(h=>hypot(h[0]-x,h[1]-z)<9)||trees.some(t=>t.x>54&&hypot(t.x-x,t.z-z)<(v<.5?9:5)))continue;const k=v<.6?'S':'Q',s=k==='S'?6+6*e:9+6*e;trees.push({x,z,y:ground(x,z)-.06,s,r:e*6.283,k,lx:0,lz:0});addSolid(x,z,k==='S'?.17:.2)}
 for(const [hx,hz,a] of VILLAGE)for(const [o,q] of [[9.5,.6],[10.5,2.6]]){const x=hx+cos(a+q)*o,z=hz+sin(a+q)*o;if(pathDist(x,z).d<1.5)continue;trees.push({x,z,y:ground(x,z)-.06,s:9+rnd()*3,r:rnd()*6.28,k:rnd()<.5?'S':'Q',lx:0,lz:0});addSolid(x,z,.2)}
 // taş, kütük, eğrelti, çalı
-function scatter(k,n,opt={}){let c=0;for(let t=0;t<n*6&&c<n;t++){const x=X0+12+rnd()*(48-X0),z=(rnd()-.5)*496;if(x>forestEdge(z)+3||rd(x,z,OUT)<2||rd(x,z,RANGE)<1.5||lakeQ(x,z)<(opt.lake??1.1)||hypot(x-MERA.x,z-MERA.z)<MERA.r)continue;const p=pathDist(x,z);if(p.d<(opt.path??.5))continue;if(opt.mask&&!opt.mask(x,z))continue;const s=(opt.s0??.8)+rnd()*(opt.s1??.5);props.push({x,z,y:ground(x,z)-(opt.sink??0)*s,s,r:rnd()*6.283,k:typeof k==='function'?k():k,lx:0,lz:0,slope:true});if(opt.r)addSolid(x,z,opt.r*s,opt.h??.6);c++}}
+function scatter(k,n,opt={}){let c=0;for(let t=0;t<n*6&&c<n;t++){const x=X0+12+rnd()*(48-X0),z=(rnd()-.5)*496;if(x>forestEdge(z)+3||rd(x,z,OUT)<2||rd(x,z,RANGE)<1.5||lakeQ(x,z)<(opt.lake??1.1)||hypot(x-MERA.x,z-MERA.z)<MERA.r)continue;const p=pathDist(x,z);if(p.d<(opt.path??.5))continue;if(opt.mask&&!opt.mask(x,z))continue;const s=(opt.s0??.8)+rnd()*(opt.s1??.5);props.push({x,z,y:ground(x,z)-(opt.sink??0)*s,s,r:rnd()*6.283,k:typeof k==='function'?k():k,lx:0,lz:0,slope:true});if(opt.r)addSolid(x,z,opt.r*s,opt.h??.6).p=props[props.length-1];c++}}
 scatter(()=>'F'+floor(rnd()*4),7000,{mask:(x,z)=>fbm(x*.04+7,z*.04+3)>.47,s0:.8,s1:.9,path:.1})
 scatter(()=>'U'+floor(rnd()*4),880,{s0:.7,s1:.7,path:.4})
 scatter(()=>'R'+floor(rnd()*12),620,{s0:.5,s1:1.1,r:.55,h:.7,sink:.12,path:.9})
 scatter('K1',170,{s0:.8,s1:.5,r:.42,h:.5,path:.8,sink:.05});scatter('K2',170,{s0:.8,s1:.5,r:.42,h:.5,path:.8,sink:.05})
 scatter('L1',90,{s0:.9,s1:.7,path:1.6});scatter('L2',90,{s0:.8,s1:.6,path:1.6});scatter(()=>'D'+floor(rnd()*3),500,{s0:.8,s1:.8,path:.2})
-for(const p of props)if(p.k==='L1'||p.k==='L2'){const L=(p.k==='L1'?1.4:1.8)*p.s;for(const t of [-.8,-.4,0,.4,.8])addSolid(p.x+cos(p.r)*L*t,p.z-sin(p.r)*L*t,.2*p.s,.45)}
+for(const p of props)if(p.k==='L1'||p.k==='L2'){const L=(p.k==='L1'?1.4:1.8)*p.s;for(const t of [-.8,-.4,0,.4,.8])addSolid(p.x+cos(p.r)*L*t,p.z-sin(p.r)*L*t,.2*p.s,.45).p=p}
 // göl kıyısı taşları
-for(let i=0;i<46;i++){const a=i/46*6.283+rnd()*.1,q=1.06+rnd()*.1,w=1+.10*sin(a*3+1)+.07*sin(a*5),x=LAKE.x+cos(a)*LAKE.rx*q*w,z=LAKE.z+sin(a)*LAKE.rz*q*w;if(pathDist(x,z).d<1)continue;const s=.35+rnd()*.7;props.push({x,z,y:ground(x,z)-.12*s,s,r:rnd()*6.28,k:'R'+floor(rnd()*12),lx:0,lz:0});if(s>.6)addSolid(x,z,.5*s,.6)}
+for(let i=0;i<46;i++){const a=i/46*6.283+rnd()*.1,q=1.06+rnd()*.1,w=1+.10*sin(a*3+1)+.07*sin(a*5),x=LAKE.x+cos(a)*LAKE.rx*q*w,z=LAKE.z+sin(a)*LAKE.rz*q*w;if(pathDist(x,z).d<1)continue;const s=.35+rnd()*.7;props.push({x,z,y:ground(x,z)-.12*s,s,r:rnd()*6.28,k:'R'+floor(rnd()*12),lx:0,lz:0});if(s>.6)addSolid(x,z,.5*s,.6).p=props[props.length-1]}
 
 }
 // ═══════════════ çizim ═══════════════
@@ -275,6 +285,7 @@ export async function planting(root,renderer){
  add('K1',[single(k1,0,{leaf:false,tint:'#c8bba8'})],{d:[160],cast:true});add('K2',[single(k2,0,{leaf:false,tint:'#c8bba8'})],{d:[160],cast:true})
  add('L1',[single(l1,0,{leaf:false,tint:'#bdb2a4'})],{d:[160],cast:true});add('L2',[single(l2,0,{leaf:false,tint:'#bdb2a4'})],{d:[160],cast:true})
  for(let i=0;i<3;i++)add('D'+i,[single(dr,i,{leaf:false,tint:'#c0b5a6'})],{d:[84]})
+ for(const k in kinds)if(/^[RKL]\d/.test(k)){const g=kinds[k].lods[0][0].g;g.computeBoundingBox();const b=g.boundingBox,c=max(b.max.x-b.min.x,b.max.z-b.min.z)/44;tepe[k]=izgara({x0:b.min.x,x1:b.max.x,z0:b.min.z,z1:b.max.z,c,tris:geoTris(g)}).duzle()}
  // uzak görünüş: her türün resmi bir kez çizilir
  const bill=billboards(renderer,{P:kinds.P.lods[0],Q:kinds.Q.lods[0],A:kinds.A.lods[0],B:kinds.B.lods[0],S:kinds.S.lods[0]})
  // hücreler

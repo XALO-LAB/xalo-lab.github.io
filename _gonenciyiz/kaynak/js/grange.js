@@ -90,7 +90,7 @@ export async function range({aiming:ctxAim=()=>false,bank,chaos,notify,scores,fi
  const cand=[['g_t1','45’lik al',LANES[0]],['g_a1','Piyade tüfeği al',LANES[1]],['run','Poligonu başlat · 40 sn',LANES[2]],['g_k1','Nişancı tüfeği al',LANES[3]]]
  // başka oyuncunun atışı: iz, namlu alevi, vuruş kıvılcımı
  function remote(o,ends,S){const a=new T.Vector3(...o),n=S.kick>1.5?9:6.5;ends.forEach((q,i)=>{const b=new T.Vector3(...q),d=b.clone().sub(a),L=d.length()||1;d.divideScalar(L);if(!i&&!S.soft)muzzleFlash(a,d,S.kick>1.5);const m=new T.Mesh(trG,TM[S.soft]||trM);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d);m.position.copy(a);m.scale.y=.001;B.parent.add(m);tracers.push({m,a,b,t:0,L,n});chaos.spark(b,7)})}
- return {name:'poligon',remote,state,targets,fire,castTargets,start,
+ return {name:'poligon',remote,state,targets,fire,castTargets,start,stop,
   world(on){hud.className='';if(!on){state.run=null;for(const k of Object.keys(GUNS)){let i;while((i=bag.find?.(k)??-1)>=0)bag.drop(i)}}},
   aim(x,y,z){return false},
   candidates(x,z){const out=[];if(x>LX-2.4&&x<LX+3)for(const [k,l,cz] of cand){const d=hypot(x-(LX-.2),z-cz);if(d<1.35&&!(k==='run'&&state.run))out.push({key:'range'+cz,label:l,d:d-.4,act:()=>k==='run'?start():take(k),ic:k==='run'?'target':'crosshair',at:[LX-.9,1.05,cz]})}if(abs(x-WX)<2.4&&z>WZ-1.6&&z<WZ){const near=gunIDs.map(k=>[k,...slotOf(k)]).filter(q=>abs(q[1]-x)<.5);out.push({key:'rangeWall',label:'Silah duvarı',d:.1,act:catalog,ic:'crosshair',at:[WX,1.5,WZ]});for(const [k,gx,gy] of near)out.push({key:'rg'+k,label:GUNS[k].name+' al',d:.35+abs(gx-x),act:()=>take(k),ic:'crosshair',at:[gx,gy,WZ-.05]})}return out},
