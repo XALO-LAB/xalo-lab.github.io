@@ -57,10 +57,10 @@ Son komut değişen her dosya için çalışır, çakışan yerleri işaretler. 
 - Skorları oyuncunun tarayıcısı bildirir; hile yapmak isteyen yapabilir.
 - GM paneli yalnızca Salih'in Google hesabına açıktır, hangi odada olursa olsun. Odada sunucu hesabı Google'ın imzalı jetonundan doğrular (`sunucu/gm.js`). E-posta depoda yazmaz; değiştirmek için yeni özeti `gm.js` ve `hesap.js` içindeki `GM_OZETI` satırlarına yaz.
 - Oyunun kendi ağı (PeerJS) odayı kuranın tarayıcısına bağlıydı, kuran çıkınca oda kapanıyordu. Yerine `kaynak/js/net.js` yazıldı; oda Render'daki sunucudadır.
-- Odada bir oyuncu yöneticidir (`net.host`): PvP maçını, mahzen seferini ve botları onun tarayıcısı yürütür. Çıkarsa ya da sekmesi uyursa sunucu başkasını seçer, maç ve sefer sürer.
+- Odada bir oyuncu yöneticidir (`net.host`): PvP maçını, mahzen seferini ve botları onun tarayıcısı yürütür. Çıkarsa ya da sekmesi uyursa sunucu başkasını seçer, maç ve sefer sürer. Yürüten kişi maçtan kendi çıkarsa `net.devret` görevi önce kalan bir oyuncuya geçirir.
 - Herkes kendi canını kendi tarayıcısında tutar; isabeti vuranın ekranı bulur.
 - Gönen'in ve Kartal'ın birer sahibi vardır (`net.sahip`): Alice'i, hayvanları, köylüleri o yürütür, ötekilerde kukladır. Sahip çıkarsa iş kaldığı yerden başkasına geçer.
-- Yerdeki eşyayı en son dokunan sürer, durunca son yeri herkese gider. Sonradan giren son hali sahipten ister. Ateş, havuz ışığı, bahçe kapıları, radyo ve lekeler odanın ortak değeridir (`net.koy`).
+- Yerdeki eşyayı en son dokunan sürer, durunca son yeri herkese gider. Sonradan giren son hali sahipten ister. Ateş, havuz ışığı, bahçe kapıları, radyo ve lekeler odanın ortak değeridir (`net.koy`). Gönen televizyonları ve hoparlörü de böyledir (`yayin_<ekran>`, `cast.js`).
 - `ag.js` içindeki `SURUM`, `sunucu/cekirdek.js` içindekinden büyükse oyuncu "Oda sunucusu yeni sürüme geçiyor" yazısını görür. Sunucu uyuyup açılınca geçer.
 - Futbol maçını bir oyuncunun tarayıcısı yürütür. Kurulum (kişi, bot, süre, zorluk) odaya ortaktır. Yürüten çıkarsa ya da donarsa maçı başkası sürdürür.
 - Basket maçı da öyledir ama kendi yöneticisi vardır (maçtaki bir oyuncu, `M.hid`); çıkınca ya da donunca sıradaki oyuncu sürdürür (`devral`). Maçta olmayan ama Gönen'de olan herkes seyreder.

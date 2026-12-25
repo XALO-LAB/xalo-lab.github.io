@@ -1,6 +1,7 @@
 
 import * as T from './three.js'
 import {videoId} from './television.js'
+import {net} from './net.js'
 const {min,max,round,abs,hypot}=Math
 const W=960,H=540
 export function level(d,p,door){
@@ -167,6 +168,25 @@ export function media(cam,$,hooks){
    info()
   }
  }
+ // Odadayken Gönen ekranları da ortak: son durum odanın nesnesinde durur (yayin_<ekran>), sonradan giren de aynı yerden izler
+ function paylas(d){
+  if(!net.odada)return
+  const s=d.state,v={v:s.video,o:round(positionAt(s,time())*1000),p:s.playing,t:round(net.saat()),n:s.revision}
+  d.oda=net.code;d.iz=JSON.stringify(v);net.koy('yayin_'+d.slot,v)
+ }
+ function esle(){
+  for(const d of locals){
+   if(!net.odada){d.oda='';continue}
+   const v=net.kv.get('yayin_'+d.slot)||null,yeni=d.oda!==net.code,iz=JSON.stringify(v)
+   if(!yeni&&iz===d.iz)continue
+   d.oda=net.code;d.iz=iz
+   if(!v&&yeni&&net.host&&live(d)){paylas(d);continue} // odayı kuranın açık yayını odaya geçer
+   if(!v&&!live(d))continue
+   Object.assign(d.state,v?{video:v.v,offset:v.o,playing:v.p,changed:time()-(net.saat()-v.t),revision:v.n}:{video:'',offset:0,playing:0,changed:0,revision:d.state.revision+1})
+   if(source===d.slot){ended=localPause=false;if(!v?.v)resetPlayer()}
+   info();hooks.refresh()
+  }
+ }
  function control(action,payload){
   const d=current(),s=d.state,t=time(),pos=positionAt(s,t)*1000
   if(action==='load')Object.assign(s,{video:payload.video,offset:(payload.start||0)*1000,playing:1,changed:t})
@@ -174,7 +194,7 @@ export function media(cam,$,hooks){
   else if(action==='pause')Object.assign(s,{offset:pos,playing:0,changed:t})
   else if(action==='resume')Object.assign(s,{offset:pos,playing:1,changed:t})
   else if(action==='restart')Object.assign(s,{offset:0,playing:1,changed:t})
-  s.revision++;hidden=false;localPause=ended=false;listen=d.slot;status.textContent=''
+  s.revision++;paylas(d);hidden=false;localPause=ended=false;listen=d.slot;status.textContent=''
   if(action==='load'){url.value='';if(mode==='tv')hooks.done()}
   if(action==='stop'&&source===d.slot)resetPlayer()
   info();hooks.refresh()
@@ -316,6 +336,7 @@ export function media(cam,$,hooks){
  }
  function wake(){
   if(document.hidden)return
+  esle()
   if(activeMode()&&performance.now()>nextPoll){nextPoll=performance.now()+1700;query()}
   if(mode==='tv'&&live(current())&&source===selected&&!away){
    const duration=ready?player.getDuration?.()||0:0
