@@ -3,6 +3,7 @@ import * as T from './three.js'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js'
 import {loadModel,fit} from './assets.js'
+import {kameriye} from './gmasa.js'
 import {O,PLOT,OUT,PARK,COURT,ground,tex,addSolid,nearSolid,lakeQ,LAKE,leafy,rnd,uniforms as FU} from './forest.js'
 const F_snow=FU.snowU
 // ═══════════════ v18 Gönen evi, bahçe, park yeri ═══════════════
@@ -49,7 +50,7 @@ export const roofed=(x,z)=>x>96&&!!hutAt(x,z)||inCellar(x,z)||x>-12.75&&x<9&&z>-
 export const roomName=(x,z)=>{
  {const h=hutAt(x,z);if(h)return h.name}
  if(inCellar(x,z))return 'Havuz dairesi'
- if(indoor(x,z)){if(x<HOUSE.k)return z<-10.9?'Ebeveyn banyosu':'Yatak odası';if(x<HOUSE.s)return x<WC.x1&&z>WC.z0&&z<WC.z1?'Tuvalet':'Mutfak';if(z<-11.1)return x<6.7?'Banyo':'Kiler';return 'Salon'}
+ if(indoor(x,z)){if(x<HOUSE.k)return z<-10.9?'Ebeveyn banyosu':'Yatak odası';if(x<HOUSE.s)return x<WC.x1?z<WC.z1?'Tuvalet':'Geçit':'Mutfak';if(z<-11.1)return x<6.7?'Banyo':'Kiler';return 'Salon'}
  if(x>PLOT.x0&&x<HOUSE.x0&&z>PLOT.z0&&z<DECK.z1)return 'Havuz başı';if(x>-9.1&&x<HOUSE.x1+.4&&z>PLOT.z0&&z<HOUSE.z0)return 'Arka koridor';if(x>HOUSE.x0&&x<HOUSE.s&&z>PLOT.z0&&z<HOUSE.z1)return 'Balkon';if(x>PLOT.x0&&x<PLOT.x1&&z>PLOT.z0&&z<PLOT.z1)return 'Bahçe';if(inR(x,z,COURT))return 'Basket sahası';if(x>=PLOT.x1&&x<OUT.x1&&z>OUT.z0&&z<OUT.z1)return 'Park yeri'
  return ''}
 // ── yapı kurucu: dünya ölçekli doku koordinatı, malzemeye göre tek ağ
@@ -90,7 +91,8 @@ function materials(){
   sheet:std({map:(()=>{const t=canvasTex(256,8,(g,w,h)=>{const q=g.createLinearGradient(0,0,w,0);for(const [a,c] of [[0,'#e4e6e6'],[.06,'#ffffff'],[.14,'#ffffff'],[.2,'#d3d6d7'],[.24,'#f6f7f7'],[1,'#f3f4f4']])q.addColorStop(a,c);g.fillStyle=q;g.fillRect(0,0,w,h)});t.wrapS=t.wrapT=T.RepeatWrapping;return t})(),roughness:.42,metalness:.05,envMapIntensity:.7},.5),
   conc:std({map:pl,color:'#b7b2a8',roughness:.96},2.2),asph:std({map:(()=>{const t=canvasTex(512,512,(g,w)=>{g.fillStyle='#5f7f78';g.fillRect(0,0,w,w);for(let i=0;i<26000;i++){const v=rnd();g.fillStyle=v<.5?'rgba(20,34,32,.16)':'rgba(230,240,236,.09)';g.fillRect(rnd()*w,rnd()*w,1.6,1.6)}});t.wrapS=t.wrapT=T.RepeatWrapping;return t})(),roughness:.92},2),
   garage:std({color:'#e9ebec',roughness:.45,metalness:.15,envMapIntensity:.7}),lam:std({map:tex('floor_d'),color:'#fff1dc',roughness:.42,envMapIntensity:.6},2.2)
- });MAT.lamp.userData.nocast=true;MAT.paint.userData.nocast=true
+ });{const L={tileB:0,tileW:1,sheet:2,plaster:3,inner:4,pinkW:5,pinkL:5,deck:6,conc:7,stone:8,cop:-1,pvc:-1,counter:2,woodL:1,beam:2};for(const k in MAT){const m=MAT[k],n=L[k];m.name||=k;if(n&&!m.polygonOffset){m.polygonOffset=true;m.polygonOffsetFactor=n*.12;m.polygonOffsetUnits=n*3}}}
+ MAT.lamp.userData.nocast=true;MAT.paint.userData.nocast=true
  MAT.lawn=new T.MeshStandardMaterial({map:tex('grass_d'),roughness:1,color:'#ffffff',envMapIntensity:.15});MAT.lawn.onBeforeCompile=s=>{s.uniforms.uSnow=F_snow;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=position.xz;')
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vL;uniform float uSnow;').replace('#include <map_fragment>','vec3 g1=texture2D(map,vL*.4).rgb,g2=texture2D(map,mat2(.8,-.6,.6,.8)*vL*.11).rgb;float st=smoothstep(.46,.54,abs(fract(vL.x/4.4)-.5)*2.);diffuseColor.rgb*=(g1*.6+g2*.5)*vec3(1.75,1.55,1.05)*mix(.84,1.1,st);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.84,.88,.94),uSnow*.93);')}
  for(const k of ['roof','cop','soil','sheet','conc'])MAT[k].onBeforeCompile=s=>{s.uniforms.uSnow=F_snow;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWn;varying vec3 vWq;').replace('#include <project_vertex>','#include <project_vertex>\nvWn=normalize(mat3(modelMatrix)*normal);vWq=(modelMatrix*vec4(transformed,1.)).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWn;varying vec3 vWq;uniform float uSnow;').replace('#include <color_fragment>','#include <color_fragment>\nif(uSnow>.01)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.9,.96),uSnow*smoothstep(.35,.75,vWn.y+.12*sin(vWq.x*3.1)*sin(vWq.z*2.7)));')}
@@ -141,20 +143,23 @@ export async function buildEstate(root){
   const bc=new T.Mesh(new T.CylinderGeometry(.06,.07,.14,16),new T.MeshBasicMaterial({color:'#5a2a00',toneMapped:false}));bc.position.set(x-.32,3.14,GG.z0-.3);root.add(bc)
   const R=solid(x-.34,x-.1,GG.z0,GG.z1,-1,2.8,'kapi'),zc=(GG.z0+GG.z1)/2;out.doors.push({kind:'gate',name:'Garaj kapısı',x,z:zc,t:0,open:false,hold:0,set(t){g.position.z=zc+t*(L+.2);R[2]=GG.z0+t*(L+.2);R[3]=GG.z1+t*(L+.2)},near:p=>abs(p.x-x)<7&&p.z>GG.z0-2.4&&p.z<GG.z1+2.4,beacon:bc,speed:.3})}
  // ── elle açılan küçük bahçe kapıları: mandal üstte, içeriden uzanıp kaldırılır
- const hand=(cx,cz,alongZ,w,h,name,mat,o={})=>{const g=new T.Group(),b=builder(g),n=Math.round(w/.13),A=(u,y,L,hh,d=.04,m=mat)=>alongZ?b.box(0,y,u,d,hh,L,m):b.box(u,y,0,L,hh,d,m)
-  for(let i=0;i<n;i++){const u=(i+.5)*w/n,c=h-.05+.07*sin((i+.5)/n*pi);A(u,c/2+.05,w/n-.028,c-.04,.022)}for(const y of [.24,h-.24])A(w/2,y,w-.03,.085,.045)
-  for(const u of [.03,w-.03])A(u,h/2,.06,h,.05);A(w-.05,h+.035,.12,.028,.03,M.steel);A(w-.13,h+.075,.03,.09,.025,M.black);A(w+.035,h-.02,.05,.09,.05,M.steel)
+ const demir=M.iron
+ const hand=(cx,cz,alongZ,w,h,name,mat,o={})=>{const g=new T.Group(),b=builder(g),n=Math.round(w/.11),A=(u,y,L,hh,d=.04,m=mat)=>alongZ?b.box(0,y,u,d,hh,L,m):b.box(u,y,0,L,hh,d,m)
+  // siyah ferforje: çerçeve, dikey çubuklar, üstte halkalar
+  const P=(u,y)=>alongZ?[0,y,u]:[u,y,0],bar=(u,y0,y1,r)=>b.cyl(...[P(u,(y0+y1)/2)].flat(),r,r,y1-y0,mat,{n:8});for(const y of [.1,h-.17,h-.02])A(w/2,y,w-.02,.032,.026);for(const u of [.02,w-.02])A(u,h/2+.03,.036,h-.02,.036)
+  for(let i=1;i<n;i++)bar(i*w/n,.1,h-.17,.0085);{const q=Math.round(w/.15);for(let i=0;i<q;i++)b.geo(new T.TorusGeometry(.052,.007,6,18),mat,...P((i+.5)*w/q,h-.095),0,alongZ?pi/2:0,0)}
+  for(const u of [.02,w-.02])b.sph(...P(u,h+.05),.026,mat,1,1,1,10);A(w-.07,h-.17,.1,.05,.05);A(w+.03,h-.17,.05,.06,.045,M.steel)
   b.flush();const s=[cx-(alongZ?0:w/2),cz-(alongZ?w/2:0)];g.position.set(s[0],0,s[1]);root.add(g)
   const R=alongZ?solid(cx-.06,cx+.06,cz-w/2,cz+w/2,-1,h+.05,'kapi'):solid(cx-w/2,cx+w/2,cz-.06,cz+.06,-1,h+.05,'kapi'),top=R[5]
   out.doors.push({kind:'hand',name,x:cx,z:cz,h,t:0,open:false,speed:1.7,near(p){return this.open},pass:p=>hypot(p.x-cx,p.z-cz)<1.5,set(t){g.rotation.y=(o.dir||1)*t*1.7;R[4]=t>.45?9:-1;R[5]=t>.45?10:top}})}
  for(const s of [-1,1])for(const x of [PLOT.x1])B.box(x,.68,GATEZ+s*.74,.3,1.36,.24,M.pinkL),B.box(x,1.39,GATEZ+s*.74,.38,.07,.32,M.pvc),solid(x-.15,x+.15,GATEZ+s*.74-.12,GATEZ+s*.74+.12,-1,1.4,'duvar')
  for(const s of [-1,1])B.box(OUT.x0,1.18,GATEZ+s*.72,.34,2.36,.2,M.stone);for(const s of [-1,1])B.box((GR.x0+GR.x1)/2+s*.68,1.18,OUT.z1,.2,2.36,.34,M.stone)
- hand(PLOT.x1,GATEZ,true,1.22,1.08,'Bahçe kapısı',M.pvc,{dir:-1});hand(OUT.x0,GATEZ,true,1.22,1.62,'Orman kapısı',M.woodL);hand((GR.x0+GR.x1)/2,OUT.z1,false,1.14,1.62,'Poligon kapısı',M.woodL)
+ hand(PLOT.x1,GATEZ,true,1.22,1.0,'Bahçe kapısı',demir,{dir:-1});hand(OUT.x0,GATEZ,true,1.22,1.0,'Orman kapısı',demir);hand((GR.x0+GR.x1)/2,OUT.z1,false,1.14,1.0,'Poligon kapısı',demir)
  // ── iç duvar: alçak, pembe
  const low=(a,b,c,d)=>{const X=b-a>d-c,cx=(a+b)/2,cz=(c+d)/2;B.box(cx,.52,cz,X?b-a:.2,1.06,X?.2:d-c,M.pinkL);B.box(cx,1.08,cz,X?b-a:.32,.07,X?.32:d-c,M.pvc);solid(a-(X?0:.1),b+(X?0:.1),c-(X?.1:0),d+(X?.1:0),-1,1.12,'alcak')}
  low(PLOT.x1,PLOT.x1,PLOT.z0+.12,GATEZ-.84);low(PLOT.x1,PLOT.x1,GATEZ+.84,PLOT.z1-.12)
  // ── taştan dev ayak izleri: iç kapıdan orman kapısına
- {const st=new T.MeshStandardMaterial({map:tex('stone_d'),color:new T.Color(1.75,1.7,1.6),roughness:.95}),K=3.5,n=9,a=PLOT.x1-2.3,b=PLOT.x0+2.0;st.userData.s=2.4;for(let i=0;i<n;i++){const x=a+(b-a)*i/(n-1),s=i%2?1:-1,z=GATEZ+s*.62,y=.04,rz=s*.1;const el=(dx,dz,rx,rz2)=>{dx*=K;dz*=K;const g=new T.CylinderGeometry(.97,1,.07,30);g.scale(rx*K,1,rz2*K);const c=cos(rz),q=sin(rz);B.geo(g,st,x+dx*c-dz*q,y,z+dx*q+dz*c)};el(.16,0,.13,.10);el(-.05,s*.015,.19,.118);el(-.02,s*-.02,.12,.09)
+ {const st=new T.MeshStandardMaterial({map:tex('stone_d'),color:new T.Color(1.75,1.7,1.6),roughness:.95}),K=3.1,n=9,a=PLOT.x1-2.3,b=PLOT.x0+2.0;st.userData.s=2.4;for(let i=0;i<n;i++){const x=a+(b-a)*i/(n-1),s=i%2?1:-1,z=GATEZ+s*.62,y=.04,rz=s*.1;const el=(dx,dz,rx,rz2)=>{dx*=K;dz*=K;const g=new T.CylinderGeometry(.97,1,.07,30);g.scale(rx*K,1,rz2*K);const c=cos(rz),q=sin(rz);B.geo(g,st,x+dx*c-dz*q,y,z+dx*q+dz*c)};el(.16,0,.13,.10);el(-.05,s*.015,.19,.118);el(-.02,s*-.02,.12,.09)
    for(let k=0;k<5;k++)el(-.255-(k<1?.03:.018-k*.012),s*(-.095+k*.047),k?.036-.003*k:.05,k?.026:.036)}}
  // ── ev: döşeme
  const slab=(a,b,c,d,m,y=FY,t=.4)=>B.box((a+b)/2,y-t/2,(c+d)/2,b-a,t,d-c,m)
@@ -189,7 +194,7 @@ export async function buildEstate(root){
  wall(x1,z0,x1,z1,[],W2(1));wall(Q.s,z0,Q.s,Q.f,[{t:-8.6,w:2.5,y0:.95,y1:2.15,kind:'win'}],{out:M.inner,t:.14}) // mutfak | salon: geçiş yok, iç pimapen
  wall(Q.k,z0,Q.k,Q.f,[{t:-8.9,w:.95,kind:'door',dir:-1}],{out:M.inner,t:.14});wall(Q.w,-10.9,Q.k,-10.9,[{t:-5.62,w:.9,kind:'door',flip:true}],{out:M.inner,t:.14})
  wall(Q.s,-11.1,x1,-11.1,[{t:5.7,w:.9,kind:'door',flip:true},{t:7.65,w:.85,kind:'door'}],{out:M.inner,t:.14});wall(6.7,z0,6.7,-11.1,[],{out:M.inner,t:.12})
- {const o={out:M.inner,t:.12};wall(WC.x0,WC.z0,WC.x1,WC.z0,[],o);wall(WC.x0,WC.z1,WC.x1,WC.z1,[],o);wall(WC.x1,WC.z0,WC.x1,WC.z1,[{t:-10.2,w:.8,kind:'door'}],o)}
+ {const o={out:M.inner,t:.12};wall(WC.x0,WC.z0,WC.x1,WC.z0,[],o);wall(WC.x0,WC.z1,WC.x1,WC.z1,[],o);wall(WC.x1,z0,WC.x1,Q.f,[{t:-10.2,w:.8,kind:'door'},{t:-8.12,w:.95,kind:'door'}],o)}
  // prefabrik panel derzleri ve köşe çıtaları
  {const j=(x,z,X)=>B.box(x,(FY+WALLH)/2,z,X?.05:.024,WALLH-FY,X?.024:.05,M.pvc);for(let x=Q.w+1.2;x<x1-.3;x+=1.2)j(x,z0-.108,true);for(const x of [-8.45,-5.9,-4.7,-3.5,-2.3,1.1,2.2])j(x,Q.f+.108,true);for(let z=z0+1.2;z<Q.f;z+=1.2)j(Q.w-.108,z,false);for(let z=z0+1.2;z<z1-.2;z+=1.2)j(x1+.108,z,false);for(const x of [2.9,3.5,7.5,8.1])j(x,z1+.108,true)
   for(const [x,z] of [[Q.w,z0],[x1,z0],[x1,z1],[Q.s,z1],[Q.w,Q.f]])B.box(x,(FY+WALLH)/2,z,.27,WALLH-FY,.27,M.pvc);B.box((Q.w+Q.s)/2,FY+.05,Q.f+.11,Q.s-Q.w,.1,.03,M.pvc)}
@@ -254,22 +259,24 @@ export async function buildEstate(root){
  const N=z0+.1 // kuzey duvarın iç yüzü
  // mutfak: kapıdan girince solda küçük TV, sonra yatak odası kapısı; karşıda tezgâh
  {const cz=N+.32,wh=M.pvc,cab=(a,b)=>{B.box((a+b)/2,FY+.44,cz,b-a,.78,.56,wh);const n=Math.round((b-a)/.55);for(let i=0;i<n;i++){const x=a+(i+.5)*(b-a)/n;B.box(x,FY+.47,cz+.29,(b-a)/n-.025,.68,.022,wh);B.box(x,FY+.76,cz+.31,.16,.016,.02,M.steel)}}
-  cab(-3.85,-2.3);cab(-1.66,2.3);B.box(-.78,FY+.05,cz-.03,6.1,.1,.46,M.black);B.box(-.78,FY+.86,cz+.01,6.16,.045,.62,M.counter);solid(-3.9,2.32,N,cz+.3,.3,FY+.9)
+  cab(-2.66,-2.3);cab(-1.66,2.3);B.box(-.18,FY+.05,cz-.03,4.92,.1,.46,M.black);B.box(-.18,FY+.86,cz+.01,4.98,.045,.62,M.counter);solid(-2.68,2.32,N,cz+.3,.3,FY+.9)
   const rx=2.02;B.box(rx,FY+.44,-11.65,.54,.78,1.7,wh);for(let i=0;i<3;i++)B.box(rx-.28,FY+.47,-12.2+i*.56,.022,.68,.53,wh),B.box(rx-.3,FY+.76,-12.2+i*.56,.02,.016,.16,M.steel);B.box(rx,FY+.86,-11.65,.6,.045,1.76,M.counter);solid(1.72,2.32,-12.6,-10.78,.3,FY+.9)
-  for(let i=0;i<10;i++){const x=-3.55+i*.58;if(x>-2.4&&x<-1.5)continue;B.box(x,FY+1.82,N+.17,.56,.66,.32,wh);B.box(x,FY+1.53,N+.34,.14,.016,.02,M.steel)}
+  for(let i=0;i<10;i++){const x=-3.55+i*.58;if(x<-1.5)continue;B.box(x,FY+1.82,N+.17,.56,.66,.32,wh);B.box(x,FY+1.53,N+.34,.14,.016,.02,M.steel)}
   B.box(.9,FY+.885,cz+.02,.7,.02,.42,M.steel);B.box(.9,FY+.81,cz+.02,.62,.13,.34,M.black);B.tube([.9,FY+.88,cz-.18],[.9,FY+1.16,cz-.18],.013,M.steel);B.tube([.9,FY+1.16,cz-.18],[.9,FY+1.16,cz+.02],.011,M.steel);B.tube([.9,FY+1.16,cz+.02],[.9,FY+1.09,cz+.02],.011,M.steel)
   out.spots.sink={x:.9,z:cz+.75};out.spots.stove={x:-1.98,z:cz+.78};B.box(-1.98,FY+1.66,N+.24,.66,.09,.48,M.steel);B.box(-1.98,FY+1.95,N+.16,.3,.5,.28,M.steel)
-  J.push(put('Kitchen_Oven_Large',-1.98,cz-.01,.9,0),put('Kitchen_Fridge',-4.4,N+.36,1.78,0,{r:[.38,.36],tint:'#ffffff',fix:o=>o.traverse(q=>{if(q.isMesh){const c=q.material.color,l=c.r*.3+c.g*.6+c.b*.1;q.material=q.material.clone();q.material.map=null;q.material.color.set(l>.12?'#f7f8f8':'#9aa0a3');q.material.roughness=.3;q.material.envMapIntensity=.8}})}));out.spots.fridge={x:-4.4,z:N+1.05}
+  J.push(put('Kitchen_Oven_Large',-1.98,cz-.01,.9,0),put('Kitchen_Fridge',-3.1,N+.36,1.78,0,{r:[.38,.36],tint:'#ffffff',fix:o=>o.traverse(q=>{if(q.isMesh){const c=q.material.color,l=c.r*.3+c.g*.6+c.b*.1;q.material=q.material.clone();q.material.map=null;q.material.color.set(l>.12?'#f7f8f8':'#9aa0a3');q.material.roughness=.3;q.material.envMapIntensity=.8}})}));out.spots.fridge={x:-3.1,z:N+1.05}
   for(const y of [1.42])B.box(1.2,FY+y,N+.12,1.6,.03,.2,M.woodL);for(let i=0;i<9;i++)B.cyl(.55+i*.16,FY+1.52,N+.12,.035,.035,.14+(i%3)*.03,[M.white,M.steel,MAT.rug,M.cabinet][i%4])
   const T1=[-1.7,-9.55];J.push(loadModel('DiningTable').then(m=>{if(!m)return;const o=fit(m.scene,.75);o.scale.multiply(new T.Vector3(1.05,1,1.1));o.position.set(T1[0],FY,T1[1]);root.add(o)}));solid(T1[0]-.7,T1[0]+.7,T1[1]-.42,T1[1]+.42,.3,FY+.8)
   for(const [dx,dz,q] of [[-.38,-.72,0],[.38,-.72,0],[-.38,.72,pi],[.38,.72,pi]]){J.push(put('DiningChair',T1[0]+dx,T1[1]+dz,.92,q,{r:[.2,.2]}));out.seats.push([T1[0]+dx,T1[1]+dz,q+pi,.47,'Sandalye'])}
   J.push(put('Vase',T1[0],T1[1],.26,0,{y:FY+.76}));B.cyl(T1[0],WALLH-.22,T1[1],.01,.01,.44,M.black);B.geo(new T.CylinderGeometry(.09,.26,.2,28,1,true),MAT.rug,T1[0],WALLH-.52,T1[1]);B.sph(T1[0],WALLH-.55,T1[1],.07,M.lamp);out.lamps.push({x:T1[0],y:WALLH-.75,z:T1[1],r:7.5,i:8})
   // küçük TV
-  {const x=Q.k+.12,z=-7.35,y=FY+1.62;B.box(x+.03,y,z,.05,.52,.86,M.black,{b:.012});B.box(x-.01,y,z,.06,.12,.12,M.black);const s=new T.Mesh(new T.PlaneGeometry(.8,.45),new T.MeshBasicMaterial({color:'#0b1420',toneMapped:false}));s.position.set(x+.058,y,z);s.rotation.y=pi/2;root.add(s);out.screens.push({slot:'g_mutfak',name:'Mutfak TV',point:[x+.062,y,z],front:[1,0],width:.8,range:2.6,mesh:s})}}
+  {const x=WC.x1+.11,z=-7.06,y=FY+1.62;B.box(x+.03,y,z,.05,.52,.86,M.black,{b:.012});B.box(x-.01,y,z,.06,.12,.12,M.black);const s=new T.Mesh(new T.PlaneGeometry(.8,.45),new T.MeshBasicMaterial({color:'#0b1420',toneMapped:false}));s.position.set(x+.058,y,z);s.rotation.y=pi/2;root.add(s);out.screens.push({slot:'g_mutfak',name:'Mutfak TV',point:[x+.062,y,z],front:[1,0],width:.8,range:2.6,mesh:s})}}
  cowhide(root,.75,FY,-8.35,1.95,.95,2)
  // küçük tuvalet: klozet, köşe lavabosu, fayans
  {const {x0:a,x1:b,z0:c,z1:d}=WC,y=FY+1.05;B.box((a+b)/2,y,c+.075,b-a-.12,2.1,.02,M.tileW);B.box(a+.085,y,(c+d)/2,.02,2.1,d-c-.12,M.tileW);B.box((a+b)/2,y,d-.075,b-a-.12,2.1,.02,M.tileW);B.box((a+b)/2,FY+.006,(c+d)/2,b-a-.12,.012,d-c-.12,M.tileW)
   J.push(put('Bathroom_Toilet',-4.32,c+.48,.76,0,{r:[.23,.36]}),put('Bathroom_Sink',a+.29,d-.42,.8,pi/2,{r:[.2,.24]}));out.toilets.push({x:-4.32,z:c+.8,yaw:0});out.vanities.push({x:-4.25,z:d-.42});B.box(a+.1,FY+1.5,d-.42,.02,.62,.44,M.steel,{b:.006});B.box(b-.16,FY+.8,c+.3,.12,.12,.03,M.steel);B.cyl(b-.16,FY+.74,c+.34,.055,.055,.1,M.white,{rz:pi/2});B.cyl(-4.32,WALLH-.05,(c+d)/2,.13,.13,.05,M.lamp,{n:24});B.cyl(b-.2,FY+.16,c+.2,.07,.05,.32,M.white)}
+ // geçit: tavan ışığı, askılık, yolluk
+ {const gx=(WC.x0+WC.x1)/2,z=(WC.z1+Q.f)/2;B.cyl(gx,WALLH-.05,z,.13,.13,.05,M.lamp,{n:24});B.box(gx,FY+1.62,Q.f-.09,1.0,.09,.03,M.woodL);for(let i=0;i<4;i++)B.tube([gx-.36+i*.24,FY+1.62,Q.f-.1],[gx-.36+i*.24,FY+1.6,Q.f-.19],.009,M.black,5);B.box(gx,FY+.008,z,.72,.012,2.1,M.rug)}
  // yatak odası
  {J.push(loadModel('Bed').then(m=>{if(!m)return;const o=fit(m.scene,1.35);o.scale.multiply(new T.Vector3(1.12,.95,1.0));o.position.set(-7.5,FY,-9.88);root.add(o)}));solid(-8.32,-6.68,-10.8,-8.95,.3,FY+.55);out.beds.push({x:-7.5,z:-9.7,y:FY+.52,rot:0,box:[-8.4,-6.6,-10.85,-8.8]})
   B.box(-8.72,FY+.25,-10.62,.4,.48,.36,M.pvc,{b:.015});B.box(-8.72,FY+.3,-10.43,.32,.13,.02,M.pvc);B.cyl(-8.72,FY+.58,-10.62,.045,.06,.18,M.steel);B.geo(new T.CylinderGeometry(.09,.13,.18,20,1,true),MAT.curtain,-8.72,FY+.74,-10.62);B.sph(-8.72,FY+.72,-10.62,.045,M.lamp);solid(-8.95,-8.5,-10.8,-10.4,.3,FY+.5)
@@ -357,6 +364,7 @@ export async function buildEstate(root){
  {const C=COURT,cx=(C.x0+C.x1)/2,cz=(C.z0+C.z1)/2;B.box(cx,.0,cz,C.x1-C.x0,.08,C.z1-C.z0,M.asph);for(const [x,z,w,d] of [[cx,C.z1,C.x1-C.x0+.2,.14],[C.x0,cz,.14,C.z1-C.z0],[C.x1,cz,.14,C.z1-C.z0]])B.box(x,.02,z,w,.14,d,M.cop);platforms.push({x0:C.x0,x1:C.x1,z0:C.z0,z1:C.z1,y:()=>.04})}
  J.push(put('CoveredCar',42.4,-10.4,1.5,-pi/2+.08,{y:0,r:[2.25,.95]}));for(const [x,z] of [[20.3,-3.4],[20.3,8.6],[46.9,-1.2],[46.9,9.6]])J.push(put('StreetLamp',x,z,3.6,0,{y:0,r:[.13,.13]})),B.sph(x,3.17,z,.11,M.lamp,1,1.3,1,10)
  out.lamps.push({x:22,y:3.2,z:-2.6,r:16,i:11})
+ kameriye({B,M,J,put,out,platforms,solid,canvasTex,root})
  // tabela
  {const t=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#4b2e1b';g.fillRect(0,0,w,h);for(let i=0;i<60;i++){g.strokeStyle=`rgba(0,0,0,${rnd()*.25})`;g.beginPath();const y=rnd()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rnd()*20-10,w*.6,y+rnd()*20-10,w,y);g.stroke()}g.fillStyle='#f6e3bd';g.font='900 130px "Permanent Marker", Outfit, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('GÖNEN',w/2,h*.4);g.font='700 44px Outfit, sans-serif';g.fillText('Bizim ev · 1934',w/2,h*.8)}),m=new T.MeshStandardMaterial({map:t,roughness:.8});for(const z of [2.0,4.6])B.box(20.2,1.0,z,.1,2.0,.1,M.beam);const s=new T.Mesh(new T.BoxGeometry(.07,.76,2.9),[m,m,M.beam,M.beam,M.beam,M.beam]);s.position.set(20.2,1.62,3.3);s.castShadow=true;root.add(s);solid(20.1,20.3,1.9,4.7,-1,2.1)}
  // Kartal'a dönüş kapısı

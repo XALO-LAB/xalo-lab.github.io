@@ -47,3 +47,8 @@
 
 ## Ağ
 - PeerJS 1.5.5 — MIT, Michelle Bu ve Eric Zhang (peer.js içinde)
+
+# v22
+- Kart, fiş ve zar sesleri (kartkay, kartkoy, kartkar, fis, zar): Kenney Casino Audio (CC0)
+- Oyun masası, kartlar, fişler, toplar, frizbi, martı, göktaşı, sandık, tavuk ve etkinlik eşyaları: bu oyun için üretildi
+- Ak geyik: Quaternius Stag (CC0), yeniden boyandı

@@ -7,7 +7,7 @@ import {makeMatch,loft} from './gmatch.js'
 // Topsuz: sol tık ayakta müdahale, sağ tık kayarak müdahale, E pas iste.
 const {sin,cos,abs,min,max,hypot,PI:pi,random:rnd,atan2}=Math
 const CX=-.8,CZ=6.9,HL=12.5,HW=5.7,GW=1.5,GH=1.9,GD=1.0,PR=.055,BR=.11
-function ballMesh(){
+export function ballMesh(){
  // kesik ikosahedron: 12 beşgen siyah, dikişler Voronoi sınırından
  const f=(1+Math.sqrt(5))/2,V=[];for(const a of [-1,1])for(const b of [-f,f])V.push([0,a,b],[a,b,0],[b,0,a]);const N=V.map(v=>{const l=hypot(...v);return v.map(q=>q/l)})
  const H=[];for(let i=0;i<12;i++)for(let j=i+1;j<12;j++)for(let k=j+1;k<12;k++){const d=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];if(d(N[i],N[j])>.4&&d(N[j],N[k])>.4&&d(N[i],N[k])>.4){const s=[0,1,2].map(q=>N[i][q]+N[j][q]+N[k][q]),l=hypot(...s);H.push(s.map(q=>q/l))}}

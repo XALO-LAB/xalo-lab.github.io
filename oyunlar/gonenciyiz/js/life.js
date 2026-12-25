@@ -190,7 +190,7 @@ export function makeLife({busyHands,scene,chaos,sfx,free,notify,getAC,getP,getMo
   }
   updateLeash()
   if(d.satedT>0){d.satedT-=dt;d.hunger=max(0,d.hunger-dt*.01)}else d.hunger=min(1,d.hunger+dt/600*MOD('hunger'))
-  if(d.hunger>.9&&!d.monster&&!(d.satedT>0))d.anger=min(1.2,d.anger+dt/60)
+  if(d.hunger>.9&&!d.monster&&!(d.satedT>0)&&MOD('hunger'))d.anger=min(1.2,d.anger+dt/60)
   if(!d.monster&&d.anger>=1)transform()
   const dP=hypot(P.x-p.x,P.z-p.z)
   let want=0,arrive=.3

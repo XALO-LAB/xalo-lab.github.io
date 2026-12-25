@@ -1,4 +1,5 @@
 
+import {ballMesh} from './gfoot.js'
 import * as T from './three.js'
 import {loadModel} from './assets.js'
 import {GUNS,gunIDs,gunModel,gunsReady} from './guns.js'
@@ -85,15 +86,25 @@ export const kinds={
  // v21 mahzen sınıf silahları: yalnız sefer içinde verilir
  zkilic:K('Muhafız kılıcı','swords','melee',1,null,'Silah'),
  zarbalet:K('Avcı arbaleti','crosshair','gun',1,null,'Silah'),
- zasa:K('Işık asası','sparkles','gun',1,null,'Silah')
+ zasa:K('Işık asası','sparkles','gun',1,null,'Silah'),
+ // v22 sandık: yeni toplar ve frizbi (ağ kimlikleri için hep sona eklenir)
+ futboltop:K('Futbol topu','circle-dot','throw',1,null,'Oyuncak'),
+ plajtop:K('Plaj topu','circle-dot','throw',1,null,'Oyuncak'),
+ tenis:K('Tenis topu','circle-dot','throw',1,null,'Oyuncak'),
+ frizbi:K('Frizbi','circle-dot','throw',1,null,'Oyuncak')
 }
 export const weaponStock=['sopa','tava','yastik','uskumru','kilic','semsiye','kopuk','sapan']
 // tür, menzil, savuruş süresi (s), güç
 export const weaponStats={sopa:{kind:'bat',reach:2.1,dur:.6,power:1.1},tava:{kind:'pan',reach:1.8,dur:.66,power:1.2},yastik:{kind:'pillow',reach:1.9,dur:.48,power:1},uskumru:{kind:'fish',reach:1.7,dur:.42,power:1},kilic:{kind:'sword',reach:2.2,dur:.45,power:.9},semsiye:{kind:'umbrella',reach:2.3,dur:.5,power:.9},paslikilic:{kind:'blade',reach:2.35,dur:.46,power:1.35},iskbalta:{kind:'axe',reach:2.2,dur:.66,power:1.95},zkilic:{kind:'blade',reach:2.45,dur:.46,power:1.15},kralkilic:{kind:'great',reach:2.7,dur:.52,power:2.5}}
-export const toyStock=['basketbol','terlik','balon','domates','muz','fisek','konfeti','tabanca','kaykay']
+export const toyStock=['basketbol','futboltop','plajtop','tenis','frizbi','terlik','balon','domates','muz','fisek','konfeti','tabanca','kaykay']
 export const fridgeStock=['beer','can','wine','raki','vodka','whisky','water','ayran','cola','juice','milk','sandwich','apple','cheese','durum','baklava','yogurt','chocolate','watermelon','pizza','croissant','cake','burger','menemen']
 const glass=(color,opacity=.55)=>new T.MeshStandardMaterial({color,roughness:.08,metalness:.05,transparent:true,opacity,depthWrite:false})
 const shiny=color=>new T.MeshStandardMaterial({color,metalness:.85,roughness:.28})
+// v22 toplar: tek geometri, tek malzeme; elde, yerde ve uçarken aynı görünür
+export const BALLR={futboltop:.11,plajtop:.2,tenis:.034,frizbi:.02}
+const ballCache={}
+function canvasBall(kind){const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');if(kind==='plajtop'){['#ffffff','#e8443a','#ffffff','#2f7fd6','#ffffff','#ffcf33'].forEach((k,i)=>{g.fillStyle=k;g.fillRect(i*512/6,0,512/6+1,256)});g.fillStyle='#ffffff';g.fillRect(0,0,512,14);g.fillRect(0,242,512,14)}else{g.fillStyle='#cfe243';g.fillRect(0,0,512,256);for(let i=0;i<5200;i++){g.fillStyle=Math.random()<.5?'#e2f05a55':'#a9bd2e55';g.fillRect(Math.random()*512,Math.random()*256,2,2)}g.strokeStyle='#f7f8ec';g.lineWidth=11;g.beginPath();for(let x=-4;x<=516;x+=4){const y=128+62*Math.sin(x/512*Math.PI*4);x<0?g.moveTo(x,y):g.lineTo(x,y)}g.stroke()}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+export function toyBall(kind){const q=ballCache[kind]||(ballCache[kind]=(()=>{let m;if(kind==='futboltop')m=ballMesh();else if(kind==='frizbi'){m=new T.Mesh(new T.LatheGeometry([[0,.012],[.075,.013],[.1,.011],[.122,.002],[.132,-.012],[.128,-.014],[.118,-.004],[.098,.004],[0,.006]].map(([a,b])=>new T.Vector2(a,b)),56),new T.MeshStandardMaterial({color:'#ff5a36',roughness:.42,side:T.DoubleSide}));const r=new T.Mesh(new T.RingGeometry(.045,.06,48),new T.MeshStandardMaterial({color:'#ffffff',roughness:.5}));r.rotation.x=-Math.PI/2;r.position.y=.0145;m.add(r)}else m=new T.Mesh(new T.SphereGeometry(BALLR[kind],40,28),new T.MeshStandardMaterial({map:canvasBall(kind),roughness:kind==='tenis'?.95:.32}));m.traverse(o=>{if(o.isMesh)o.geometry.userData.ortak=true});return m})());const o=q.clone();o.traverse(x=>{if(x.isMesh)x.castShadow=true});return o}
 // 3B model: taban y=0, boy +y. Buzdolabında ve elde aynı model kullanılır.
 const tex={}
 const label=(id,w,h,draw)=>tex[id]||(tex[id]=(()=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.wrapS=T.RepeatWrapping;if(w===512&&id!=='whisky'&&id!=='chocolate')t.offset.x=.25;t.anisotropy=8;return new T.MeshStandardMaterial({map:t,roughness:.5})})())
@@ -174,6 +185,7 @@ export function model({group,tube,bulb,box,mesh},kind,parent,s=1){
   case 'uskumru':{const q=new T.SphereGeometry(1,28,18),p=q.attributes.position,uv=q.attributes.uv;for(let i=0;i<p.count;i++){const t=(p.getY(i)+1)/2,k=Math.pow(Math.sin(Math.PI*Math.min(1,.06+t*.94)),.72)*(t>.72?1:1-.55*Math.pow(1-t/.72,2.2));p.setXYZ(i,p.getX(i)*.034*k*s,(t*.36+.06)*s,p.getZ(i)*.020*k*s);uv.setXY(i,1-t,.5+Math.sign(p.getX(i))*Math.min(.49,Math.abs(p.getX(i))*.5)*(k>.05?1:1))}q.computeVertexNormals();const m=lab('fish').clone();m.roughness=.28;m.metalness=.35;g.add(new T.Mesh(q,m));const fin=(pts,x,y)=>{const sh=new T.Shape();pts.forEach(([a,b],i)=>i?sh.lineTo(S(a),S(b)):sh.moveTo(S(a),S(b)));const e=mesh(new T.ShapeGeometry(sh),new T.MeshStandardMaterial({color:'#2f5a6c',roughness:.4,side:T.DoubleSide}),S(x),S(y),0,g);return e};fin([[0,.02],[-.062,-.045],[-.012,-.018],[0,-.026],[.012,-.018],[.062,-.045]],0,.075);fin([[0,0],[.034,.012],[.004,.06]],.024,.25);fin([[0,0],[-.026,-.004],[0,.045]],-.028,.24);for(const z of [-.0145,.0145]){bulb(S(.008),S(.392),S(z),S(.0062),S(.0062),S(.002),'#f3efe0',g);bulb(S(.008),S(.392),S(z*1.1),S(.0034),S(.0034),S(.0018),'#0a0a0c',g)}break}
   case 'kilic':tube([0,0,0],[0,S(.12),0],S(.018),'#ffd23f',g);box(0,S(.13),0,S(.16),S(.02),S(.03),'#ffd23f',S(.01),g);box(0,S(.48),0,S(.05),S(.68),S(.012),'#5fd3ff',S(.01),g);break
   case 'semsiye':{tube([0,S(.06),0],[0,S(.80),0],S(.006),'#c3c8ce',g);const N=16,h=[],R=[[.006,.70],[.020,.66],[.034,.52],[.040,.36],[.034,.24],[.022,.20]];const lg=new T.LatheGeometry(R.map(([a,b])=>new T.Vector2(a*s,b*s)),64),p=lg.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getX(i),p.getZ(i)),k=1+.20*Math.abs(Math.sin(a*4+p.getY(i)/s*7));p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}lg.computeVertexNormals();g.add(new T.Mesh(lg,new T.MeshStandardMaterial({color:'#b3202a',roughness:.62,side:T.DoubleSide})));lathe([[.0385,.352],[.0475,.356],[.0475,.372],[.0385,.376]],new T.MeshStandardMaterial({color:'#7d141c',roughness:.6}),s,g);tube([0,S(.80),0],[0,S(.835),0],S(.003),'#c3c8ce',g);const c=new T.CatmullRomCurve3([[0,.10,0],[0,.02,0],[.012,-.022,0],[.040,-.030,0],[.062,-.006,0],[.064,.018,0]].map(q=>new T.Vector3(...q.map(S))));mesh(new T.TubeGeometry(c,28,S(.0105),10),'#7a4526',0,0,0,g);break}
+  case 'futboltop':case 'plajtop':case 'tenis':case 'frizbi':{const o=toyBall(kind);o.scale.setScalar(s);o.position.y=S(BALLR[kind]);g.add(o);break}
   case 'basketbol':bulb(0,S(.12),0,S(.12),S(.12),S(.12),'#e0661f',g);break
   case 'tufek':{const wd='#6a3b1e',st='#25282c';for(const q of [-1,1])tube([S(.0115*q),S(.112),S(-.02)],[S(.0115*q),S(.112),S(-.74)],S(.0105),st,g);box(0,S(.098),S(-.24),S(.036),S(.026),S(.3),wd,S(.008),g);box(0,S(.1),S(.03),S(.034),S(.05),S(.15),st,S(.006),g);box(0,S(.062),S(.13),S(.03),S(.036),S(.12),wd,S(.01),g).rotation.x=.5;box(0,S(.05),S(.31),S(.034),S(.085),S(.27),wd,S(.012),g).rotation.x=.16;box(0,S(.028),S(.445),S(.036),S(.1),S(.012),'#1b1b1b',S(.003),g).rotation.x=.16;tube([0,S(.124),S(-.735)],[0,S(.13),S(-.735)],S(.003),'#e8c15a',g);tube([0,S(.07),S(.03)],[0,S(.055),S(.045)],S(.003),st,g)}break
   case 'kopuk':box(0,S(.06),0,S(.035),S(.12),S(.05),'#ff7a1a',S(.01),g);box(0,S(.14),S(-.07),S(.05),S(.06),S(.2),'#f2f2f2',S(.015),g);tube([0,S(.14),S(-.17)],[0,S(.14),S(-.2)],S(.018),'#2b6fd6',g);box(0,S(.19),S(-.04),S(.03),S(.04),S(.08),'#ffd23f',S(.01),g);break

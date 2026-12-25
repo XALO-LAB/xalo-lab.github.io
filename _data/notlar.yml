@@ -2,6 +2,18 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "22"
+  tarih: 25 Aralık 2026
+  notlar:
+    - Gün döngüsü. 24 saat 24 dakikada dönüyor, hava kendiliğinden değişiyor. Odadaki herkes aynı saati ve havayı yaşıyor.
+    - Basket maçı. 1v1, 2v2, 3v3. Geri sayım yok; arkadaşların süren maça girip botun yerini alıyor, girmeyen seyrediyor.
+    - Kameriyede altı kişilik oyun masası. Poker ve batak, boş yerlere bot. Kapalı kartları yalnız sahibi görüyor.
+    - Ormanda ve köyde sekiz yeni etkinlik, doğa defteri, paraşütle inen sandık ve gece düşen göktaşı.
+    - Gece ormanda ve şafakta terasta görülecek yeni şeyler var.
+    - Futbol topu, plaj topu, tenis topu ve frizbi. Havuz sayısı üç oldu, terastan koşup atlanıyor.
+    - Masayı ya da maçı yürüten oyuncu çıkınca oyun kaldığı yerden sürüyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "21"
   tarih: 24 Aralık 2026
   notlar:

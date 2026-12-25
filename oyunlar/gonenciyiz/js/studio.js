@@ -376,18 +376,20 @@ export function studio($,hooks){
 // GM paneli: oyun içi kancalar game.js'ten gelir, sunucu işlemleri api ile yapılır.
  const gm=adminPanel($,{
   ...hooks.gm,
-  state:()=>({...hooks.gm.state(),...hooks.current(),coins:total,gear:soloGear}),
-  async world(sky,weather,auto=false){const data=await api({action:'world',sky,weather,auto});hooks.weather(data.world);hooks.refresh()},
+  state:()=>({...hooks.gm.state(),...hooks.current(),clock:hooks.clock,coins:total,gear:soloGear}),
+  world:setWorld,
 
   async coins(delta){const r=await api({action:'coins',delta});if(info)info.coins=r.coins;wallet()},
   roster:hooks.roster,async gear(g,pid='solo'){const result=await api({action:'give',pid,gear:g});if(pid==='solo')world(result)}
  })
+ // dünya ayarı: verilen alanlar değişir, kalanı şimdiki hâliyle yazılır
+ async function setWorld(p){const q=hooks.current(),data=await api({action:'world',sky:q.sky,weather:q.weather,auto:q.auto,oh:q.oh,o:q.o,hs:q.auto?undefined:q.hs??undefined,...p});hooks.weather(data.world);hooks.refresh()}
  function manage(){
   if(!allow||admin.open||panel.open)return
   hooks.pause();gm.open()
  }
  $('adminToggle').onclick=manage
- return {stopClock(){api({action:'world',...hooks.current(),auto:false}).then(world).catch(e=>hooks.notify(e.message))},async refreshWorld(){world(await api(null,'?world=1'))},
+ return {world:p=>setWorld(p).catch(e=>hooks.notify(e.message)),stopClock(){setWorld({auto:false,hs:hooks.current().hour}).catch(e=>hooks.notify(e.message))},async refreshWorld(){world(await api(null,'?world=1'))},
   effect:(key,value)=>api({action:'effect',key,value}),inventory,reward,has:bit=>!!(flags&bit),mirror:()=>open('mirror'),wardrobe:()=>open('wardrobe'),manage,profile:()=>profile,solo:()=>soloGear,modal:()=>panel.open||admin.open,rename(n){profile={...profile,name:n};persist(profile.appearance)},goalList:()=>goals.map(([b,n,t,c,sec])=>({name:sec&&!(flags&b)?'Gizli görev':n,tip:sec&&!(flags&b)?'Oyunun içinde bir yerde saklı.':t,coins:c,done:!!(flags&b)})),coins:d=>gm&&api({action:'coins',delta:d}).then(r=>{if(info)info.coins=r.coins;wallet()}).catch(()=>{}),balance:()=>total}
 }
 

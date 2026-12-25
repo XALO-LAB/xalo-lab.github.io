@@ -45,8 +45,12 @@ iki tarayıcıyla oda kurup dene. "tarayıcı kayıtları" değiştiyse yeni kay
 - Yerdeki eşyayı en son dokunan sürer, durunca son yeri herkese gider. Sonradan giren son hali sahipten ister. Ateş, havuz ışığı, bahçe kapıları, radyo ve lekeler odanın ortak değeridir (`net.koy`).
 - `ag.js` içindeki `SURUM`, `sunucu/cekirdek.js` içindekinden büyükse oyuncu "Oda sunucusu yeni sürüme geçiyor" yazısını görür. Sunucu uyuyup açılınca geçer.
 - Futbol maçını bir oyuncunun tarayıcısı yürütür. Kurulum (kişi, bot, süre, zorluk) odaya ortaktır. Yürüten çıkarsa ya da donarsa maçı başkası sürdürür.
+- Basket maçı da öyledir ama kendi yöneticisi vardır (maçtaki bir oyuncu, `M.hid`); çıkınca ya da donunca sıradaki oyuncu sürdürür (`devral`). Maçta olmayan ama Gönen'de olan herkes seyreder.
+- Oyun masasını (poker, batak) odanın yöneticisi yürütür. Kapalı kartlar herkese yayılmaz: her oyuncuya yalnız kendi gördüğü gider, masanın bütün hali sunucuda gizli durur (`net.sakla`) ve yalnız yeni yöneticiye verilir.
+- Saat ve hava odanın `world` değerinden ve oda saatinden hesaplanır (`gun.js`), bu yüzden herkeste aynıdır.
+- Sandık ve göktaşı odanın ortak değeridir (`olay`). Ak geyiği Gönen'in, martıyı Kartal'ın sahibi yürütür. Odun, taş, şişe, tavuk ve nal oyunlarında olan biten ötekilerde de görünür, puan oynayanındır.
 - Oyunun oda eksikleri `yamalar.mjs` ile kapatılır. Oyun o satırları değiştirirse araç `DURDU` der, yama yeni satıra göre düzeltilir.
-- Hazine izi, gizli hedefler, orman koşusu, mantarlar ve UFO her oyuncunun kendisinedir.
+- Hazine izi, gizli hedefler, orman koşusu, mantarlar, UFO, balık, posta turu ve ateş böcekleri her oyuncunun kendisinedir.
 
 ## Sunucunun güncellenmesi
 

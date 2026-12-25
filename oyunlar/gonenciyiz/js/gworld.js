@@ -15,7 +15,7 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
   progress(.05,'Arazi yükseltiliyor…');await tick();F.prepare();progress(.2,'Toprak, patikalar…');await tick();F.terrain(B);progress(.32,'13 bin ağaç dikiliyor…');await tick()
   W.plant=await F.planting(B,renderer);progress(.55,'Ev kuruluyor…');await tick();W.lake=F.lakeMesh(B);W.pool=F.poolMesh(B,H.POOL_L,POOL.w);W.est=await H.buildEstate(B);progress(.75,'Bahçe…');await tick();await H.plantGarden(B);W.grass=F.grass(B)
   // sabit sayıda nokta ışık: seyahatte gölgelendiriciler yeniden derlenmesin
-  W.lights=W.est.lamps.filter(Boolean).slice(0,6).map(l=>{const p=new T.PointLight(0xffc98a,0,l.r*1.5,1.6);p.position.set(l.x,l.y,l.z);p.userData=l;B.add(p);return p})
+  W.lights=W.est.lamps.filter(Boolean).slice(0,7).map(l=>{const p=new T.PointLight(0xffc98a,0,l.r*1.5,1.6);p.position.set(l.x,l.y,l.z);p.userData=l;B.add(p);return p})
   W.torch=new T.SpotLight(0xfff0d2,0,46,.46,.55,1.15);W.torch.position.set(0,-40,0);B.add(W.torch,W.torch.target)
   for(const [i,f] of parts.entries()){progress(.78+.2*i/parts.length,'Orman uyanıyor…');await tick();const q=await f({W,F,H,B,O});if(q)W.parts.push(q)}
   W.onReady?.(W.est);W.ready=true;W.setQuality(quality);progress(1,'Hazır');return W})())
@@ -44,11 +44,13 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
  W.candidates=P=>{const x=P.x-O.x,z=P.z-O.z,out=[];for(const d of W.est.doors)if(d.kind==='hand'){const q=hypot(d.x-x,d.z-z);if(q<1.55)out.push({key:'kapi'+d.name,label:d.name+(d.open?'nı kapat':'nı aç'),d:q-.75,act:()=>{d.open=!d.open;W.reach?.(d);bank.play('impact_metal_light',{vol:.35,rate:1.7})},ic:'hand',at:[d.x,d.h,d.z],ar:.5})}for(const p of W.parts)if(p.candidates)out.push(...p.candidates(x,z,P));return out}
  W.canopy=(x,z)=>F.canopy(x-O.x,z-O.z)
  // ── ışık: güneş gölgesi oyuncuyu izler
- const dir=new T.Vector3(),tgt=new T.Vector3(),c3=new T.Color(),FOG=[[.0056,'#c99a86'],[.0046,'#a9c4cf'],[.0062,'#222b47']]
- W.light=(sun,sunDir,P)=>{dir.copy(sunDir).normalize();if(dir.y<.3){dir.y=.42;dir.normalize()}W.sd=dir;const k=60/4096*16;tgt.set(Math.round((P.x-sin(W.yaw||0)*9)/k)*k,P.y,Math.round((P.z-cos(W.yaw||0)*9)/k)*k);sun.target.position.copy(tgt);sun.position.copy(tgt).addScaledVector(dir,80);const s=sun.shadow.camera;if(s.right!==31){Object.assign(s,{left:-31,right:31,top:31,bottom:-31,near:4,far:190});s.updateProjectionMatrix();sun.shadow.normalBias=.035}}
+ const dir=new T.Vector3(),ndir=new T.Vector3(),rx=new T.Vector3(),ry=new T.Vector3(),tgt=new T.Vector3(),c3=new T.Color(),FOG=[[.0056,'#c99a86'],[.0046,'#a9c4cf'],[.0062,'#222b47']]
+ // gölge kamerası ışık düzleminde tam doku adımlarıyla kayar: yürürken ve bakarken gölge kenarı titremez
+ W.light=(sun,sunDir,P)=>{ndir.copy(sunDir).normalize();if(ndir.y<.3){ndir.y=.42;ndir.normalize()}if(dir.lengthSq()<.5||dir.angleTo(ndir)>.0012)dir.copy(ndir);W.sd=dir;rx.set(dir.z,0,-dir.x).normalize();ry.crossVectors(dir,rx);const k=62/(sun.shadow.mapSize.x||4096);tgt.set(P.x-sin(W.yaw||0)*9,P.y,P.z-cos(W.yaw||0)*9);{const a=tgt.dot(rx),b=tgt.dot(ry);tgt.addScaledVector(rx,Math.round(a/k)*k-a).addScaledVector(ry,Math.round(b/k)*k-b)}sun.target.position.copy(tgt);sun.position.copy(tgt).addScaledVector(dir,80);const s=sun.shadow.camera;if(s.right!==31){Object.assign(s,{left:-31,right:31,top:31,bottom:-31,near:4,far:190});s.updateProjectionMatrix();sun.shadow.normalBias=.035}}
  W.unlight=sun=>{W.hemi?.groundColor.set(0xbaa0b2);sun.target.position.set(0,0,0);const s=sun.shadow.camera;Object.assign(s,{left:-18,right:18,top:18,bottom:-18,near:.1,far:65});s.updateProjectionMatrix();sun.shadow.normalBias=.018}
- let can=0
- W.sky=(scene,hemi,base,mode,weather,dt,P)=>{const f=FOG[mode];can+=(W.canopy(P.x,P.z)-can)*min(1,dt*1.2);const ind=W.indoor(P.x,P.z)?1:0;scene.fog.density=f[0]*[1,1.35,3.2,1.6,1.7][weather]*(1+can*.25);c3.set(f[1]);if(weather)c3.lerp(new T.Color(mode===2?'#2a3040':weather===3?'#d3dbe2':'#98a5ab'),.7);scene.fog.color.copy(c3);W.hemi=hemi;hemi.groundColor.set(mode===2?'#8f93a2':ind?'#c9c2b4':'#b4b3a4');hemi.intensity=base*(1-can*(mode===2?.2:.3))*(ind?.78:1)*(mode===2?3.3:1.12);W.fogColor=c3;W.can=can}
+ let can=0,wd=1
+ const c4=new T.Color()
+ W.sky=(scene,hemi,base,mode,weather,dt,P,g)=>{W.gun=g||W.gun;const f=g?[g.gf]:FOG[mode];wd+=([1,1.35,3.2,1.6,1.7][weather]-wd)*min(1,dt*.5);can+=(W.canopy(P.x,P.z)-can)*min(1,dt*1.2);const ind=W.indoor(P.x,P.z)?1:0;scene.fog.density=f[0]*wd*(1+can*.25);g?c3.copy(g.gc):c3.set(f[1]);{const wk=g?min(.7,g.wk*1.05):weather?.7:0;if(wk>.01)c3.lerp(c4.set(mode===2?'#2a3040':weather===3?'#d3dbe2':'#98a5ab'),wk)};scene.fog.color.copy(c3);W.hemi=hemi;g&&!(ind&&mode!==2)?hemi.groundColor.copy(g.gg):hemi.groundColor.set(mode===2?'#8f93a2':ind?'#c9c2b4':'#b4b3a4');hemi.intensity=base*(1-can*(mode===2?.2:.3))*(ind?.78:1)*(g?g.gk:mode===2?3.3:1.12);W.fogColor=c3;W.can=can}
  // ── her kare
  const lc=new T.Vector3(),tv=new T.Vector3(),td=new T.Vector3()
  W.update=(dt,{P,page,mode,weather,sunDir,sunColor,sunI,night,pace,yaw,scene,gs,vx=0,vz=0})=>{
@@ -56,11 +58,11 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
   F.tickUniforms(dt,dir,sunColor,sunI*(weather?.15:1),wind)
   lc.set(cam.position.x-O.x,cam.position.y,cam.position.z-O.z);F.uniforms.camU.value.copy(lc);F.uniforms.eyeU.value.set(P.x,P.y+1.15+(W.riding?.9:0),P.z);const g=W.grass.userData.U;g.uP.value.set(P.x-O.x,P.z-O.z,P.y-W.y(P.x,P.z)<.12?1:0,0)
   W.easeQ(dt);{const e=cam.matrixWorld.elements,fx=-e[8],fz=-e[10],l=hypot(fx,fz)||1,h=Math.atan(Math.tan(cam.fov*pi/360)*cam.aspect),k=l<.62?-1:cos(min(3.1,h/l+.22));W.grass.userData.U.uF.value.set(fx/l,fz/l,k)}W.plant.update(cam);{const u=F.uniforms.snowU,w=weather===3?1:0;u.value+=max(-dt/30,min(dt/22,w-u.value))}
-  const lk=W.lake.material.uniforms;lk.fogC.value.copy(scene.fog.color);lk.fogD.value=scene.fog.density;lk.dk.value=mode===2?.16:mode===0?.75:1;lk.sky.value.set(mode===2?'#1c2747':mode===0?'#e8a98c':'#a9cfe2')
+  const lk=W.lake.material.uniforms;lk.fogC.value.copy(scene.fog.color);lk.fogD.value=scene.fog.density;{const g=W.gun;lk.dk.value=g?g.dk:mode===2?.16:mode===0?.75:1;g?lk.sky.value.copy(g.ls):lk.sky.value.set(mode===2?'#1c2747':mode===0?'#e8a98c':'#a9cfe2')}
   const pk=W.pool.material.uniforms;pk.fogC.value.copy(scene.fog.color);pk.fogD.value=scene.fog.density;pk.dk.value=lk.dk.value;pk.sky.value.copy(lk.sky.value)
   if(!W.torchUser&&page==='play'){const w=night&&(W.can||0)>.3&&!W.indoor(P.x,P.z);if(w&&!W.torchOn){W.torchOn=true;bank.play('ui_switch_002',{vol:.4});if(!W.torchTip){W.torchTip=1;notify('Fener açıldı. T: aç, kapat.',1900)}}else if(W.torchOn&&!night)W.torchOn=false}
   torch(dt,P,page,yaw,gs)
-  const on=mode===2?1:mode===0?.62:weather?.5:.28;for(const l of W.lights)l.intensity+=((l.userData.i*on)-l.intensity)*min(1,dt*3);H.MAT.lamp.color.setRGB(1.6*(.45+on),1.25*(.45+on),.8*(.45+on))
+  const on=W.gun?max(W.gun.la,weather?.5:0):mode===2?1:mode===0?.62:weather?.5:.28;for(const l of W.lights)l.intensity+=((l.userData.i*on)-l.intensity)*min(1,dt*3);H.MAT.lamp.color.setRGB(1.6*(.45+on),1.25*(.45+on),.8*(.45+on))
   doors(dt,P);for(const p of W.parts)p.update?.(dt,{P,page,mode,weather,night,pace,yaw,scene,vx,vz,x:P.x-O.x,z:P.z-O.z})
  }
  function torch(dt,P,page,yaw,gs){const t=W.torch,on=W.torchOn&&page!=='intro';t.intensity+=((on?95:0)-t.intensity)*min(1,dt*14);if(on){const f=gs.first?0:.35,s=sin(yaw),c=cos(yaw);tv.set(-s,0,-c);cam.getWorldDirection(td);t.position.set(P.x-O.x+c*.28-s*.35,P.y+1.35,P.z-O.z-s*.28-c*.35);t.target.position.copy(t.position).addScaledVector(td,9);t.target.updateMatrixWorld()}}
@@ -77,7 +79,7 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
  W.sound=(k,{night,weather})=>{const P=W.last||{x:0,z:0},x=P.x-O.x,z=P.z-O.z,ind=W.indoor(P.x,P.z)?.25:1,lk=max(0,1-max(0,hypot(x-F.LAKE.x,z-F.LAKE.z)-20)/46),dry=weather===0||weather===2||weather===3?1:.25
   bank.level('birds',k*ind*dry*(night?0:.5)*(weather===3?.3:1));bank.level('cricket',k*ind*dry*(night?.42:.05));bank.level('frogs',k*ind*lk*(night?.5:.16));bank.level('leaves',k*ind*(.10+.16*(W.can||0))*[1,1.4,.6,.8,2.6][weather]);bank.level('flies',k*(W.flyNear||0)*.5,{tc:.2});bank.level('fire',k*(W.fireNear||0)*.6,{tc:.2})}
  W.hush=()=>{for(const n of ['birds','cricket','frogs','leaves','flies','fire','gatemotor'])bank.level(n,0,{tc:.2})}
- W.extra=(b,dt)=>{for(const f of W.extras||[])f(b,dt)};W.noKick=b=>W.foot?.noKick(b);W.soft=(x,z)=>{const s=W.surface(x,z);return s==='footstep_grass'||s==='leafstep'?.82:1};W.drag=(x,z,b)=>{const s=W.surface(x,z);return (s==='footstep_grass'?1:s==='leafstep'?1.9:s==='gravelstep'?2.4:.6)*([1,.72,.95,1.7,.62][W.wx||0])}
+ W.extra=(b,dt)=>{for(const f of W.extras||[])f(b,dt)};W.noKick=b=>b.match||W.foot?.noKick(b);W.soft=(x,z)=>{const s=W.surface(x,z);return s==='footstep_grass'||s==='leafstep'?.82:1};W.drag=(x,z,b)=>{const s=W.surface(x,z);return (s==='footstep_grass'?1:s==='leafstep'?1.9:s==='gravelstep'?2.4:.6)*([1,.72,.95,1.7,.62][W.wx||0])}
  let qNow=0;const applyQ=v=>{qNow=v;if(W.plant)W.plant.quality=v;W.grass?.userData.quality(v)};W.setQuality=v=>{quality=v;if(!qNow||!W.ready)applyQ(v)}
  W.easeQ=dt=>{if(Math.abs(quality-qNow)>.004)applyQ(qNow+max(-dt*.05,min(dt*.05,quality-qNow)))} // ayrıntı hedefe yavaş kayar: yürürken gözle görünmez
  return W

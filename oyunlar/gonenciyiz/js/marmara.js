@@ -31,8 +31,12 @@ export function atmosphere(scene,gpu){
   }
  }
  const skyMap=new T.CanvasTexture(sky);skyMap.wrapS=T.RepeatWrapping
- const U={env:{value:skyMap},clock:{value:0},height:{value:0},night:{value:0},nearBlue:{value:new T.Vector3()},deepBlue:{value:new T.Vector3()}}
+ const cloud=new T.DataTexture(gpu?vapour:new Uint8Array(4),gpu?W:1,gpu?H:1,T.RedFormat);cloud.wrapS=T.RepeatWrapping;cloud.magFilter=T.LinearFilter;cloud.minFilter=T.LinearFilter;cloud.unpackAlignment=1;cloud.needsUpdate=true
+ const U={env:{value:cloud},pal:{value:Array.from({length:6},()=>new T.Vector3())},sunD:{value:new T.Vector3(0,.1,-1)},moonD:{value:new T.Vector3(0,-1,0)},wx:{value:new T.Vector4()},P1:{value:new T.Vector4()},P2:{value:new T.Vector4()},clock:{value:0},height:{value:0},night:{value:0},nearBlue:{value:new T.Vector3()},deepBlue:{value:new T.Vector3()}}
+ // ekran kartında gök, gün döngüsünün ara değerlerinden kare kare hesaplanır
+ function apply(v){for(let i=0;i<6;i++)U.pal.value[i].copy(v.pal[i]);U.nearBlue.value.copy(v.pal[6]);U.deepBlue.value.copy(v.pal[7]);U.sunD.value.copy(v.sun);U.moonD.value.copy(v.moon);U.wx.value.copy(v.wx);U.P1.value.set(v.cl,v.lt,v.ms,v.gaz);U.P2.value.set(v.saz,v.gk,v.ss,0);U.night.value=v.ss>0?0:1}
  function draw(mode,weather=0){
+  if(gpu)return
   let p=palettes[mode],ht=[.104,.39,.208][mode],dark=mode===2
   U.height.value=ht;U.night.value=+dark
   U.nearBlue.value.fromArray(p[6]).divideScalar(255);U.deepBlue.value.fromArray(p[7]).divideScalar(255)
@@ -64,30 +68,44 @@ export function atmosphere(scene,gpu){
    vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*position,1.);}',
    fragmentShader:`
    ${swell}
-   varying vec3 dir;uniform sampler2D env; uniform float clock,night; uniform vec3 nearBlue,deepBlue;
+   varying vec3 dir;uniform sampler2D env; uniform float clock,night; uniform vec3 nearBlue,deepBlue,sunD,moonD;uniform vec3 pal[6];uniform vec4 wx,P1,P2;
    float hash(vec2 a){vec3 p=fract(a.xyx*vec3(.1031,.1030,.0973));p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
    float noise(vec2 v){vec2 s=floor(v),q=fract(v);q=q*q*(3.-2.*q);return mix(mix(hash(s),hash(s+vec2(1,0)),q.x),mix(hash(s+vec2(0,1)),hash(s+1.),q.x),q.y);}
+   vec3 ramp(float h){float p=h<.125?h*8.:h<.34?1.+(h-.125)/.215:h<.65?2.+(h-.34)/.31:3.+(h-.65)/.35;vec3 c=mix(pal[0],pal[1],clamp(p,0.,1.));c=mix(c,pal[2],clamp(p-1.,0.,1.));c=mix(c,pal[3],clamp(p-2.,0.,1.));return mix(c,pal[4],clamp(p-3.,0.,1.));}
+   vec3 skyC(vec3 d,float u,float h,float full){
+    vec3 c=ramp(h);float v=texture2D(env,vec2(.5+u/6.2831853+clock*.00022,1.-h)).r,cl=v*P1.x*(1.-h*.78);
+    float du=u-P2.x;du-=6.2831853*floor(du/6.2831853+.5);float y=h-sunD.y,r=du*du+y*y,lit=(.68/(1.+r*11.)+.82/(1.+r*102.))*P1.y;
+    c+=(pal[5]-c)*cl+lit*vec3(.412,.224,.059);
+    if(full>.5){
+     // yıldızlar: gece belirir, hafif titrer
+     if(P1.z>.01){vec2 sp=vec2(u*96.,asin(clamp(d.y,-1.,1.))*96.),id=floor(sp),f=fract(sp)-.5;float s=hash(id),tw=.75+.25*sin(clock*2.2*(.5+s)+s*60.);vec2 o=(vec2(hash(id+7.1),hash(id+3.7))-.5)*.7;float k=step(.965,s)*smoothstep(.14+.1*hash(id+1.3),0.,length(f-o));c+=k*tw*P1.z*(1.-v*.9)*smoothstep(.05,.3,h)*vec3(.95,.97,1.05)*.85;
+      float m=length(d-moonD);vec3 mt=normalize(cross(vec3(0.,1.,0.),moonD));vec3 mb=cross(moonD,mt);vec2 q=vec2(dot(d-moonD,mt),dot(d-moonD,mb))/.034;float cr=noise(q*2.2+4.)*.6+noise(q*5.+9.)*.4;
+      c+=P1.z*(vec3(.30,.34,.46)*exp(-m*9.)*.55+vec3(.5,.55,.7)*exp(-m*34.)*.5);c=mix(c,vec3(1.25,1.22,1.08)*(.72+.38*cr),smoothstep(.0352,.0335,m)*P1.z);}
+     float s=length(d-sunD),R=mix(.047,.03,smoothstep(.08,.5,sunD.y));c=mix(c,mix(vec3(1.7,1.25,.8),vec3(1.9,1.8,1.5),smoothstep(.1,.4,sunD.y)),smoothstep(R,R*.9,s)*P2.z*(1.-cl*.35));
+    }
+    return mix(c,wx.rgb,wx.a);}
    void main(){
     vec3 d=normalize(dir);float u=atan(d.x,-d.z),v=d.y;vec3 c;
-    if(v>=0.){c=texture2D(env,vec2(.5+u/6.2831853,v)).rgb;}
+    if(v>=0.){c=skyC(d,u,v,1.);}
     else{
      vec2 pos=d.xz*(cameraPosition.y+111.15)/(-v+.0001);
      float swellA=snoise(pos*vec2(.025,.069)+vec2(clock*.074,clock*.073));
      float swellB=snoise(pos*vec2(.21,.45)-vec2(0.,clock*.22));
      vec2 w=pos*vec2(.38,3.2)+vec2(swellA*2.5,swellB*.46);w.x+=sin(w.y*.24+clock)*.65;
      float q=noise(w+vec2(clock*.37,clock*.94))*.63+noise(w*2.35-clock*.64)*.26+noise(w*5.+clock*.82)*.11;
-     vec3 horizon=texture2D(env,vec2(.5+u/6.2831853,.018)).rgb;
-     c=mix(mix(deepBlue,nearBlue,exp(v*3.8)),horizon,exp(v*10.))+.18*(q-.5);
-     c+=.024*swellA+.016*swellB;
-     float l=abs(u-.055+(q-.5)*.14+swellA*.02);
-     c+=mix(vec3(1.,.63,.27),vec3(.5,.61,.85),night)*(.37+smoothstep(.55,.77,q)*2.5)*exp(-l*17.)*(1.-night*.55);
+     vec3 horizon=skyC(d,u,.018,0.);
+     c=mix(mix(deepBlue,nearBlue,exp(v*3.8)),horizon,exp(v*10.))+.18*(q-.5)*(1.-night*.45);
+     c+=(.024*swellA+.016*swellB)*(1.-night*.5);
+     // ışık yolu güneşin ya da ayın altından gelir
+     float gu=u-P1.w;gu-=6.2831853*floor(gu/6.2831853+.5);float l=abs(gu+(q-.5)*.14+swellA*.02);
+     c+=mix(vec3(1.,.63,.27),vec3(.5,.61,.85),night)*(.37+smoothstep(.55,.77,q)*2.5)*exp(-l*17.)*(1.-night*.55)*P2.y*(1.-wx.a*.85);
     }
     gl_FragColor=vec4(c,1.);
    }`})
   let o=new T.Mesh(new T.SphereGeometry(300,40,26),material);o.frustumCulled=false;o.renderOrder=-100;scene.add(o)
  }
  draw(0)
- return {draw,update:t=>U.clock.value=t}
+ return {draw,...(gpu?{apply}:{}),update:t=>U.clock.value=t}
 }
 
 // Repeated static objects share geometry and shader state. CPU uses the same matrices.

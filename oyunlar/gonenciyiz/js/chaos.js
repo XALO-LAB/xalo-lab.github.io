@@ -1,4 +1,5 @@
 
+import {toyBall,BALLR} from './items.js'
 import * as T from './three.js'
 // ═══════════════════════════════════════════════════════════════════════════════
 //  KAOS MOTORU · v6
@@ -449,7 +450,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function push(x,y,z,R,power){
   for(const b of bodies){const dx=b.pos.x-x,dy=b.pos.y-y,dz=b.pos.z-z,d=hypot(dx,dy,dz);if(d<R){wake(b);const k=power*(1-d/R)/max(.15,b.mass)/(d+.3);b.vel.x+=dx*k;b.vel.y+=abs(dy)*k+k*.6;b.vel.z+=dz*k;b.ang.set(rnd()-.5,rnd()-.5,rnd()-.5).multiplyScalar(k*2)}}
  }
- const SPEED={terlik:23,balon:19,domates:24,muz:15,fisek:7,konfeti:0,dart:36,tas:44,bowling:15,lobut:20,basketbol:17}
+ const SPEED={terlik:23,balon:19,domates:24,muz:15,fisek:7,konfeti:0,dart:36,tas:44,bowling:15,lobut:20,basketbol:17,futboltop:19,plajtop:11,tenis:26,frizbi:15}
  function throwSpeed(kind){return SPEED[kind]??18}
  // nişangâhın gösterdiği noktaya düşen atış: verilen hızla alçak yay; menzil yetmezse en uzağa
  function solve(from,to,speed){
@@ -459,6 +460,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  }
 
  function throwItem(kind,from,dir,vel){
+  if(BALLR[kind])return throwBall(kind,from,dir,vel)
   const m=model(kind);m.position.copy(from)
   const speed=throwSpeed(kind)
   if(kind==='konfeti'){confettiBlast(from,dir);return}
@@ -486,6 +488,20 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    S('sizzle',{vol:.3,rate:1.7})||noiseBurst({f:3000,q:4,dur:1.2,vol:.05,type:'bandpass'})}
   b.onLost=()=>{}
   b.onFall=b=>{event('fall34',30,b.pos);floatText(pick(SAY.fall),b.pos.x,b.pos.y+1.2,b.pos.z)}
+  return b
+ }
+ // v22: futbol, plaj, tenis topu ve frizbi. Yerdeyken alınır, koşarak itilir, tekmelenir
+ const BP={futboltop:{mass:.43,bounce:.62,friction:.7,kind:'ball'},plajtop:{mass:.1,bounce:.7,friction:.5,kind:'beach'},tenis:{mass:.06,bounce:.74,friction:.55,kind:'ball'},frizbi:{mass:.17,bounce:.2,friction:2.4,kind:'frizbi'}}
+ function throwBall(kind,from,dir,vel){
+  const m=toyBall(kind),q=BP[kind],disk=kind==='frizbi';m.position.copy(from)
+  const b=body(m,{r:disk?.09:BALLR[kind],h:disk?.03:null,mass:q.mass,bounce:q.bounce,friction:q.friction,sleep:false,roll:!disk,shape:disk?'box':'sphere',kind:q.kind});if(disk){b.h=.03}
+  if(vel)b.vel.copy(vel);else b.vel.copy(dir).multiplyScalar(throwSpeed(kind));b.pickup=kind;b.thrown=true;b.toy=kind;if(kind==='tenis')b.fetch=16
+  if(kind==='futboltop'){b.vel.multiplyScalar(1.12);S('impact_generic_light',{vol:.5,rate:.8})}
+  b.onHit=(b,w,v)=>{if(disk){b.fly=0;S('impact_plate_light',{vol:min(.4,v*.05),rate:1.3})}else clack(v*(kind==='tenis'?.5:1),b.kind)};b.onRest=b=>{b.thrown=false}
+  if(disk){b.fly=1;b.sp=0;const f=new T.Vector3();b.ang.set(0,26,0)
+   // disk kaldırması: hızla taşınır, yavaşladıkça süzülüp sola yatar
+   b.onStep=(b,dt)=>{if(!b.fly||b.sleep)return;const sp=hypot(b.vel.x,b.vel.z);if(sp<1.2){b.fly=0;return}const lift=min(1,sp/11);b.vel.y+=(G*lift*.93-b.vel.y*1.5)*dt;f.set(b.vel.z,0,-b.vel.x).divideScalar(sp);const cur=(1-min(1,sp/13))*3.4;b.vel.addScaledVector(f,cur*dt);b.vel.x*=1-.26*dt;b.vel.z*=1-.26*dt;b.sp+=26*dt;m.rotation.set(-f.z*.25*(1-lift),b.sp,f.x*.25*(1-lift))}}
+  else b.ang.set((rnd()-.5)*8,(rnd()-.5)*8,(rnd()-.5)*8)
   return b
  }
  function swish(){if(S('swing',{vol:.45,jitter:.12}))return;noiseBurst({f:900,q:1.2,dur:.18,vol:.12,sweep:3})}

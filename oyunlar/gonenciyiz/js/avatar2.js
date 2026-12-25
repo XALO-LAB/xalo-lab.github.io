@@ -393,6 +393,12 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(f.k==='cagri'){const w=foW(t,.14,.2);ik('r',at(wp('upperarm_r'),.56,.10,.10+.10*Math.sin(t*22)),right.clone().addScaledVector(up,.2),w);openHand('r',w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.12),w*.4)}
   else if(f.k==='tac'||f.k==='tacat'){const hold_=f.k==='tac',w=hold_?t:foW(t,.02,.4),c=hold_?0:k(.05,.32),h=wp('Head'),bk=hold_?.10:.10*(1-c)
    lean(hold_?-.12:-.32*(1-c)+.4*c,0,w*.8);const b=at(wp('Head'),.36-.05*c-.18*k(.5,.9),-.12-bk+.62*c,0);for(const [q,s] of [['r',1],['l',-1]]){ik(q,b.clone().addScaledVector(right,s*.115),right.clone().multiplyScalar(s).addScaledVector(fwd,.5),w);palm(q,up.clone().addScaledVector(fwd,-.3+c),right.clone().multiplyScalar(-s),w)}openHand('r',w);openHand('l',w)}
+  else if(f.k==='el'||f.k==='sicra'){ // kollar yukarı (savunma) · havada tek el uzanır
+   const w=t,s=f.k==='sicra',j=.03*Math.sin(performance.now()*.011);lean(s?-.04:.10,0,w*.6);ik('r',at(wp('upperarm_r'),s?.62:.55+j,s?.16:.20,.10),right.clone().addScaledVector(up,.2),w);ik('l',at(wp('upperarm_l'),s?.30:.55-j,s?.20:.20,s?-.26:-.12),L.clone().addScaledVector(up,.1),w);openHand('r',w);openHand('l',w);palm('r',fwd,up,w*.8);palm('l',fwd,up,w*.8)
+   if(!s)for(const q of ['l','r']){const h=wp('foot_'+q);leg(q,h.addScaledVector(right,(q==='l'?-1:1)*.07*w),fwd.clone().addScaledVector(right,(q==='l'?-1:1)*.2),w*.8)}else aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,-.25),w*.6)}
+  else if(f.k==='savur'){const w=foW(t,.10,.4),c=k(.05,.45);lean(-.1+.34*c,-.1*c,w*.8);ik('r',at(wp('upperarm_r'),.62-.55*c,.05+.50*c,.12-.22*c),right.clone().addScaledVector(up,.2),w);openHand('r',w);arm('l',.1,.2,.4,w)}
+  else if(f.k==='uzan'){const w=foW(t,.16,.42),c=k(.02,.4);lean(.42,0,w*.85);ik('r',at(wp('upperarm_r'),-.36,.30+.28*c,-.02-.14*c),right.clone().addScaledVector(up,-.3),w);openHand('r',w);arm('l',-.1,-.12,.42,w)}
+  else if(f.k==='pasat'){const w=foW(t,.08,.4),c=k(.02,.30);lean(-.06+.26*c,0,w*.7);for(const [q,s] of [['r',1],['l',-1]]){ik(q,at(wp('spine_03'),.02,.24+.36*c,s*(.10+.06*c)),right.clone().multiplyScalar(s).addScaledVector(up,-.4),w);palm(q,fwd.clone().addScaledVector(up,.2*(1-c)),up,w)}openHand('r',w);openHand('l',w)}
   else if(f.k==='dur'){const w=foW(t,.2,.4);leg(sd,at(pv,-.66,.34,S*.05),fwd,w);lean(-.06,0,w*.5)}
  }
  // ── kusma: öne eğilir, eller dizde, iki kez kasılır

@@ -218,6 +218,18 @@
   function kurtIsir(c, n, dir) { if (!c.kim) return false; net.send('isir', { n, x: yuv(dir.x), z: yuv(dir.z), k: 'Kurt' }, c.kim); return true; }
   function soyle(kim, m, t) { if (kim) net.send('soz', [m, t], kim); else O.notify(m, t); }
 
+  // Ak geyiği kim ürkütüyor, en yakınında kim var (getk.js): koşan, feneri açık olan, dibine giren
+  function urkuten(c, a) {
+    let en = { dx: 1, dz: 0, d: 1e9, urk: false, kim: '' };
+    const bak = (x, z, hiz, isik, kim) => {
+      const dx = a.x - x, dz = a.z - z, d = hypot(dx, dz), urk = (d < 30 && hiz > 3.3) || (d < 17 && !!isik) || (d < 13 && hiz > 1.9);
+      if ((urk && !en.urk) || (urk === en.urk && d < en.d)) en = { dx, dz, d, urk, kim };
+    };
+    if (O.fight.hp) bak(c.x, c.z, c.pace, O.G.torchOn, '');
+    for (const [pid, q] of arkadas()) { const p = yer(q); bak(p.x - 1000, p.z - 1000, q.pose[4] || 0, q.x?.fe, pid); }
+    return en;
+  }
+
   // ===== Köylüler, cüce, Koca Ayak, gece ışığı =====
   const parca = (ad) => O.G.parts?.find((p) => p.name === ad);
   let yT = 0, ySon = '', halk = null;
@@ -256,14 +268,14 @@
 
   // ===== Yerdeki eşyalar =====
   const ANLIK = new Set(['tas', 'dart', 'balon', 'domates', 'fisek', 'konfeti']);   // birkaç saniyede kaybolur, konumu akmaz
-  const KALICI = new Set(['terlik', 'muz', 'lobut', 'bowling', 'basketbol']), EKSILEN = new Set(['pin', 'bball', 'bowling']);
+  const KALICI = new Set(['terlik', 'muz', 'lobut', 'bowling', 'basketbol', 'futboltop', 'plajtop', 'tenis', 'frizbi']), EKSILEN = new Set(['pin', 'bball', 'bowling']);
   let sayac = 0, cT = 0, sonYer = null, istek = [];
   const bul = (no) => O.chaos.bodies.find((b) => b.no === no);
-  const macta = (b) => b.soccer && O.G.foot?.match?.on;
+  const macta = (b) => b.match || (b.soccer && O.G.foot?.match?.on);   // maç topunu maçın yöneticisi yollar
   function numarala() {
     const e = O.chaos.env ? 'g' : 'k', l = O.chaos.bodies;
     let dolu = null;
-    for (const b of l) if (!b.no) {
+    for (const b of l) if (!b.no && !b.match) {
       dolu ??= new Set(l.map((q) => q.no));
       let i = 0;
       while (dolu.has(e + b.kind + i)) i++;
@@ -335,13 +347,13 @@
   function alindi(b) { if (odada() && b.no) net.yakin('cisimal', b.no); }
   // Haritaya giren, eşyaların son yerini haritanın sahibinden ister.
   function dokum() {
-    return { v: O.chaos.bodies.filter((b) => EKSILEN.has(b.kind)).map((b) => b.no),
-      l: O.chaos.bodies.filter((b) => !ANLIK.has(b.kind) && !macta(b) && (b.no.includes('.') || b.pos.distanceTo(b.home) > 0.04)).map((b) => [b.kind, ...satir(b, 1)]).slice(0, 120) };
+    return { v: O.chaos.bodies.filter((b) => EKSILEN.has(b.kind) && !b.match).map((b) => b.no),
+      l: O.chaos.bodies.filter((b) => !ANLIK.has(b.kind) && !macta(b) && (b.no.includes('.') || b.pos.distanceTo(b.home) > 0.04)).map((b) => [b.toy || b.kind, ...satir(b, 1)]).slice(0, 120) };
   }
   function dokumAl(d, pid) {
     if (d.g !== (bahce() ? 1 : 0)) return;
     const var_ = new Set(d.v);
-    for (const b of [...O.chaos.bodies]) if (EKSILEN.has(b.kind) && !b.no.includes('.') && !b.benim && !var_.has(b.no)) O.chaos.kill(b);
+    for (const b of [...O.chaos.bodies]) if (EKSILEN.has(b.kind) && !b.match && !b.no.includes('.') && !b.benim && !var_.has(b.no)) O.chaos.kill(b);
     for (const [tur, ...s] of d.l) {
       const b = bul(s[0]);
       if (!b && s[0].includes('.')) uzakCisim({ pin: 'lobut', bball: 'basketbol' }[tur] || tur, s[0], s.slice(1, 4), [0, 0.01, 0], pid);
@@ -481,7 +493,11 @@
   // Futbolda rakip bekleyen, odadakilere haber verir (gmatch.js her maç yanıtında çağırır).
   function futbol(bekliyor) { if (bekliyor && !futbolBekler && odada()) net.send('futbolcu', 1); futbolBekler = bekliyor; }
 
+  // Bir maçın ya da seferin içinde miyim
+  const oyunda = () => !!O && !!(O.pvp.on || O.raid.on || O.bm.on || O.G.foot?.match?.icinde);
+
   window.GONENCIYIZ_ORTAK = {
+    oyunda, urkuten,
     kur, kare, get sessiz() { return sessiz; }, get sus() { return sus > 0; },
     alice, ilet, yakinOyuncu, hedef, oyuncular, isir, kukla: () => !!O && kukla(), bossYap, bossVur,
     hayvan, hayvanBaglam, hayvanKukla, hayvanVur, sev, kurtOldu, kurtIsir, soyle, koylu, yurut: () => !O || yurut(),

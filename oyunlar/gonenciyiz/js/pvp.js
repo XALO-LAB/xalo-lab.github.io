@@ -61,7 +61,7 @@ export function makePvp(ctx){
   all.forEach((p,i)=>pl[p.pid]={n:p.name,t:i%2,k:0,d:0,a:0,lv:0});const n=clamp(c.bots??0,0,11),nm=[...NAMES].sort(()=>rnd()-.5);for(let i=0;i<n;i++){const pid='bot'+i+M.id.toString(36),t=(all.length+i)%2;pl[pid]={n:nm[i%nm.length],t,k:0,d:0,a:0,lv:0,bot:1};bots.push(mkBot(pid,nm[i%nm.length],t,c.skill??1))}
   if(Object.keys(pl).length<2){M=null;clearBots();return notify('En az iki kişi gerekir. Bot ekle ya da arkadaşını çağır.')}
   net.send('mstart',pack());enter(pack())}
- net.on('mstart',d=>{if(net.host)return;if(ctx.raidOn?.()||ctx.G.foot?.match?.icinde){if(d.pl[me()])net.send('mleave',1);return invite(d.mode!=='son')}S.ayrildi=0;enter(d)});net.on('mstate',d=>{if(!net.host)apply(d)});net.on('mready',(d,from)=>{if(net.host&&M)M.ready?.add(from)})
+ net.on('mstart',d=>{if(net.host)return;if(GONENCIYIZ_ORTAK.oyunda()){if(d.pl[me()])net.send('mleave',1);return invite(d.mode!=='son')}S.ayrildi=0;enter(d)});net.on('mstate',d=>{if(!net.host)apply(d)});net.on('mready',(d,from)=>{if(net.host&&M)M.ready?.add(from)})
  net.on('_geri',(d,pid)=>{if(net.host&&M?.pl[pid]&&!M.pl[pid].gone)net.send('mstate',pack(),pid)});net.on('_kopuk',v=>notify(v?'Bağlantı koptu, yeniden bağlanıyor…':'Bağlantı geri geldi.',v?6000:1600))
  net.on('_left',pid=>{if(net.host&&M?.pl[pid]){M.pl[pid].gone=1;const L=Object.entries(M.pl).filter(([,p])=>!p.gone&&!p.out);if(M.st!=='son_'&&L.length<=1&&M.st!=='bitti')finish(L[0]?.[0]);else push()}})
  net.on('_closed',()=>quit(true));net.on('mleave',(d,from)=>{if(net.host&&M?.pl[from]){M.pl[from].gone=1;M.pl[from].out=99;const L=Object.entries(M.pl).filter(([,p])=>!p.gone&&!p.out);if(L.length<=1&&M.st!=='bitti')finish(L[0]?.[0]);else push()}})
