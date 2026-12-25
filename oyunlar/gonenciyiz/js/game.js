@@ -2331,7 +2331,7 @@ const evIc=(x,z)=>x>-9.1&&x<9.05&&z>0&&z<24.2,evHit=(x,y,z,ic)=>{
  return i!==ic&&y<2.9&&!ok(x,z)&&hit(objects,x,z,.02)?'duvar':null
 }
 evHit.bolge=p=>evIc(p.x,p.z)
-const evS=evSilah({root:scene,cam,bank,chaos,shake:v=>shake=max(shake,v),kick:(p,y)=>{pitch=clamp(pitch-p,-1.18,1.09);yaw+=y},slow:v=>freeze=max(freeze,v),aiming:()=>aiming,yaw:()=>yaw,hit:evHit,canli:[(o,d,m)=>rivals.cast(o,d,m),(o,d,m)=>life.cast(o,d,m),(o,d,m)=>pvp?.cast(o,d,m)],onShot:()=>crossHit(),fired:(k,m,e)=>pvp?.fired(k,m,e)})
+const evS=evSilah({root:scene,cam,bank,chaos,shake:v=>shake=max(shake,v),kick:(p,y)=>{pitch=clamp(pitch-p,-1.18,1.09);yaw+=y},slow:v=>freeze=max(freeze,v),aiming:()=>aiming,yaw:()=>yaw,hit:evHit,canli:[(o,d,m)=>life.cast(o,d,m),(o,d,m)=>pvp?.cast(o,d,m)],onShot:()=>crossHit(),fired:(k,m,e)=>pvp?.fired(k,m,e)})
 function gunStep(){
  const t=performance.now(),k=bag.heldEntry().kind,g=GUNS[k];if(reloadT){if(!g||fight.reload?.k!==k||!fight.hp){reloadT=0;fight.reload=null}else if(t>=reloadT){ammo[k]=g.mag;reloadT=0;fight.reload=null}}
  fight.gunP=pitch;fight.eye=fpGun()?{x:P.x,y:cam.position.y,z:P.z}:null;if(fight.eye&&!fallT)hero.rotation.y=yaw;fight.gunEmpty=!!g&&magOf(k)<=0
