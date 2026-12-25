@@ -5,7 +5,7 @@ import * as T from './three.js'
 //  → lens: yağmur damlaları / kırağı / kromatik sapma → renk derecelendirme, yumuşak omuzlu ton eşleme,
 //  vinyet, film greni, sinema bantları. Sarhoşluk / kafa / darbe efektleri aynı geçişte.
 export function postFX(renderer,gpu){
- if(!gpu)return {render:(scene,cam)=>renderer.render(scene,cam)}
+ if(!gpu)return {ornek(){},render:(scene,cam)=>renderer.render(scene,cam)}
  const size=new T.Vector2()
  const opts={type:T.HalfFloatType,depthBuffer:false,minFilter:T.LinearFilter,magFilter:T.LinearFilter}
  const target=new T.WebGLRenderTarget(4,4,{samples:4,type:T.HalfFloatType,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)})
@@ -139,6 +139,8 @@ export function postFX(renderer,gpu){
  const pass=(m,to)=>{quad.material=m;renderer.setRenderTarget(to);renderer.render(screen,flat)}
  const v=new T.Vector3(),fwd=new T.Vector3()
  return {
+  // kenar yumuşatma: ekran kartını en çok yoran ayarlardan biri, düşük önayarda kapanır
+  ornek(n){if(target.samples!==n){target.samples=n;target.dispose()}},
   render(scene,cam,{drunk=0,high=0,hit=0,time=0,wet=0,frost=0,bars=0,sun=null,sunPower=0,night=0,fade=0,korku=0,delik=0,exposure=1,bloom=.26,grain=1,vignette=1,ca=1,volume=null}){
    renderer.getDrawingBufferSize(size)
    if(target.width!==size.x||target.height!==size.y){
