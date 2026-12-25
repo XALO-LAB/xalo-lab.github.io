@@ -1038,7 +1038,7 @@ function endTask(cancel=false){
  if(mini.active&&t)mini.cancel()
  if(t===5||t===6)stand()
  if(t===8){if(showerDrops)showerDrops.visible=false;if(returnPoint){P.copy(returnPoint);returnPoint=null}}
- if(t===7&&uykuO){uykuO=0;account.world({auto:true,o:Math.round(gun.world.o)})}
+ if(t===7&&uykuO){uykuO=0;account.uyku(Math.round(gun.world.o))}
  if(t===7){fight.lie=false;P.y=gndAt(P.x,P.z);if(returnPoint){P.copy(returnPoint);P.y=basilan(P.x,P.z);returnPoint=null}}
  if(cancel)return
  if(t===1){chaos.event('rollPerfect',80,P);if(stats.perk('sarma',20))bag.add('joint',false);if(bag.add('joint',true)>=0)notify('Ciguranzi hazır.',2200)}

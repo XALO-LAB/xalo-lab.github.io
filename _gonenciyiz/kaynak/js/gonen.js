@@ -393,13 +393,14 @@ export async function buildEstate(root){
 export const gardenTrees=[]
 export async function plantGarden(root){
  const m=await loadModel('Trees');if(!m)return
- const L=[];const add=(k,x,z,s)=>L.push({k,x,z,s,r:rnd()*6.28})
+ const L=[];let sira=0;const add=(k,x,z,s)=>L.push({k,x,z,s,r:rnd()*6.28,sira})
  // [x0,x1,z0,z1,adet,türler]: arka sıra bodur ağaç, ön sıra çalı. Duvar boyunca kesintisiz yeşil şerit
- const row=(a,b,c,d,n,K)=>{const X=b-a>d-c;for(let i=0;i<n;i++){const bush=i%2,u=(i+.5+(rnd()-.5)*.5)/n,v=bush?.22+rnd()*.2:.66+rnd()*.22,in_=X?c<0:a<0,x=X?a+u*(b-a):in_?b-v*(b-a):a+v*(b-a),z=X?(in_?d-v*(d-c):c+v*(d-c)):c+u*(d-c),k=bush?'B':K[(i>>1)%K.length];add(k,x,z,{O:2.9,A:2.7,P:3.7,S:3.9,B:1.05}[k]*(.82+rnd()*.36))}}
+ const row=(a,b,c,d,n,K)=>{sira++;const X=b-a>d-c;for(let i=0;i<n;i++){const bush=i%2,u=(i+.5+(rnd()-.5)*.5)/n,v=bush?.22+rnd()*.2:.66+rnd()*.22,in_=X?c<0:a<0,x=X?a+u*(b-a):in_?b-v*(b-a):a+v*(b-a),z=X?(in_?d-v*(d-c):c+v*(d-c)):c+u*(d-c),k=bush?'B':K[(i>>1)%K.length];add(k,x,z,{O:2.9,A:2.7,P:3.7,S:3.9,B:1.05}[k]*(.82+rnd()*.36))}}
  row(-20.7,-19.6,1.6,13.2,14,['O','A','P','O','S']);row(-19.4,-4.2,13.6,14.9,22,['A','O','P','S','O','A']);row(2.6,17.4,13.6,14.9,22,['O','P','A','O','S'])
  row(17.8,18.9,1.8,13.2,14,['O','A','P']);row(17.8,18.9,-14.6,-4.2,12,['P','O','S','A'])
  const mats=new Map(),mat=(q,k)=>{if(!mats.has(q.uuid))mats.set(q.uuid,leafy(q,/leaf/.test(q.name)?{tint:k==='S'?'#e9cf8a':k==='P'?'#93ab8c':'#d5e2bd',sway:2.2,ao:{O:.24,A:.2,P:.09,S:.13,B:.4}[k]}:{leaf:false,sway:2.2}));return mats.get(q.uuid)}
- for(const k of ['O','A','P','B','S']){const T1=L.filter(t=>t.k===k);if(!T1.length)continue;m.scene.getObjectByName(k+(k==='P'?'1':'0')).traverse(q=>{if(!q.isMesh)return;const o=new T.InstancedMesh(q.geometry,mat(q.material,k),T1.length);o.castShadow=o.receiveShadow=true;const M4=new T.Matrix4(),e=new T.Euler(),qt=new T.Quaternion();T1.forEach((t,i)=>o.setMatrixAt(i,M4.compose(new T.Vector3(t.x,.02,t.z),qt.setFromEuler(e.set(0,t.r,0)),new T.Vector3(t.s,t.s,t.s))));o.computeBoundingSphere();root.add(o)})}
+ // her sıra ayrı ağ: kameranın arkasında kalan sıra çizilmez
+ for(let r=1;r<=sira;r++)for(const k of ['O','A','P','B','S']){const T1=L.filter(t=>t.k===k&&t.sira===r);if(!T1.length)continue;m.scene.getObjectByName(k+(k==='P'?'1':'0')).traverse(q=>{if(!q.isMesh)return;const o=new T.InstancedMesh(q.geometry,mat(q.material,k),T1.length);o.castShadow=o.receiveShadow=true;const M4=new T.Matrix4(),e=new T.Euler(),qt=new T.Quaternion();T1.forEach((t,i)=>o.setMatrixAt(i,M4.compose(new T.Vector3(t.x,.02,t.z),qt.setFromEuler(e.set(0,t.r,0)),new T.Vector3(t.s,t.s,t.s))));o.computeBoundingSphere();root.add(o)})}
  for(const t of L){gardenTrees.push(t);if(t.k!=='B')addSolid(t.x,t.z,.1+t.s*.015,3)}
 }
 // üstünde durulabilen eşya: korkuluk, kapı, tavan ve ince çubuklar sayılmaz

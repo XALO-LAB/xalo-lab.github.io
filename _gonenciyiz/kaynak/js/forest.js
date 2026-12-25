@@ -218,17 +218,21 @@ export function terrain(root){
 }
 // ── çim: kamerayla birlikte sonsuz döşenen tek çizim; yükseklik ve tür dokudan okunur
 // Üç halka: yakın sık, orta seyrek ve geniş, uzak çok geniş. Halkalar birbirinin içinde büyüyüp küçülür, sınırda boşluk kalmaz
-const RINGS=[{n:27000,tile:37,B:7,w:1,out:[11.5,18],in_:[-2,-1],sp:1},{n:42000,tile:132,B:4,w:2.7,in_:[9.5,16.5],out:[42,65],sp:1.5},{n:40000,tile:380,B:3,w:7,in_:[38,62],out:[128,188],sp:2.6,flat:1}]
+const RINGS=[{n:27000,tile:37,B:7,w:1,out:[11.5,18],in_:[-2,-1],sp:1,kare:7},{n:42000,tile:132,B:4,w:2.7,in_:[9.5,16.5],out:[42,65],sp:1.5,kare:7},{n:40000,tile:380,B:3,w:7,in_:[38,62],out:[128,188],sp:2.6,flat:1,kare:8}]
+// Her halka karelere bölünür; kameranın görmediği kare hiç çizilmez (çimin dörtte üçü). Kare sınırı görünmez: yer yine gölgelendiricide hesaplanır
 export function grass(root){const U={uSnow:snowU,uC:camU,uT:time,uW:windU,uM:{value:mask},uH:{value:heightTex},uSun:sunU,uSunC:sunC,uP:{value:new T.Vector4(0,0,0,0)},uB:{value:new T.Vector4(999,999,0,0)},uQ:{value:1},uF:{value:new T.Vector3(0,1,-1)}},L=RINGS.map(R=>grassRing(root,R,U));L[0].userData.rings=L
- L[0].userData.quality=q=>{U.uQ.value=min(1,q);for(const o of L)o.geometry.instanceCount=min(o.userData.count,floor(o.userData.count*(min(1,q)+.002))||1)};return L[0]}
+ L[0].userData.quality=q=>{U.uQ.value=min(1,q);for(const o of L)for(const c of o.children)c.geometry.instanceCount=min(o.userData.count,floor(o.userData.count*(min(1,q)+.002))||1)}
+ L[0].userData.ele=(cx,cz)=>{const F=U.uF.value,yari=F.z<=-1?pi:Math.acos(F.z);L.forEach((o,j)=>{const R=RINGS[j],t=R.tile,k=t/R.kare,rr=k*.7072;for(const c of o.children){const m=c.userData;let gor=false;const x0=m.x-cx-t*Math.round((m.x-cx)/t),z0=m.z-cz-t*Math.round((m.z-cz)/t)
+   for(let a=0;a<2&&!gor;a++)for(let b=0;b<2&&!gor;b++){if(a&&abs(x0)<(t-k)/2||b&&abs(z0)<(t-k)/2)continue;const x=a?x0-t*Math.sign(x0):x0,z=b?z0-t*Math.sign(z0):z0,d=hypot(x,z);if(d-rr>R.out[1]||d+rr<R.in_[0])continue;gor=d<rr+5||Math.acos(max(-1,min(1,(x*F.x+z*F.y)/d)))-Math.asin(rr/d)<yari}
+   c.visible=gor}})}
+ return L[0]}
 function grassRing(root,R,U0){
- const count=R.n,B=R.B,vs=[],uv=[],ix=[];let sd=7+R.tile;const r=()=>(sd=(sd*16807)%2147483647)/2147483647
+ const K=R.kare,count=floor(R.n/K/K),B=R.B,vs=[],uv=[],ix=[];let sd=7+R.tile;const r=()=>(sd=(sd*16807)%2147483647)/2147483647
  for(let b=0;b<B;b++){const a=r()*6.283,x=(r()-.5)*.30*R.sp,z=(r()-.5)*.30*R.sp,w=(.0075+r()*.006)*R.w,h=.65+r()*.55,l=.12+r()*.34,cx=cos(a),sx=sin(a),k=vs.length/3
   for(const [t,ww] of R.flat?[[0,1],[1,0]]:[[0,1],[.55,.72],[1,0]])for(const s of ww?[-1,1]:[0]){const o=l*t*t;vs.push(x+cx*w*ww*s-sx*o,t*h,z+sx*w*ww*s+cx*o);uv.push(s*.5+.5,t)}
   R.flat?ix.push(k,k+1,k+2):ix.push(k,k+1,k+2,k+1,k+3,k+2,k+2,k+3,k+4)}
- const g=new T.InstancedBufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vs,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('normal',new T.Float32BufferAttribute(vs.map((_,i)=>i%3===1?1:0),3));g.setIndex(ix)
- const off=new Float32Array(count*4);for(let i=0;i<count;i++){off[i*4]=r();off[i*4+1]=r();off[i*4+2]=r();off[i*4+3]=r()}
- g.setAttribute('aO',new T.InstancedBufferAttribute(off,4));g.instanceCount=count
+ const P_=new T.Float32BufferAttribute(vs,3),V_=new T.Float32BufferAttribute(uv,2),N_=new T.Float32BufferAttribute(vs.map((_,i)=>i%3===1?1:0),3),I_=new T.Uint16BufferAttribute(ix,1)
+ const kareG=(a,b)=>{const g=new T.InstancedBufferGeometry(),off=new Float32Array(count*4);g.setAttribute('position',P_);g.setAttribute('uv',V_);g.setAttribute('normal',N_);g.setIndex(I_);for(let i=0;i<count;i++){off[i*4]=(a+r())/K;off[i*4+1]=(b+r())/K;off[i*4+2]=r();off[i*4+3]=r()}g.setAttribute('aO',new T.InstancedBufferAttribute(off,4));g.instanceCount=count;return g}
  const m=new T.MeshLambertMaterial({color:'#ffffff',side:T.DoubleSide}),U={...U0,uTile:{value:R.tile}},f1=v=>v.toFixed(2)
  m.onBeforeCompile=s=>{Object.assign(s.uniforms,U)
   s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>
@@ -267,7 +271,9 @@ function grassRing(root,R,U0){
    #endif
    outgoingLight+=diffuseColor.rgb*vec3(1.2,1.15,.45)*uSunC*tr*vTip*.75*shd;outgoingLight+=uSunC*pow(max(dot(reflect(-uSun,vec3(0.,1.,0.)),V),0.),22.)*.10*vTip*shd;}
    #include <opaque_fragment>`).replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')}
- const o=new T.Mesh(g,m);o.frustumCulled=false;o.receiveShadow=true;o.castShadow=false;root.add(o);o.userData={U,count,shed:true};m.customProgramCacheKey=()=>'cim'+R.tile;return o
+ const o=new T.Group();root.add(o);o.userData={U,count,shed:true}
+ for(let a=0;a<K;a++)for(let b=0;b<K;b++){const c=new T.Mesh(kareG(a,b),m);c.frustumCulled=false;c.receiveShadow=true;c.userData={x:(a+.5)/K*R.tile,z:(b+.5)/K*R.tile,shed:true};o.add(c)}
+ m.customProgramCacheKey=()=>'cim'+R.tile;return o
 }
 // ── örnekleme: hücreli LOD
 export async function planting(root,renderer){
@@ -301,10 +307,10 @@ export async function planting(root,renderer){
  for(const t of trees){t.m=M4(t);const c=ci(t.x,t.z);c.T.push(t);c.y+=t.y}for(const t of props){t.m=M4(t);ci(t.x,t.z).P.push(t)}for(const c of cells)c.y=c.T.length?c.y/c.T.length:ground(c.x,c.z)
  const bw=d=>min(9,max(1.6,d*.13)) // geçiş bandının yarısı
  const pool=(lod,cap,cast,lo=0,hi=0)=>{const fu={value:new T.Vector4(-9,1,1e6,1)},fd=(m)=>{const c=leafy(m,{...m.userData.lo,fade:{u:fu}});return c};const a=new T.InstancedBufferAttribute(new Float32Array(cap*16),16);a.setUsage(T.DynamicDrawUsage);const ms=lod.map(({g,m})=>{const o=new T.InstancedMesh(g,hi?fd(m.userData.src):m,1);if(hi)o.material.userData=m.userData;o.instanceMatrix=a;o.count=0;o.frustumCulled=false;o.castShadow=cast;o.receiveShadow=true;root.add(o);return o});return {a,ms,cap,n:0,lo,hi,fu}}
- for(const [k,q] of Object.entries(kinds)){if(q.tree)q.pools=q.lods.map((l,i)=>pool(l,[320,1100,2800][i],i===0,i?q.d[i-1]:0,q.d[i]));else q.pools=[pool(q.lods[0],q.small?1400:420,!!q.cast,0,q.d[0])]}
+ for(const [k,q] of Object.entries(kinds)){if(q.tree)q.pools=q.lods.map((l,i)=>pool(l,[320,1100,2800][i],false,i?q.d[i-1]:0,q.d[i]));else q.pools=[pool(q.lods[0],q.small?1400:420,!!q.cast,0,q.d[0])]}
  kinds.Q.pools[1]=kinds.P.pools[1];kinds.Q.pools[2]=kinds.P.pools[2]
- // uzaktaki ağaçların gölgesi için en hafif biçim (yalnız gölge geçişinde görünür)
- const shadowMat=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),sh={P:shadowPool(kinds.P.lods[2]),A:shadowPool(kinds.A.lods[1]),S:shadowPool(kinds.S.lods[1])}
+ // ağaç gölgesi bir alt biçimden düşer (Y: yakın çam), uzaktakiler en hafifinden (yalnız gölge geçişinde görünür)
+ const shadowMat=new T.MeshBasicMaterial({colorWrite:false,depthWrite:false}),sh={P:shadowPool(kinds.P.lods[2]),A:shadowPool(kinds.A.lods[1]),S:shadowPool(kinds.S.lods[1]),Y:shadowPool(kinds.P.lods[1])}
  function shadowPool(l){const q=pool(l,500,true);for(const o of q.ms){const m=o.material;o.customDepthMaterial=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,map:m.map,alphaTest:m.alphaTest,side:T.DoubleSide});o.material=shadowMat;o.renderOrder=-50}return q}
  const pushM=(p,m)=>{if(p.n<p.cap){p.a.array.set(m,p.n*16);p.n++}}
  const last={x:1e9,z:1e9,yaw:9,q:0},fr=new T.Frustum(),pm=new T.Matrix4(),sph=new T.Sphere()
@@ -321,7 +327,7 @@ export async function planting(root,renderer){
    sph.center.set(c.x+O.x,c.y+9,c.z+O.z);sph.radius=30;const seen=fr.intersectsSphere(sph),near_=d<64
    if(!seen&&!near_)continue
    for(const t of c.T){const q=kinds[t.k],a=t.x-cx,b=t.z-cz,dd=hypot(a,b);
-    if(dd<36&&dd>=q.d[0]*quality-2)pushM(sh[t.k==='S'?'S':t.k==='A'||t.k==='B'?'A':'P'],t.m)
+    if(dd<36)pushM(sh[t.k==='S'?'S':t.k==='A'||t.k==='B'?'A':dd<q.d[0]*quality?'Y':'P'],t.m)
     if(!seen&&dd>q.d[0]*quality+4)continue
     for(let i=0;i<=q.d.length;i++){const lo=i?q.d[i-1]*quality:-9,hi=i<q.d.length?q.d[i]*quality:1e9;if(dd<lo-bw(lo)-2.4||dd>hi+bw(hi)+2.4)continue;if(i<q.d.length)pushM(q.pools[i],t.m);else bill.push(t)}}
    if(d<215)for(const t of c.P){const q=kinds[t.k],dd=hypot(t.x-cx,t.z-cz),hi=q.d[0]*quality;if(dd<hi+bw(hi)+2.4&&(seen||dd<12))pushM(q.pools[0],t.m)}
