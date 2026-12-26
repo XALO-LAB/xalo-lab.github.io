@@ -12,7 +12,7 @@ import {makeTopIsaret,dusecek} from './topis.js'
 //   smaca giderken tık: turnikeye çevirir; havadaki savunanı geçer, yerde kollarını açmış olana takılır.
 const {sin,cos,abs,min,max,hypot,PI:pi,random:rnd,atan2,floor,ceil,sign,sqrt,exp,tan}=Math,clamp=(v,a,b)=>v<a?a:v>b?b:v,r2=v=>Math.round(v*100)/100
 export const TEAMS=[{n:'Mavi',c:'#4aa8ff',d:'#0c3b78'},{n:'Kırmızı',c:'#ff5a4a',d:'#7a1410'}]
-const DIFF=[{n:'Kolay',v:3.9,err:.05,blk:.42,tm:.2,st:.16,think:.34},{n:'Orta',v:4.7,err:.03,blk:.7,tm:.12,st:.3,think:.22},{n:'Zor',v:5.3,err:.017,blk:.9,tm:.065,st:.46,think:.14}]
+const DIFF=[{n:'Kolay',v:3.9,err:.034,blk:.42,tm:.2,st:.16,think:.34},{n:'Orta',v:4.7,err:.02,blk:.7,tm:.12,st:.3,think:.22},{n:'Zor',v:5.3,err:.012,blk:.9,tm:.065,st:.46,think:.14}]
 const NAMES=['Kaan','Efe','Deniz','Burak','Emre','Mert','Arda','Cem','Onur','Tolga'],CLK=24,FLOOR=.04,JV=5.5,JG=18.9,BR=.12
 // çeşit başına savunana karşı güç: çift el ve tomahawk ağır, ters smaç hafif
 const DP=[0,.05,.13,.02,.12,.02,-.06,.04]
@@ -102,14 +102,13 @@ export function makeBasket(ctx){
  function arm(v,f){if(armed_===v&&!f)return;armed_=v;bag.arm(v?['basketbol']:[]);if(!v)bag.select?.(4,true);fight.holdBall=false}
  function give(p,why=''){const was=M.tm;if(M.tm!==p.team){M.tm=p.team;M.need=true;M.clock=CLK}else if(why==='ribaund')M.clock=max(M.clock,14);if(why==='sayi'){M.need=true;M.clock=CLK;M.grace=2.2}
   M.hold=p;M.loose=null;p.lock=0;p.hold=0;p.act=null;p.drive=rnd()<.6;hide();if(p.me)arm(true);bank.play('impact_soft_medium',{vol:vol(p.x,p.z,.5),rate:1.4});if(was!==p.team)for(const q of M.pl)q.hands=q.bot?false:q.hands}
- function release(p,f,v,kind,o={}){const b=B();M.hold=null;b.dead||0;b.sleep=false;b.mesh.visible=true;b.pos.set(f.x,f.y,f.z);b.vel.set(v.x,v.y,v.z);b.ang.set(v.z*1.1,0,-v.x*1.1);b.age=0;b.thrown=true;b.py=f.y;p.lock=kind==='sut'?.7:.45;M.loose={kind,by:p,t:0,touched:false,d:dR(p),need:M.need,...o};if(p.me)arm(false)}
+ function release(p,f,v,kind,o={}){const b=B();M.hold=null;b.dead||0;b.sleep=false;b.mesh.visible=true;b.pos.set(f.x,f.y,f.z);b.vel.set(v.x,v.y,v.z);{const h=hypot(v.x,v.z)||1,w=kind==='sut'?15:7;b.ang.set(-v.z/h*w,0,v.x/h*w)};b.age=0;b.thrown=true;b.py=f.y;p.lock=kind==='sut'?.7:.45;M.loose={kind,by:p,t:0,touched:false,d:dR(p),need:M.need,...o};if(p.me)arm(false)}
  // topun her fizik adımı: kenar, el, çember
  function step(q,dt){
   const x=q.pos.x-O,z=q.pos.z-O,C=COURT;for(const [i,c,s,ax] of [[0,x-C.x0,1,'x'],[1,C.x1-x,-1,'x'],[2,C.z1-z,-1,'z']])if(c<BR&&q.vel[ax]*s<0&&q.pos.y<9){const v=abs(q.vel[ax]);q.vel[ax]=s*max(.8,v*.6);q.pos[ax]+=s*(BR-c);if(v>1.5&&q.pos.y<1.6){const m=walls[i];if(m){m.visible=true;m.material.uniforms.k.value=min(1,.35+v*.07);m.material.uniforms.u.value=ax==='x'?i?(C.z1-z)/(C.z1-C.z0):(C.z1-z)/(C.z1-C.z0):(x-C.x0)/(C.x1-C.x0)}}}
   const L=M.loose,c=rim();if(L&&M.host){L.t+=dt;if(q.pos.y<BR+.2)L.touched=true
-   if(!L.done&&q.py>c.y&&q.pos.y<=c.y&&q.vel.y<0&&hypot(q.pos.x-c.x,q.pos.z-c.z)<H().R-.01){L.done=true;q.vel.x*=.3;q.vel.z*=.3;q.vel.y*=.5;basket(L.by,L.d>three()?3:2,L.kind==='turnike'?'Turnike':L.d>three()?'Üçlük':'',L)}
+   if(!L.done&&q.py>c.y&&q.pos.y<=c.y&&q.vel.y<0&&hypot(q.pos.x-c.x,q.pos.z-c.z)<H().R-.01){L.done=true;basket(L.by,L.d>three()?3:2,L.kind==='turnike'?'Turnike':L.d>three()?'Üçlük':'',L)}
    else if(L.kind==='sut'&&!L.done&&!L.nb)hands(q,L)}
-  else if(!M.host&&q.py>c.y&&q.pos.y<=c.y&&hypot(q.pos.x-c.x,q.pos.z-c.z)<H().R-.01&&q.vel.y<0){q.vel.x*=.3;q.vel.z*=.3}
   q.py=q.pos.y}
  // eller: yerde kol kaldırınca 2,3 m, zıplayınca zıplama kadar yukarı
  const top=p=>p.y+FLOOR+(p.hands||p.y>.15?2.3:1.75)

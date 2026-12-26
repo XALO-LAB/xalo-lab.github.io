@@ -285,7 +285,7 @@
   function dokundu(b) { if (sus) return; b.benim = simdi(); b.sur = ''; }
   // a cismi b'ye çarptı: b'yi de a'yı süren sürer
   function bulas(a, b) { if (a.sur) { b.sur = a.sur; b.surT = simdi(); b.benim = 0; } else if (a.benim) dokundu(b); }
-  const satir = (b, d) => [b.no, yuv(b.pos.x), yuv(b.pos.y), yuv(b.pos.z), ...(d ? [0, 0, 0] : [yuv(b.vel.x, 10), yuv(b.vel.y, 10), yuv(b.vel.z, 10)]), Math.round(min(9999, simdi() - (b.benim || 0))), d ? 1 : 0, ...(d ? b.mesh.quaternion.toArray().map((v) => yuv(v, 1000)) : [])];
+  const satir = (b, d) => [b.no, yuv(b.pos.x), yuv(b.pos.y), yuv(b.pos.z), ...(d ? [0, 0, 0] : [yuv(b.vel.x, 10), yuv(b.vel.y, 10), yuv(b.vel.z, 10)]), Math.round(min(9999, simdi() - (b.benim || 0))), d ? 1 : 0, ...(d || b.kati ? b.mesh.quaternion.toArray().map((v) => yuv(v, 1000)) : []), ...(!d && b.kati ? b.ang.toArray().map((v) => yuv(v, 10)) : [])];
   function cisimAl(l, pid) {
     if (!O.chaos.env !== !bahce()) return;
     for (const [no, x, y, z, vx, vy, vz, yas, dur, ...q] of l) {
@@ -303,6 +303,7 @@
         b.duzelt = null;
       } else {
         b.sleep = false; b.restT = 0; b.vel.set(vx, vy, vz); b.age = max(b.age, 0.3);
+        if (b.kati && q.length === 7) { b.mesh.quaternion.slerp(new O.T.Quaternion().fromArray(q), 0.6).normalize(); b.ang.set(q[4], q[5], q[6]); }
         if (hypot(vx, vz) > 3 && !b.thrown) b.fetch = 8;
         if (uzak > 3) { b.pos.set(x, y, z); b.duzelt = null; } else b.duzelt = [x - b.pos.x, y - b.pos.y, z - b.pos.z];
       }
@@ -347,6 +348,7 @@
   function alindi(b) { if (odada() && b.no) net.yakin('cisimal', b.no); }
   // Haritaya giren, eşyaların son yerini haritanın sahibinden ister.
   function dokum() {
+    numarala();
     return { v: O.chaos.bodies.filter((b) => EKSILEN.has(b.kind) && !b.match).map((b) => b.no),
       l: O.chaos.bodies.filter((b) => !ANLIK.has(b.kind) && !macta(b) && (b.no.includes('.') || b.pos.distanceTo(b.home) > 0.04)).map((b) => [b.toy || b.kind, ...satir(b, 1)]).slice(0, 120) };
   }

@@ -168,8 +168,57 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  const tmpQ=new T.Quaternion(),ax=v3()
  function body(mesh,{r=.2,mass=1,bounce=.35,friction=2.2,shape='sphere',kind='prop',sleep=true,roll=true,spin=null,h=null}={}){
   const b={mesh,r,mass,bounce,friction,shape,kind,sleep,roll,h:h??r,pos:mesh.position,vel:v3(),ang:spin||v3(),home:mesh.position.clone(),homeQ:mesh.quaternion.clone(),age:0,moved:0,lastY:mesh.position.y,dead:false,onHit:null,onRest:null,onStep:null,airborne:0,falling:false}
-  mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);bodies.push(b);return b
+  mesh.castShadow=true;mesh.receiveShadow=true;root.add(mesh);bodies.push(b);if(shape!=='sphere'&&kind!=='dart'&&kind!=='tas'&&kind!=='frizbi')katiKur(b);return b
  }
+ // ── katı cisim (v42): küre olmayan her şey köşe ve halka noktalarıyla yere basar; devrilir, yuvarlanır, sallanıp durur
+ // noktalar cismin kendi ekseninde; eylemsizlik kutudan. Lobut ayrıca eksen boyunca kürelerle çarpışır
+ const LOBUT=[[-.152,.034],[-.105,.047],[-.05,.0525],[.012,.045],[.072,.024],[.147,.032]]
+ const kq=new T.Quaternion(),ka=v3(),kb=v3(),kc=v3(),kd=v3(),ke=v3(),kn=v3(),YUKARI=new T.Vector3(0,1,0)
+ function katiKur(b){
+  const m=b.mesh,N=[],nk=(x,y,z)=>N.push(new T.Vector3(x,y,z)),hal=(y,r,n)=>{for(let i=0;i<n;i++)nk(cos(i/n*TAU)*r,y,sin(i/n*TAU)*r)};let hx,hy,hz
+  if(b.kind==='pin'){hal(-.19,.028,10);hal(-.05,.0525,10);hal(.147,.032,8);hx=hz=.045;hy=.19;b.kure=LOBUT}
+  else{const pr=m.parent,q=m.quaternion.clone();pr?.remove(m);m.quaternion.identity();m.updateMatrixWorld(true);const k=new T.Box3().setFromObject(m),a=k.min.sub(m.position),c=k.max.sub(m.position);m.quaternion.copy(q);pr?.add(m)
+   if(b.shape==='can'){const r=(c.x-a.x)/2;hal(a.y,r,10);hal(c.y,r,10)}
+   else if(b.kind==='cone'){for(const x of [a.x,c.x])for(const z of [a.z,c.z])nk(x,a.y,z);hal(c.y,.02,5)}
+   else for(const x of [a.x,c.x])for(const y of [a.y,c.y])for(const z of [a.z,c.z])nk(x,y,z)
+   hx=(c.x-a.x)/2;hy=(c.y-a.y)/2;hz=(c.z-a.z)/2}
+  const w=b.mass/3,e=1e-5;b.kati=N;b.iI=new T.Vector3(1/(w*(hy*hy+hz*hz)+e),1/(w*(hx*hx+hz*hz)+e),1/(w*(hx*hx+hy*hy)+e));b.mu=b.kind==='pin'?.22:b.kind==='cone'?.7:.45
+ }
+ // dünya ekseninde açısal itme → açısal hız değişimi
+ const donme=(b,v)=>v.applyQuaternion(kq.copy(b.mesh.quaternion).conjugate()).multiply(b.iI).applyQuaternion(b.mesh.quaternion)
+ const katiAlt=b=>{let m=0;for(const n of b.kati){const y=ka.copy(n).applyQuaternion(b.mesh.quaternion).y;if(y<m)m=y}return -m}
+ // cismin r noktasına n yönünde j itmesi
+ const itme=(b,r,n,j)=>{b.vel.addScaledVector(n,j/b.mass);b.ang.add(donme(b,ke.crossVectors(r,n).multiplyScalar(j)))}
+ const etkin=(b,r,n)=>1/b.mass+donme(b,ke.crossVectors(r,n)).cross(r).dot(n)
+ // zemin düzlemi zy yüksekliğinde, normali n. Döner: en sert değme hızı
+ const kR=Array.from({length:32},()=>v3()),kD=[]
+ function katiZemin(b,zy,n,dt){
+  const p=b.pos,v=b.vel,h=(p.y-zy)*n.y;kD.length=0;let pen=0,sert=0
+  for(let i=0;i<b.kati.length;i++){const r=kR[i].copy(b.kati[i]).applyQuaternion(b.mesh.quaternion),d=h+r.dot(n);if(d<.002){kD.push(r);pen=max(pen,-d)}}
+  if(!kD.length)return 0
+  for(let t=0;t<5;t++)for(const r of kD){const vn=kb.crossVectors(b.ang,r).add(v).dot(n);if(!t)sert=max(sert,-vn);if(vn>=0)continue
+   const e=!t&&-vn>.9?b.bounce*(env?.soft?.(p.x,p.z)??1):0,j=-(1+e)*vn/etkin(b,r,n);itme(b,r,n,j)
+   kb.crossVectors(b.ang,r).add(v);kc.copy(kb).addScaledVector(n,-kb.dot(n));const s=kc.length();if(s>1e-4){kc.divideScalar(s);itme(b,r,kc,-min(s/etkin(b,r,kc),b.mu*j))}}
+  p.y+=max(0,pen-.0004)*.7/max(.5,n.y);const f=Math.exp(-dt*(kD.length>2?1.5:b.ang.lengthSq()<9?2.6:.5));b.ang.multiplyScalar(f);v.x*=Math.exp(-dt*.5);v.z*=Math.exp(-dt*.5);return sert}
+ const katiDurdu=b=>b.vel.lengthSq()<.012&&b.ang.lengthSq()<.16
+ // iki cisim, en az biri katı: en derin küre çiftinden itme, dönmeyle birlikte
+ function katiCarp(a,c){
+  if(a.pos.distanceToSquared(c.pos)>((a.kure?.2:a.r)+(c.kure?.2:c.r)+.02)**2)return
+  const A_=a.kure||[[0,a.r]],C_=c.kure||[[0,c.r]];let bp=0
+  for(const [y,r] of A_){ka.set(0,y,0).applyQuaternion(a.mesh.quaternion);for(const [Y,R] of C_){kb.set(0,Y,0).applyQuaternion(c.mesh.quaternion);kc.copy(c.pos).add(kb).sub(a.pos).sub(ka);const d=kc.length(),q=r+R-d;if(q>bp&&d>1e-5){bp=q;kn.copy(kc).divideScalar(d);kd.copy(ka).addScaledVector(kn,r)}}}
+  if(!bp)return
+  const rA=kR[30].copy(kd),rC=kR[31].copy(a.pos).add(rA).sub(c.pos),hiz=()=>kb.crossVectors(c.ang,rC).add(c.vel).sub(ka.crossVectors(a.ang,rA)).sub(a.vel),rv=hiz().dot(kn)
+  if(a.sleep&&rv<-.12){wake(a);GONENCIYIZ_ORTAK.bulas(c,a);a.lastHitBy=c.kind}if(c.sleep&&rv<-.12){wake(c);GONENCIYIZ_ORTAK.bulas(a,c);c.lastHitBy=a.kind}
+  const ia=a.sleep?0:1/a.mass,ic=c.sleep?0:1/c.mass,top=ia+ic;if(!top)return
+  a.pos.addScaledVector(kn,-bp*.8*ia/top);c.pos.addScaledVector(kn,bp*.8*ic/top);if(rv>=0)return
+  const E=(b,r,n)=>b.sleep?0:b.kati?etkin(b,r,n):1/b.mass,it=(b,r,n,j)=>{if(b.sleep)return;if(b.kati)itme(b,r,n,j);else b.vel.addScaledVector(n,j/b.mass)}
+  const j=-(1+(a.kind==='pin'&&c.kind==='pin'?.55:min(.5,(a.bounce+c.bounce)*.75)))*rv/(E(a,rA,kn)+E(c,rC,kn));it(a,rA,kn,-j);it(c,rC,kn,j)
+  hiz();kc.copy(kb).addScaledVector(kn,-kb.dot(kn));const s=kc.length();if(s>1e-3){kc.divideScalar(s);const q=min(s/(E(a,rA,kc)+E(c,rC,kc)),.14*j);it(a,rA,kc,q);it(c,rC,kc,-q)}
+  if(-rv>.7){a.onHit?.(a,'body',-rv,c);c.onHit?.(c,'body',-rv,a);if(a.kind==='pin'||c.kind==='pin')tik(-rv,a.kind===c.kind);else if(-rv>2)clack(-rv,a.kati?a.kind:c.kind)}
+ }
+ // lobut sesi: çarpışma başına bir tık, en çok dördü üst üste
+ let tikN=0,tikT=0
+ function tik(v,ikisi){const t=performance.now();if(t-tikT>70){tikT=t;tikN=0}if(tikN++<4)S('impact_wood_medium',{vol:min(.75,.08+v*.075),rate:(ikisi?1.55:1.15)+rnd()*.3})}
  function wake(b){GONENCIYIZ_ORTAK.dokundu(b);if(b.sleep){b.sleep=false;b.restT=0}}
  function kill(b){b.dead=true;root.remove(b.mesh);const i=bodies.indexOf(b);if(i>=0)bodies.splice(i,1)}
  const statics=[] // {x,y,z,r} sabit küreler (pota çemberi)
@@ -177,6 +226,25 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  const planes=[]  // {p:Vector3,n:Vector3,w,h,u:Vector3} sabit dikdörtgen (pano)
  const seg={ax:0,az:0,bx:0,bz:0},cp={x:0,z:0}
  function closest(x,z){const dx=seg.bx-seg.ax,dz=seg.bz-seg.az,l=dx*dx+dz*dz;let t=l>1e-6?((x-seg.ax)*dx+(z-seg.az)*dz)/l:1;t=Math.max(0,Math.min(1,t));cp.x=seg.ax+dx*t;cp.z=seg.az+dz*t;return cp}
+ // ── küre sürtünmesi: değdiği yüzeyde dönüş hıza, hız dönüşe çevrilir. dv: normaldeki hız değişimi
+ const sr=v3(),su=v3(),sw=v3(),pn=v3()
+ function surt(b,n,dv,mu){const k=b.kind==='bowling'?.4:.62;sr.copy(n).multiplyScalar(-b.r);su.crossVectors(b.ang,sr).add(b.vel);su.addScaledVector(n,-su.dot(n));const s=su.length();if(s<1e-3)return;su.divideScalar(s);const d=min(mu*dv,s/(1+1/k));b.vel.addScaledVector(su,-d);b.ang.addScaledVector(sw.crossVectors(sr,su),-d/(k*b.r*b.r))}
+ // ── pota: pano (kenarları dahil), çember, çemberi panoya bağlayan demir ve file. İki haritada da aynı
+ function pota(b,dt){const p=b.pos,v=b.vel
+  const vur=(e,mu)=>{const vn=v.dot(pn);if(vn>=0)return 0;v.addScaledVector(pn,-(1+e)*vn);if(!b.kati)surt(b,pn,-(1+e)*vn,mu);return -vn}
+  for(const s of statics){pn.set(p.x-s.x,p.y-s.y,p.z-s.z);const d=pn.length(),R=b.r+s.r;if(d<R&&d>1e-4){pn.divideScalar(d);p.addScaledVector(pn,R-d);const h=vur(.55,.4);if(h)b.onRim?.(b,h)}}
+  for(const q of planes){if(abs(p.x-q.p.x)>2||abs(p.z-q.p.z)>1)continue;pn.copy(p).sub(q.p);let dn=pn.dot(q.n);const du=pn.dot(q.u),dv=pn.y,cu=max(-q.w,min(q.w,du)),cv=max(-q.h,min(q.h,dv)),on=(b.x0-q.p.x)*q.n.x+(b.z0-q.p.z)*q.n.z
+   if(cu===du&&cv===dv){const y=on>=0?1:-1;if(dn*y>=b.r)continue;pn.copy(q.n).multiplyScalar(y);p.addScaledVector(pn,b.r-dn*y)}
+   else{pn.copy(q.n).multiplyScalar(dn).addScaledVector(q.u,du-cu);pn.y+=dv-cv;const d=pn.length();if(d>=b.r||d<1e-4)continue;pn.divideScalar(d);p.addScaledVector(pn,b.r-d)}
+   const h=vur(q.e??.5,.35);if(h)b.onBoard?.(b,h)}
+  for(const q of rings){const c=q.c,dx=p.x-c.x,dy=p.y-c.y,dz=p.z-c.z;if(abs(dx)>1||abs(dz)>1||dy>.3||dy<-.8)continue;const l=hypot(dx,dz)
+   if(l>1e-4&&abs(dy)<=b.r+q.r&&abs(l-q.R)<=b.r+q.r){pn.set(dx-dx/l*q.R,dy,dz-dz/l*q.R);const d=pn.length(),R=b.r+q.r;if(d<R&&d>1e-5){pn.divideScalar(d);p.addScaledVector(pn,R-d);const h=vur(.52,.4);if(h){q.onHit?.(b,h);b.onRim?.(b,h)}}}
+   if(q.kol&&abs(dy)<b.r){const k=q.kol,cx=max(-.09,min(.09,dx)),cz=max(min(k[0],k[1]),min(max(k[0],k[1]),dz));pn.set(dx-cx,dy,dz-cz);const d=pn.length();if(d<b.r&&d>1e-5){pn.divideScalar(d);p.addScaledVector(pn,b.r-d);const h=vur(.45,.4);if(h){q.onHit?.(b,h);b.onRim?.(b,h)}}}
+   // file: içinden geçen topu ortalar ve yavaşlatır, dışından değeni yumuşak karşılar
+   if(q.ag&&!b.kati){const t=-dy/q.ag;if(t>0&&t<1.25){const w=q.R-(q.R-.115)*Math.pow(min(1,t),.62),ic=b.agda;if(ic){const f=1-Math.exp(-dt*11);v.x-=v.x*f;v.z-=v.z*f;const g=max(0,l+b.r-w-.03);if(l>1e-4&&g>0){const k=g*150*dt;v.x-=dx/l*k;v.z-=dz/l*k}if(v.y<-2.2)v.y+=(-2.2-v.y)*(1-Math.exp(-dt*13));q.top=[p.x,p.y,p.z,b.r];q.topT=0}
+     else if(t<1&&l<w+b.r&&l>1e-4){const vn=(v.x*dx+v.z*dz)/l;if(vn<0){v.x-=dx/l*vn*min(1,dt*20);v.z-=dz/l*vn*min(1,dt*20)}q.sal=[-dx/l,-dz/l,min(1,abs(vn)*.12)]}}}
+   if(dy<.02&&b.y0>c.y&&p.y<=c.y&&l<q.R)b.agda=1;else if(b.agda&&(dy>.03||dy<-q.ag*1.25-.05)){b.agda=0;q.sal=null}
+  }}
  // Gönen: yükseltili zemin, normalden sekme, kale direği ve ağ gibi ek engeller env.extra'da
  const nG=v3(),sg=v3()
  function stepG(dt,P,pv){
@@ -185,18 +253,18 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    b.x0=b.pos.x;b.y0=b.pos.y;b.z0=b.pos.z;b.age+=dt;const p=b.pos,v=b.vel;v.y-=G*dt;if(!b.thrown||b.age>4){const f=Math.exp(-.08*dt);v.x*=f;v.z*=f}if(b.curl){const k=b.curl*dt;const x=v.x;v.x+=v.z*k;v.z-=x*k;b.curl*=Math.exp(-dt*1.2)}
    const px=p.x,pz=p.z;p.x+=v.x*dt;p.z+=v.z*dt;p.y+=v.y*dt
    for(let k=0;k<2;k++){const n=env.collide(p.x,p.y,p.z,b.r);if(!n)break;p.x+=n.x*n.d;p.z+=n.z*n.d;const vn=v.x*n.x+v.z*n.z;if(vn<0){if(-vn>2.5)b.onHit?.(b,'wall',-vn);v.x-=(1+b.bounce)*vn*n.x;v.z-=(1+b.bounce)*vn*n.z;b.ang.multiplyScalar(.7);env.onHit?.(b,n,-vn)}}
-   env.extra?.(b,dt)
+   env.extra?.(b,dt);pota(b,dt)
    const ce=env.ceil(p.x,p.z);if(p.y+b.h>ce&&p.y<ce){p.y=ce-b.h;if(v.y>0){b.onHit?.(b,'ceiling',v.y);v.y*=-b.bounce}}
-   const f=env.y(p.x,p.z),w=env.water(p.x,p.z);b.airborne=p.y-b.h>f+.06?b.airborne+dt:0
+   if(b.kati)b.h=katiAlt(b);const f=env.y(p.x,p.z),w=env.water(p.x,p.z);b.airborne=p.y-b.h>f+.06?b.airborne+dt:0
    if(w&&p.y<w.w+b.r*.4){if(!b.wet){b.wet=true;burst(p.x,w.w+.03,p.z,10,{color:'#e8fbff',s:.04,life:.6,g:9},1.4,2);splash();b.onHit?.(b,'floor',Math.min(4,-v.y))}const fl=b.mass<.6?1:.2;v.y+=(G*1.25*fl*min(1,(w.w-p.y+b.r)/b.r*.6))*dt;v.multiplyScalar(Math.exp(-dt*2.4))}else b.wet=false
-   if(p.y-b.h<f){const e=.25;nG.set(env.y(p.x-e,p.z)-env.y(p.x+e,p.z),2*e,env.y(p.x,p.z-e)-env.y(p.x,p.z+e)).normalize();if(nG.y<.6)nG.set(0,1,0);const vn=v.dot(nG);p.y=f+b.h;if(vn<0){if(-vn>3.2)b.onHit?.(b,'floor',-vn);v.addScaledVector(nG,-(1+(-vn>1.1?b.bounce*(env.soft?.(p.x,p.z)??1):0))*vn)}
+   if(p.y-b.h<f+(b.kati?.002:0)){const e=.25;nG.set(env.y(p.x-e,p.z)-env.y(p.x+e,p.z),2*e,env.y(p.x,p.z-e)-env.y(p.x,p.z+e)).normalize();if(nG.y<.6)nG.set(0,1,0);if(b.kati){const q=katiZemin(b,f,nG,dt);if(q>1.4)b.onHit?.(b,'floor',q)}else{const vn=v.dot(nG);p.y=f+b.h;if(vn<0){if(-vn>3.2)b.onHit?.(b,'floor',-vn);v.addScaledVector(nG,-(1+(-vn>1.1?b.bounce*(env.soft?.(p.x,p.z)??1):0))*vn)}
     const fr=Math.exp(-b.friction*(env.drag?.(p.x,p.z,b)??1)*dt*(b.shape==='box'?3:1));v.x*=fr;v.z*=fr;if(b.roll){v.x+=nG.x*G*.6*dt;v.z+=nG.z*G*.6*dt}
-    if(b.roll&&b.shape==='sphere')b.ang.set(v.z/b.r,0,-v.x/b.r);else b.ang.multiplyScalar(Math.exp(-dt*6))
-    if(b.shape!=='sphere'&&-vn<1.1){const e=new T.Euler().setFromQuaternion(b.mesh.quaternion,'YXZ');e.x=lerp(e.x,Math.round(e.x/(pi/2))*(pi/2),min(1,dt*8));e.z=lerp(e.z,Math.round(e.z/(pi/2))*(pi/2),min(1,dt*8));b.mesh.quaternion.setFromEuler(e)}}
+    if(b.roll&&b.shape==='sphere'&&-vn>1.1&&!b.match&&!b.soccer)surt(b,nG,-(1+b.bounce)*vn,.5);else if(b.roll&&b.shape==='sphere')b.ang.set(v.z/b.r,0,-v.x/b.r);else b.ang.multiplyScalar(Math.exp(-dt*6))
+    if(b.shape!=='sphere'&&-vn<1.1){const e=new T.Euler().setFromQuaternion(b.mesh.quaternion,'YXZ');e.x=lerp(e.x,Math.round(e.x/(pi/2))*(pi/2),min(1,dt*8));e.z=lerp(e.z,Math.round(e.z/(pi/2))*(pi/2),min(1,dt*8));b.mesh.quaternion.setFromEuler(e)}}}
    if(guard.on&&P&&b.age>.1){const dx=p.x-P.x,dz=p.z-P.z,d=hypot(dx,dz),fx=-sin(guard.yaw),fz=-cos(guard.yaw),sp=v.length();if(d<b.r+.62&&p.y>P.y+.5&&p.y<P.y+2.1&&sp>3&&dx*fx+dz*fz>d*.35&&v.x*fx+v.z*fz<0){const n=ax.set(fx,.12,fz).normalize(),vn=v.dot(n);v.addScaledVector(n,-(1+(guard.perfect?1.05:.55))*vn);b.age=.12;guard.hit?.(b,sp);continue}}
    if(P&&!(env.noKick?.(b))){const c=closest(p.x,p.z),dx=p.x-c.x,dz=p.z-c.z,d=hypot(dx,dz),R=b.r+.36;if(d<R&&p.y-b.h<P.y+1.75&&p.y+b.h>P.y&&b.age>.25){const nx_=dx/(d||1),nz_=dz/(d||1),sp=hypot(pv.x,pv.z);p.x=c.x+nx_*R;p.z=c.z+nz_*R;const al=pv.x*nx_+pv.z*nz_;if(al>.4){const k=(1.25+sp*.2)/max(.3,b.mass)*.8;v.x=pv.x*k+nx_*sp*.4;v.z=pv.z*k+nz_*sp*.4;v.y=max(v.y,sp*(b.kind==='ball'?.35:.3));onKick(b,sp*k)}}}
-   const w2=b.ang.length();if(w2>1e-4){ax.copy(b.ang).divideScalar(w2);tmpQ.setFromAxisAngle(ax,w2*dt);b.mesh.quaternion.premultiply(tmpQ)}
-   b.onStep?.(b,dt);const s2=v.lengthSq();if(s2<.02&&p.y-b.h<=f+.004){b.restT=(b.restT||0)+dt;if(b.restT>.5){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
+   const w2=b.ang.length();if(w2>1e-4){ax.copy(b.ang).divideScalar(w2);tmpQ.setFromAxisAngle(ax,w2*dt);b.mesh.quaternion.premultiply(tmpQ).normalize()}
+   b.onStep?.(b,dt);const s2=v.lengthSq();if((b.kati?katiDurdu(b):s2<.02)&&p.y-b.h<=f+.006){b.restT=(b.restT||0)+dt;if(b.restT>.5){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
    if(p.y<f-6)kill(b)}
   pairs()
  }
@@ -225,26 +293,24 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    // tavan (iç mekan ~2.9 m)
    const now=inBuilding(p.x,p.z);if(now&&!over&&p.y-b.h>=ROOF-.4)b.roof=true
    if(now&&!b.roof&&p.y+b.h>2.92){p.y=2.92-b.h;const cv=v.y;if(v.y>0){v.y*=-b.bounce;b.onHit?.(b,'ceiling',cv)}}
-   const floorY=now&&b.roof?ROOF:floorAt(p.x,p.z)
+   const floorY=now&&b.roof?ROOF:floorAt(p.x,p.z);if(b.kati)b.h=katiAlt(b)
    if(b.roof&&now&&p.y-b.h<ROOF+.03){v.z-=4.2*dt;v.x*=1-dt*.6;b.restT=0}
    b.airborne=p.y-b.h>floorY+.06?b.airborne+dt:0
    if(floorY<0&&!b.falling&&p.y<-.5){b.falling=true;b.onFall?.(b)}
-   if(p.y-b.h<floorY){
+   if(b.kati&&p.y-b.h<floorY+.002){const q=katiZemin(b,floorY,YUKARI,dt);if(q>1.4)b.onHit?.(b,'floor',q)}
+   else if(!b.kati&&p.y-b.h<floorY){
     const impactV=-v.y
     p.y=floorY+b.h
     if(impactV>3.2)b.onHit?.(b,'floor',impactV)
     v.y=impactV>1.1?impactV*b.bounce:0
     const f=Math.exp(-b.friction*dt*(b.shape==='box'?3:1));v.x*=f;v.z*=f
-    if(b.roll&&b.shape==='sphere'){b.ang.set(v.z/b.r,0,-v.x/b.r)}else b.ang.multiplyScalar(Math.exp(-dt*6))
+    if(b.roll&&b.shape==='sphere'&&impactV>1.1)surt(b,YUKARI,(1+b.bounce)*impactV,b.kind==='bowling'?.12:.5);else if(b.roll&&b.shape==='sphere'){b.ang.set(v.z/b.r,0,-v.x/b.r)}else b.ang.multiplyScalar(Math.exp(-dt*6))
     if(b.shape!=='sphere'&&impactV<1.1){ // kutuları yavaşça düz otur
      tmpQ.copy(b.mesh.quaternion);const e=new T.Euler().setFromQuaternion(tmpQ,'YXZ')
      e.x=lerp(e.x,Math.round(e.x/(pi/2))*(pi/2),min(1,dt*8));e.z=lerp(e.z,Math.round(e.z/(pi/2))*(pi/2),min(1,dt*8));b.mesh.quaternion.setFromEuler(e)
     }
    }else if(!b.thrown||b.age>4){v.x*=Math.exp(-.08*dt);v.z*=Math.exp(-.08*dt)}
-   // pota çemberi
-   for(const s of statics){const dx=p.x-s.x,dy=p.y-s.y,dz=p.z-s.z,d=hypot(dx,dy,dz),R=b.r+s.r;if(d<R&&d>1e-4){const n=new T.Vector3(dx/d,dy/d,dz/d),vn=v.dot(n);p.addScaledVector(n,R-d);if(vn<0){v.addScaledVector(n,-(1+.55)*vn);b.onRim?.(b,-vn)}}}
-   for(const q of rings){const dx=p.x-q.c.x,dz=p.z-q.c.z,l=hypot(dx,dz);if(l<1e-4||abs(p.y-q.c.y)>b.r+q.r||abs(l-q.R)>b.r+q.r)continue;ax.set(dx-dx/l*q.R,p.y-q.c.y,dz-dz/l*q.R);const d=ax.length(),R=b.r+q.r;if(d<R&&d>1e-5){ax.divideScalar(d);const vn=v.dot(ax);p.addScaledVector(ax,R-d);if(vn<0){v.addScaledVector(ax,-1.56*vn);b.ang.x+=(rnd()-.5)*4;q.onHit?.(b,-vn);b.onRim?.(b,-vn)}}}
-   for(const q of planes){const d=ax.copy(p).sub(q.p),dn=d.dot(q.n),du=d.dot(q.u),dv=d.y;if(abs(dn)<b.r&&abs(du)<q.w+b.r*.6&&abs(dv)<q.h+b.r*.6){p.addScaledVector(q.n,(dn>=0?1:-1)*(b.r-abs(dn)));const vn=v.dot(q.n);if(vn*(dn>=0?1:-1)<0){v.addScaledVector(q.n,-(1+(q.e??.5))*vn);b.onBoard?.(b,abs(vn))}}}
+   pota(b,dt)
    // savunma: önden gelen cisim silahtan seker
    if(guard.on&&P&&!b.sleep&&b.age>.1){const dx=p.x-P.x,dz=p.z-P.z,d=hypot(dx,dz),fx=-sin(guard.yaw),fz=-cos(guard.yaw),sp=v.length();if(d<b.r+.62&&p.y>P.y+.5&&p.y<P.y+2.1&&sp>3&&(dx*fx+dz*fz)>d*.35&&v.x*fx+v.z*fz<0){const n=ax.set(fx,.12,fz).normalize(),vn=v.dot(n);v.addScaledVector(n,-(1+(guard.perfect?1.05:.55))*vn);if(guard.perfect){v.multiplyScalar(1.15);b.thrown=true}b.fetch=9;b.age=.12;guard.hit?.(b,sp);continue}}
    // oyuncu: tekme / itme
@@ -258,11 +324,11 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
     }
    }
    // açısal
-   const w=b.ang.length();if(w>1e-4){ax.copy(b.ang).divideScalar(w);tmpQ.setFromAxisAngle(ax,w*dt);b.mesh.quaternion.premultiply(tmpQ)}
+   const w=b.ang.length();if(w>1e-4){ax.copy(b.ang).divideScalar(w);tmpQ.setFromAxisAngle(ax,w*dt);b.mesh.quaternion.premultiply(tmpQ).normalize()}
    b.onStep?.(b,dt)
    // uyku
    const sp2=v.lengthSq()
-   if(sp2<.02&&p.y-b.h<=floorY+.001&&!b.roof){b.restT=(b.restT||0)+dt;if(b.restT>.6){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
+   if((b.kati?katiDurdu(b):sp2<.02)&&p.y-b.h<=floorY+(b.kati?.006:.001)&&!b.roof){b.restT=(b.restT||0)+dt;if(b.restT>.6){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
    if(p.y<-60){if(!b.lost){b.lost=true;b.onLost?.(b)}kill(b)}
   }
   pairs()
@@ -274,9 +340,9 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function segHit(x0,y0,z0,dx,dy,dz,x,y,z,R){const ax_=x0-x,ay=y0-y,az=z0-z,A_=dx*dx+dy*dy+dz*dz,B_=ax_*dx+ay*dy+az*dz,C_=ax_*ax_+ay*ay+az*az-R*R;if(C_<0)return 0;const D=B_*B_-A_*C_;if(D<0||A_<1e-9)return -1;const t=(-B_-sqrt(D))/A_;return t>=0&&t<=1?t:-1}
  function nudge(o,dir,j,p){ // o cismine p noktasından dir yönünde itme
   wake(o);const m=max(.12,o.mass),k=min(16,j/m);o.vel.x+=dir.x*k;o.vel.y+=dir.y*k+min(2.4,k*.22);o.vel.z+=dir.z*k;o.age=max(o.age,.3);if(o.kind!=='pin')o.fetch=9
-  if(o.shape==='sphere')o.ang.set(o.vel.z/o.r,0,-o.vel.x/o.r);else o.ang.set((rnd()-.5)*k*3,(rnd()-.5)*k*3,(rnd()-.5)*k*3);o.lastHitBy='shot';o.shotAt=performance.now()}
+  if(o.kati&&p){ke.copy(p).sub(o.pos).clampLength(0,max(o.r,o.h)).cross(kc.copy(dir).multiplyScalar(j*.8));o.ang.add(donme(o,ke)).clampLength(0,28)}else if(o.shape==='sphere')o.ang.set(o.vel.z/o.r,0,-o.vel.x/o.r);else o.ang.set((rnd()-.5)*k*3,(rnd()-.5)*k*3,(rnd()-.5)*k*3);o.lastHitBy='shot';o.shotAt=performance.now()}
  function sweep(b){
-  if(b.dead||b.sleep||b.x0===undefined)return;if(b.trail&&b.airborne>0&&b.vel.lengthSq()>60)bits.emit(b.pos.x,b.pos.y,b.pos.z,0,0,0,{color:b.trail,s:.017,life:.16,g:0,d:0,fade:1});const dx=b.pos.x-b.x0,dy=b.pos.y-b.y0,dz=b.pos.z-b.z0,L=hypot(dx,dy,dz);if(L<b.r*1.2&&L<.12)return
+  if(b.dead||b.sleep||b.x0===undefined||b.kind==='bowling')return;if(b.trail&&b.airborne>0&&b.vel.lengthSq()>60)bits.emit(b.pos.x,b.pos.y,b.pos.z,0,0,0,{color:b.trail,s:.017,life:.16,g:0,d:0,fade:1});const dx=b.pos.x-b.x0,dy=b.pos.y-b.y0,dz=b.pos.z-b.z0,L=hypot(dx,dy,dz);if(L<b.r*1.2&&L<.12)return
   let best=null,bt=2;for(const o of bodies){if(o===b||o.dead||o.kind===b.kind&&PUNCH[b.kind]||b.lastBody===o&&b.age-b.lastBodyT<.25)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,o.pos.x,o.pos.y+(o.shape==='can'?0:0),o.pos.z,b.r+max(o.r,o.h*.8));if(t>=0&&t<bt){bt=t;best=o}}
   let T_=null;for(const q of targets){if((q.env==='g')!==!!env||q.live&&!q.live()||b.uzak||q.last&&performance.now()-q.last<350)continue;const t=segHit(b.x0,b.y0,b.z0,dx,dy,dz,q.x,q.y,q.z,b.r+q.r);if(t>=0&&t<bt){bt=t;T_=q;best=null}}
   if(!best&&!T_)return
@@ -294,6 +360,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function pairs(){
   for(let i=bodies.length-1;i>=0;i--)if(bodies[i])sweep(bodies[i])
   for(let i=0;i<bodies.length;i++){const a=bodies[i];for(let j=i+1;j<bodies.length;j++){const c=bodies[j];if(a.sleep&&c.sleep)continue
+   if(a.kati||c.kati){katiCarp(a,c);continue}
    const dx=c.pos.x-a.pos.x,dy=c.pos.y-a.pos.y,dz=c.pos.z-a.pos.z,R=a.r+c.r,d2=dx*dx+dy*dy+dz*dz
    if(d2>=R*R||d2<1e-8)continue
    const d=sqrt(d2),nx=dx/d,ny=dy/d,nz=dz/d,pen=R-d,ia=a.sleep?0:1/a.mass,ic=c.sleep?0:1/c.mass
@@ -418,7 +485,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  function pins(x,z){
   const sp=.3;let k=0
   for(let row=0;row<4;row++)for(let i=0;i<=row;i++){const g=pinMesh();g.position.set(x+(i-row/2)*sp,.19,z+row*sp*.87)
-   const b=body(g,{r:.055,h:.19,mass:.45,bounce:.28,friction:1.4,shape:'can',kind:'pin'});b.pickup='lobut';b.onHit=(b,w,v)=>{if(v>1.2)S('impact_wood_medium',{vol:min(.6,v*.07),rate:1.5+rnd()*.3})};b.onRest=b=>{b.pickup='lobut'};props.cans.push(b);k++}
+   const b=body(g,{r:.055,h:.19,mass:.45,bounce:.28,friction:1.4,shape:'can',kind:'pin'});b.pickup='lobut';b.onHit=(b,w,v)=>{if(w!=='body'&&v>1.2)S('impact_wood_medium',{vol:min(.5,v*.06),rate:1.3+rnd()*.3})};b.onRest=b=>{b.pickup='lobut'};props.cans.push(b);k++}
  }
  function bowlBall(x,z){const m=new T.Mesh(new T.SphereGeometry(.11,32,20),M.bowl);m.position.set(x,.11,z);m.castShadow=true
   const b=body(m,{r:.11,mass:3,bounce:.15,friction:.6,kind:'bowling'});b.pickup='bowling';b.onRest=b=>{b.pickup='bowling'};b.onHit=(b,w,v)=>{if(v>1)S('impact_wood_heavy',{vol:min(.7,v*.08),rate:.9})};return b}
@@ -432,11 +499,8 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  }
  // bowling: atıştan 3,6 sn sonra devrilen lobut sayılır, sonra lobutlar yeniden dizilir
  let bowl=null
- const pinsDown=()=>props.cans.filter(b=>b.dead||b.pos.distanceTo(b.home)>.12).length
- // devrilen lobut boyunca uzanır: gittiği yöndeki komşusunu da devirir, yoksa strike hiç çıkmaz
- function zincir(){for(const b of props.cans){if(b.dead||b.dv===bowl||b.pos.distanceTo(b.home)<.05)continue;b.dv=bowl;const h=max(2.2,min(9,hypot(b.vel.x,b.vel.z)));let vx=b.pos.x-b.home.x,vz=b.pos.z-b.home.z;const l=hypot(vx,vz)||1;vx/=l;vz/=l
-  for(const o of props.cans){if(o===b||o.dead||o.dv===bowl)continue;const dx=o.home.x-b.home.x,dz=o.home.z-b.home.z,d=hypot(dx,dz);if(d>.42||(dx*vx+dz*vz)/d<.3||rnd()<.2)continue;o.sleep=false;o.vel.set((dx/d*.7+vx*.3)*h*.72,.7+rnd()*.8,(dz/d*.7+vz*.3)*h*.72);o.ang.set(vz*8,rnd()*4,-vx*8)}}}
- function bowlUpdate(dt){if(!bowl||env)return;bowl.t+=dt;if(bowl.t<3.4)zincir();if(bowl.t>3.6&&!bowl.done){bowl.done=1;const n=max(0,pinsDown()-bowl.down);hooks.bowl?.(n,n===10);floatText(n===10?'STRIKE!':n+' lobut',props.cans[0].home.x,1.8,props.cans[0].home.z,n>=7)}
+ const devrik=b=>b.dead||b.pos.distanceTo(b.home)>.12||ka.set(0,1,0).applyQuaternion(b.mesh.quaternion).y<.8,pinsDown=()=>props.cans.filter(devrik).length
+ function bowlUpdate(dt){if(!bowl||env)return;bowl.t+=dt;if(bowl.t>3.6&&!bowl.done){bowl.done=1;const n=max(0,pinsDown()-bowl.down);hooks.bowl?.(n,n===10);floatText(n===10?'STRIKE!':n+' lobut',props.cans[0].home.x,1.8,props.cans[0].home.z,n>=7)}
   if(bowl.t>6){bowl=null;rack()}}
  function rack(){for(const b of [...bodies])if(b.kind==='pin'||b.kind==='bowling')kill(b);props.cans=[];strikeDone=false;built=false;buildArena()}
  const hooks={}
@@ -475,7 +539,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   const speed=throwSpeed(kind)
   if(kind==='konfeti'){confettiBlast(from,dir);return}
   if(kind==='bowling'){m.removeFromParent?.();const b=bowlBall(from.x,from.z);b.pos.copy(from);b.pos.y=min(from.y,.55);b.sleep=false;if(vel){b.vel.copy(vel);b.vel.y=min(1.2,b.vel.y)}else b.vel.copy(dir).multiplyScalar(speed);b.thrown=true;bowl={t:0,down:pinsDown(),done:GONENCIYIZ_ORTAK.sus?1:0};event('bowl',10,from);return b}
-  if(kind==='lobut'){const g=pinMesh();g.position.copy(from);const b=body(g,{r:.055,h:.19,mass:.45,bounce:.28,friction:1.4,shape:'can',kind:'pin',sleep:false});if(vel)b.vel.copy(vel);else b.vel.copy(dir).multiplyScalar(speed);b.ang.set(rnd()*8,0,rnd()*3);b.thrown=true;b.pickup='lobut';b.onHit=(b,w,v)=>{if(v>1.2)S('impact_wood_medium',{vol:min(.6,v*.07),rate:1.5})};return b}
+  if(kind==='lobut'){const g=pinMesh();g.position.copy(from);const b=body(g,{r:.055,h:.19,mass:.45,bounce:.28,friction:1.4,shape:'can',kind:'pin',sleep:false});if(vel)b.vel.copy(vel);else b.vel.copy(dir).multiplyScalar(speed);b.ang.set(rnd()*8,0,rnd()*3);b.thrown=true;b.pickup='lobut';b.onHit=(b,w,v)=>{if(w!=='body'&&v>1.2)S('impact_wood_medium',{vol:min(.5,v*.06),rate:1.4})};return b}
   const b=body(m,{r:{dart:.03,tas:.025,terlik:.09,balon:.09,domates:.055,muz:.07,fisek:.08}[kind],h:{terlik:.03,muz:.03,fisek:.1}[kind],mass:{dart:.05,tas:.04,terlik:.25,balon:.4,domates:.15,muz:.1,fisek:.2}[kind],bounce:kind==='terlik'?.35:.15,friction:3,sleep:false,roll:false,kind,shape:'box'})
   if(vel)b.vel.copy(vel);else b.vel.copy(dir).multiplyScalar(speed)
   if(kind==='dart'||kind==='tas'){const look=new T.Vector3();b.onStep=b=>{if(b.airborne>0&&b.vel.lengthSq()>4){look.copy(b.pos).add(b.vel);m.lookAt(look);b.ang.set(0,0,0)}}
@@ -616,7 +680,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   const h=innerHeight;sparks.mat.uniforms.scale.value=bits.mat.uniforms.scale.value=h*.75
   for(let i=decals.length-1;i>=0;i--){const d=decals[i];d.t-=dt;if(d.t<3){d.m.material.opacity=max(0,d.m.material.opacity-dt*.25)}if(d.t<=0){root.remove(d.m);d.m.material.dispose();d.m.geometry.dispose();decals.splice(i,1)}}
   // piramit / kule kontrolü
-  if(!strikeDone&&props.cans.length===10&&props.cans.every(b=>b.dead||b.pos.distanceTo(b.home)>.12)){strikeDone=true;if(props.cans.some(b=>!b.dead)){event('pyramid',300,props.cans[0].home);S('jingles_HIT05',{vol:.5,jitter:0});floatText('STRIKE!',props.cans[0].home.x,1.8,props.cans[0].home.z,true)}}
+  if(!strikeDone&&props.cans.length===10&&props.cans.every(devrik)){strikeDone=true;if(props.cans.some(b=>!b.dead)){event('pyramid',300,props.cans[0].home);S('jingles_HIT05',{vol:.5,jitter:0});floatText('STRIKE!',props.cans[0].home.x,1.8,props.cans[0].home.z,true)}}
   // kombo
   if(comboT>0){comboT-=dt;hBar.style.transform=`scaleX(${max(0,comboT/3.2)})`;if(comboT<=0){combo=1;hX.textContent=''}}
   hud.classList.toggle('on',page==='play'&&score>0)

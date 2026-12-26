@@ -2224,7 +2224,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v41';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v42';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2311,7 +2311,7 @@ function planShot(){
    const hx=Math.atan2(c.x-cam.position.x,c.z-cam.position.z)-Math.atan2(aimDir.x,aimDir.z),off_=Math.atan2(sin(hx),cos(hx))
    // nişangâh panyanın karesindeyse panyaya, değilse çemberin ortasına
    let to=new T.Vector3(c.x,c.y,c.z),bank_=false;const t=(H.board.z-cam.position.z)/aimDir.z
-   if(t>0){const bx=cam.position.x+aimDir.x*t,by=cam.position.y+aimDir.y*t;if(abs(bx-H.board.x)<H.board.w*.62&&by>c.y+.16&&by<H.board.y+H.board.h){bank_=true;const side=(from.x-c.x)*.30;to.set(c.x+clamp(side,-.22,.22),c.y+.34,H.board.z-.12)}}
+   if(t>0){const bx=cam.position.x+aimDir.x*t,by=cam.position.y+aimDir.y*t;if(abs(bx-H.board.x)<H.board.w*.62&&by>c.y+.16&&by<H.board.y+H.board.h){bank_=true;const side=(from.x-c.x)*.12;to.set(c.x+clamp(side,-.22,.22),c.y+.34,H.board.z+H.s*.12)}}
    const D=Math.hypot(to.x-from.x,to.z-from.z),h=to.y-from.y,th=max(bank_?.82:.9,Math.atan2(h,D)+.42),den=2*cos(th)**2*(D*Math.tan(th)-h),sp=Math.sqrt(17.5*D*D/max(.05,den)),vel=new T.Vector3((to.x-from.x)/D*cos(th)*sp,sin(th)*sp+chaos.BIAS,(to.z-from.z)/D*cos(th)*sp)
    return {from,vel,ideal:clamp(.30+.072*d,.36,.93),win:.021*stats.mult.basketZone(),bank:bank_,side:abs(off_)<.035?0:off_-Math.sign(off_)*.035}}}
  return {from,free:true}
