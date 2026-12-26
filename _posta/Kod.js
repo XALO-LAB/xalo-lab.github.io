@@ -182,7 +182,7 @@ function karsilamaPostasi(ad) {
   const konu = ad ? `${ad}, XALO LAB'a hoş geldin` : "XALO LAB'a hoş geldin";
   const giris = "XALO LAB, ev yapımı oyunların ve programların durduğu ücretsiz bir site. İndirme ve kurulum yok, bağlantıyı açıp oynuyorsun.";
   const bolum = [
-    ["slime", "Açılış sahnesi", "Koltukta oturan bir adam ve iki kedi var. Üstlerine slime, kum, su, ateş, bomba at, neler olduğunu gör.", "Sahneyi aç", SITE],
+    ["slime", "Açılış sahnesi", "Koltukta sarılmış bir çift, kucaklarında bir kedi var. Üstlerine slime, kum, su, ateş, bomba at, neler olduğunu gör.", "Sahneyi aç", SITE],
     ["bomba", "Gönenciyiz", "Sahilde, köyde ve ormanda geçen 3D oyun. En fazla 8 kişi aynı odada dövüşüyor, mahzene iniyor, futbol oynuyor.", "Oyunu aç", `${SITE}/oyunlar/gonenciyiz/`],
     ["turuncu", "Sohbet", "Sitenin en altında. Google hesabınla girip bir ad ve yüz seçiyorsun, yazdıkların kalıyor.", "Sohbeti aç", `${SITE}/#sohbet`],
   ];

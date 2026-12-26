@@ -1,5 +1,6 @@
 // Sitenin sahibi: olaylara tepkisi, şapkası ve savrulan kolları bacakları.
 import { otur } from "./koltuk.js";
+import { ciftVardi, cicekTak, kadinTepki, terlikAra } from "./kadin.js";
 const rast = (a, b) => a + Math.random() * (b - a);
 const sec = (l) => l[Math.floor(Math.random() * l.length)];
 const UZUV = [ // [gövdedeki yer: yan, yukarı], bogum sayısı, bogum boyu
@@ -33,6 +34,7 @@ export function uzuvAdim(d, c) {
 
 export function sapkaUc(d, c, vx = 0, vy = -3) {
   if (c.sapkasiz || d.hareketAz) return;
+  if (c.kadin) { c.dagin = 420; return; } // Şapkası yok, saçı dağılır.
   c.sapkasiz = 1;
   c.sapka = c.sapkaHiz = 0;
   const s = d.ekle("sapka", c.x + Math.sin(c.aci) * 26, c.y - Math.cos(c.aci) * 26, vx + rast(-1, 1), vy);
@@ -67,9 +69,10 @@ function sapkaAra(d, c) {
 }
 // Yanına vardığı şeye ne yapar?
 function vardi(d, c, is, o, yon) {
-  if (is === "otur") return otur(d, c, o, rast(700, 1300));
+  if (is === "otur") return otur(d, c, o, rast(900, 1700));
+  if (ciftVardi(d, c, is, o, yon)) return;
   if (is === "sev" && !o.kavga && !o.tirnak) {
-    d.soyle(c, sec(["PİSİ PİSİ!", "CANIM!", "TATLIM!"]), 100);
+    d.soyle(c, sec(c.kadin ? ["OĞLUM!", "GEL ANNEYE!", "TARÇIN!"] : ["PİSİ PİSİ!", "CANIM!", "TATLIM!"]), 100);
     c.bak = { x: o.x, y: o.y, son: d.zaman + 110 };
     c.karar = 110;
     o.plan = null; o.durum = "otur"; o.sure = o.oksar = 110; o.bakis = -yon;
@@ -90,7 +93,7 @@ function vardi(d, c, is, o, yon) {
 // Arada bir kedilerden birini sevmeye gider.
 export function kediSev(d, c) {
   if (Math.random() > 0.35 || c.erime > 0.3) return false;
-  const l = d.cisimler.filter((o) => o.tur === "kedi" && !o.askida && !o.plan && !o.kavga && !o.tirnak && !o.buz && Math.abs(o.y - c.y) < 20);
+  const l = d.cisimler.filter((o) => o.tur === "kedi" && !o.askida && !o.plan && !o.kucak && !o.kavga && !o.tirnak && !o.buz && Math.abs(o.y - c.y) < 20);
   if (!l.length) return false;
   c.git = { o: sec(l), t: 260, is: "sev" };
   return true;
@@ -98,12 +101,14 @@ export function kediSev(d, c) {
 // Gidecek yeri varsa oraya yürür.
 export function adamIsi(d, c) {
   if (c.sapkasiz && sapkaAra(d, c)) return true;
+  if (c.terliksiz && terlikAra(d, c)) return true;
   if (!c.git) return false;
   const dx = (c.git.o ? c.git.o.x : c.git.x) - c.x;
-  const { is, o } = c.git, yakin = Math.abs(dx) < (o?.n ? 26 : 16);
+  const g = c.git, { is, o } = g, yakin = Math.abs(dx) < (o?.n ? 26 : 16);
   if (o && !d.cisimler.includes(o)) c.git.t = 0;
   if (--c.git.t <= 0 || yakin) {
     c.git = null; c.yuru = 0; c.karar = 50;
+    if (is === "cicek") { if (yakin) cicekTak(d, c, g, (t) => t >= 11 && t < 15); return true; }
     if (yakin && Math.abs((o?.y ?? c.y) - c.y) < 34) vardi(d, c, is, o, Math.sign(dx) || 1);
     return true;
   }
@@ -113,7 +118,9 @@ export function adamIsi(d, c) {
 }
 
 export function adamTepki(d, c, ad, x, y, o) {
-  if (c.bayilma) return;
+  if (c.bayilma || o === c) return;
+  if (c.kadin) return kadinTepki(d, c, ad, x, y, o);
+  if (ad === "yumruk" || ad === "nakavt") return;
   if (c.otur && ["kavga", "cicek", "gece"].includes(ad)) { c.bak = { x, y, son: d.zaman + 110 }; return ad === "kavga" ? d.soyle(c, "DURUN!", 90) : undefined; } // Koltuğundan izler.
   const u = Math.hypot(x - c.x, y - c.y), yon = Math.sign(x - c.x) || 1;
   c.bak = { x, y, son: d.zaman + 110 }; // Olay yerine bakar.
@@ -123,8 +130,8 @@ export function adamTepki(d, c, ad, x, y, o) {
     kac(110);
     if (u < 75) sapkaUc(d, c, -yon * 2, -3.4);
   } else if (ad === "kir") { d.soyle(c, sec(["YAZIM!", "OHA!", "HAYIR!"]), 90); c.git = { x, t: 160 }; }
-  else if (ad === "yutma") { d.soyle(c, o.tur === "kedi" ? "KEDİM!" : "OHA!", 90); c.git = { o: o.yutan, t: 300, is: "kurtar" }; }
-  else if (ad === "cekim") { d.soyle(c, o?.tur === "kedi" ? "KEDİM!" : "YAKALA!", 90); c.git = { x, t: 140 }; }
+  else if (ad === "yutma") { d.soyle(c, o.kadin ? "AŞKIM!" : o.tur === "kedi" ? "KEDİM!" : "OHA!", 90); c.git = { o: o.yutan, t: 300, is: "kurtar" }; }
+  else if (ad === "cekim") { d.soyle(c, o?.kadin ? "AŞKIM!" : o?.tur === "kedi" ? "KEDİM!" : "YAKALA!", 90); c.git = { x, t: 140 }; }
   else if (ad === "canavar" && u < 120) { d.soyle(c, "O NE?", 80); kac(60); }
   else if (ad === "kavga") { d.soyle(c, "DURUN!", 90); c.git = { o, t: 260 }; }
   else if (ad === "cicek" && !c.soz && u < 90) { d.soyle(c, "NE GÜZEL!", 100); c.git = { x, t: 160 }; }

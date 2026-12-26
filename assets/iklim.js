@@ -202,8 +202,9 @@ function canliHavasi(d, c, s, k) {
     if (k > 0 && Math.random() < 0.003) d.soyle(c, sec(["BRRR!", "KAR!", "ÜŞÜDÜM!"]), 90);
   }
   if (c.buz) return;
-  if (c.uykuda && c.donuk > 0.4) c.donuk = 0.4; // Yan yana uyuyanlar donmaz.
+  if (c.uykuda && c.donuk > 0.4) c.donuk = 0.4; // Kucakta uyuyan donmaz.
   c.donuk = usu(d, c, k);
+  if (c.tur === "adam" && c.donuk > 0.4 && d.cisimler.some((o) => o !== c && o.tur === "adam" && !o.buz && Math.hypot(o.x - c.x, o.y - c.y) < 24)) c.donuk = 0.4; // Sarılan donmaz.
   if (c.donuk >= 1 && c.yerde && !c.bayilma && c !== d.tutulan) {
     c.buz = 1400;
     c.plan = c.kavga = c.tirnak = c.git = c.soz = c.otur = null;
@@ -276,10 +277,10 @@ export function karCarp(d, a, b, vn) {
   d.olay("sicra");
   return false;
 }
-// Karda adam kediye ya da imlece kartopu atar.
+// Karda adam sevgilisine, kediye ya da imlece, sevgilisi de adama kartopu atar.
 export function karSavasi(d, c) {
-  if (soguk(d) < 0.25 || d.karAtisi > d.zaman || c.sapkasiz || d.karSayisi < d.W) return false;
-  const kedi = d.cisimler.filter((o) => o.tur === "kedi" && !o.askida && !o.tirnak && Math.abs(o.x - c.x) > 34 && Math.abs(o.x - c.x) < 150);
+  if (soguk(d) < 0.25 || d.karAtisi > d.zaman || c.sapkasiz || c.terliksiz || d.karSayisi < d.W) return false;
+  const kedi = d.cisimler.filter((o) => (c.kadin ? o.tur === "adam" : o.tur === "kedi" || o.kadin) && !o.askida && !o.otur && !o.tirnak && Math.abs(o.x - c.x) > 34 && Math.abs(o.x - c.x) < 150);
   const h = kedi.length ? sec(kedi) : d.imlec;
   if (!h) return false;
   d.karAtisi = d.zaman + rast(420, 800);

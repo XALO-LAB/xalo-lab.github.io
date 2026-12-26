@@ -5,7 +5,8 @@ import { CANAVAR, CANAVAR_RENGI, YAZI } from "./canavarlar.js";
 import { Sapan, BOY } from "./sapan.js";
 import { kediResmi, KEDI_RENGI, KW, KH, KTABAN } from "./kedi.js";
 import { savruluyor } from "./adam.js";
-import { otur, cekiyor, uyut, uyandir as uyandirKedileri } from "./koltuk.js";
+import { KADIN_RENGI, KADIN_KAFA, KADIN_GOVDE, DOVME, KUPE, TERLIK, KALP, sarilan, kalpPatlat } from "./kadin.js";
+import { otur, cekiyor, uyut, kucakla, uyandir as uyandirKedileri } from "./koltuk.js";
 import { sicak, soguk } from "./iklim.js";
 import { kesfet, cal } from "./kesif.js";
 
@@ -113,17 +114,19 @@ function gorunumAl() {
   dunya.gorunum = { ust: Math.max(0, -t.top * o), alt: Math.min(H, (innerHeight - t.top) * o) };
 }
 
-// Açılış: yalnızca adam ve kediler. Adam yeşil koltuğunda oturur, kediler yanında yan yana uyur.
+// Açılış: çift kırmızı koltukta sarılmış oturur, turuncu kedi kucaklarında uyur.
 function sahne() {
-  const orta = Math.round(W / 2) - 17, yer = H - 7;
-  const koltuk = dunya.ekle("koltuk", orta, yer), adam = dunya.ekle("adam", orta, H - 8);
-  [["turuncu", 35], ["gri", 59]].forEach(([renk, x]) => uyut(dunya.ekle("kedi", orta + x, H - 8, 0, 0, { renk }), -1));
-  otur(dunya, adam, koltuk, 1700);
-  dunya.uykuSonu = dunya.zaman + 1500;
+  const orta = Math.round(W / 2), koltuk = dunya.ekle("koltuk", orta, H - 7);
+  otur(dunya, dunya.ekle("adam", orta - 10, H - 8), koltuk, 3700);
+  otur(dunya, dunya.ekle("adam", orta + 10, H - 8, 0, 0, { kadin: true }), koltuk, 3800);
+  const kedi = dunya.ekle("kedi", orta, H - 13, 0, 0, { renk: "turuncu" });
+  uyut(kedi, -1);
+  kucakla(kedi, koltuk);
+  dunya.uykuSonu = dunya.zaman + 3500;
   dunya.olaylar.length = 0;
   if (azHareket.matches) for (let i = 0; i < 60; i++) dunya.adim();
 }
-// İlk oyuncakla birlikte sapan da gelir, kediler uyanır.
+// İlk oyuncakla birlikte sapan da gelir, kedi uyanır.
 function hareketlendir() {
   if (dunya.uykuSonu) uyandirKedileri(dunya, true);
   if (dunya.sapan) return;
@@ -135,6 +138,9 @@ function hareketlendir() {
 const BOYA = { K: LACIVERT, H: rgb("#6b3f2a"), h: rgb("#8d5a3b"), R: rgb("#ee3f73"), S: rgb("#f7cba4"), s: rgb("#dd9f76"),
   Y: rgb("#dfa224"), y: rgb("#b5780f"), B: rgb("#b5780f"), W: BEYAZ, M: rgb("#8c2f2f"), G: rgb("#1e90ff"), J: rgb("#2b2b34"), j: rgb("#16161c"), C: rgb("#5a3322"),
   N: rgb("#17171d"), n: rgb("#3a3a46"), D: rgb("#9a5a2c"), d: rgb("#7a431d"), T: rgb("#5b6178"), t: rgb("#474c61") };
+const KB = {};
+for (const k in KADIN_RENGI) KB[k] = rgb(KADIN_RENGI[k]);
+KB.K = LACIVERT; KB.W = BEYAZ;
 const SAPKA = [ // Siyah şapka, önünde kahverengi yuvarlak
   "......KKKKKKKKKK......",
   "....KKNNNDDDDNNNKK....",
@@ -194,13 +200,15 @@ function morar(c, koy, y, saskin) {
     for (const f of [0, 2.1, 4.2]) dunya.isiklar.push({ x: bx + Math.cos(a + f) * 11, y: by + Math.sin(a + f) * 3, vx: 0, vy: 0, omur: 7, renk: "#ffffff" });
   }
 }
-let balonlar = [];
+let balonlar = [], dolu = []; // dolu: bu karede çizilen balonların yeri
 function konus(c) { if (c.soz) balonlar.push(c); }
 function balonCiz(c) {
   const harfler = [...c.soz.metin].map((h) => YAZI[h].split(" "));
   const en = harfler.reduce((t, h) => t + h[0].length + 1, -1);
   let x = Math.max(3, Math.min(W - en - 4, Math.round(c.x - en / 2)));
-  const y = Math.max(4, Math.round(c.y - (c.tur === "kedi" ? 33 : 48) * (1 - 0.55 * (c.erime || 0)) + (c.n ? 30 - c.r : 0)));
+  let y = Math.max(4, Math.round(c.y - (c.tur === "kedi" ? 33 : 48) * (1 - 0.55 * (c.erime || 0)) + (c.n ? 30 - c.r : 0)));
+  for (let i = 0; i < 4 && dolu.some((b) => x - 3 < b.x + b.en + 3 && b.x - 3 < x + en + 3 && Math.abs(y - b.y) < 13); i++) y = Math.max(4, y - 13); // Üst üste binen balon yukarı kayar.
+  dolu.push({ x, y, en });
   for (let j = -3; j < 8; j++) for (let i = -3; i < en + 3; i++) {
     const kose = (i === -3 || i === en + 2) && (j === -3 || j === 7);
     if (!kose) nokta(x + i, y + j, i === -3 || i === en + 2 || j === -3 || j === 7 ? LACIVERT : BEYAZ);
@@ -233,41 +241,50 @@ const adamResmi = new Array(AW * AH);
 function adamCiz(c) {
   adamResmi.fill(null);
   const koy = (x, y, r) => { if (x >= 0 && x < AW && y >= 0 && y < AH) adamResmi[y * AW + x] = r; };
-  const bas = (sprite, y0) => sprite.forEach((sira, j) => [...sira].forEach((h, i) => { if (h !== ".") koy(i, y0 + j, BOYA[h]); }));
-  const yuruyor = c.yuru && c.yerde, saskin = savruluyor(dunya, c);
+  const kd = c.kadin, renkler = kd ? KB : BOYA, es = sarilan(dunya, c);
+  const bas = (sprite, y0, k = koy) => sprite.forEach((sira, j) => [...sira].forEach((h, i) => { if (h !== ".") k(i, y0 + j, renkler[h]); }));
+  const kay = es ? (kd ? -1 : 1) * (c.opus ? 2 : 1) : c.opus && c.cift ? c.yon * 2 : 0, egik = es && kd && !c.opus ? 1 : 0; // Başlar birbirine yaslanır.
+  const kafaKoy = (x, y, r) => koy(x + kay, y + egik, r);
+  const ayak = c.terliksiz ? KB.S : KB.T, yuruyor = c.yuru && c.yerde, saskin = savruluyor(dunya, c);
   const hop = yuruyor ? Math.round(Math.abs(Math.sin(c.adimlar))) : 0;
   const govdeY = YERI - 14 - hop + (c.otur ? 1 : 0);
   // Bacaklar: şort, çıplak bacak, ayakkabı
   if (c.otur) for (const [x, y] of [[3, 0], [13, 0]]) for (let j = 0; j < 7; j++) for (let i = 0; i < 6; i++) { // Öne uzanan bacaklar: diz, ayakkabı tabanı
     const kose = (i === 0 || i === 5) && (j === 0 || j === 6);
-    if (!kose) koy(x + i, YERI - 7 + j + y, i === 0 || i === 5 || j === 6 ? LACIVERT : j < 3 ? BOYA.T : j < 4 ? BOYA.S : BEYAZ);
+    if (!kose) koy(x + i, YERI - 7 + j + y, i === 0 || i === 5 || j === 6 ? LACIVERT : kd ? (j < 4 ? KB.P : ayak) : j < 3 ? BOYA.T : j < 4 ? BOYA.S : BEYAZ);
   }
   else if (!saskin) [[6, 0], [12, Math.PI]].forEach(([x, faz], i) => {
     let dx = yuruyor ? Math.round(Math.sin(c.adimlar + faz) * 2) : 0, kalk = yuruyor ? Math.max(0, Math.round(Math.cos(c.adimlar + faz) * 1.6)) : 0;
     if (c.vurus > 34 && i === (c.yon > 0 ? 1 : 0)) { dx = c.yon * 4; kalk = 3; } // Vuruş ayağı
     const alt = YERI - kalk;
     for (let y = govdeY + 8; y < alt; y++) {
-      const ic = y >= alt - 2 ? BEYAZ : y < govdeY + 11 ? (y === govdeY + 10 ? BOYA.t : BOYA.T) : BOYA.S, kay = Math.round((dx * (y - govdeY - 7)) / 6);
+      const ic = kd ? (y >= alt - 2 ? ayak : KB.P) : y >= alt - 2 ? BEYAZ : y < govdeY + 11 ? (y === govdeY + 10 ? BOYA.t : BOYA.T) : BOYA.S, kay = Math.round((dx * (y - govdeY - 7)) / 6);
       for (let k = 0; k < 4; k++) koy(x + k + kay, y, k === 0 || k === 3 || y === alt - 1 ? LACIVERT : ic);
     }
   });
-  bas(saskin ? GOVDE.map((r, j) => (j < 2 ? r : "......" + r.slice(6, 16) + "......")) : GOVDE, govdeY);
+  const govde = kd ? KADIN_GOVDE : GOVDE;
+  bas(saskin ? govde.map((r, j) => (j < 2 ? r : "......" + r.slice(6, 16) + "......")) : govde, govdeY);
+  if (kd && !saskin) for (const [x, y] of DOVME) koy(x, govdeY + y, KB.D);
   const kafaY = govdeY - 12;
-  bas(KAFA, kafaY);
+  if (kd) bas(KADIN_KAFA, kafaY - 3, kafaKoy); else bas(KAFA, kafaY, kafaKoy);
   // Mavi gözler imleci izler.
   const im = c.bak || dunya.imlec, bx = c.x + Math.sin(c.aci) * 15, by = c.y - Math.cos(c.aci) * 15;
   const ox = im ? Math.sign(Math.round((im.x - bx) / 10)) : c.yon;
   const oy = im ? (im.y < by - 8 ? 0 : 1) : 1;
   for (const gx of [7, 12]) for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
-    const goz = c.kirp < 0 && !saskin ? (j ? LACIVERT : BOYA.S) : null;
+    const goz = (c.kirp < 0 || c.opus) && !saskin ? (j ? LACIVERT : renkler.S) : null;
     // Göz bebeği 2 sütun mavi; ortadayken tek beyaz solda kalır.
     const mavi = ox < 0 ? i < 2 : i > 0;
-    koy(gx + i, kafaY + 4 + j, goz || (mavi ? (j === oy && i === 1 ? LACIVERT : BOYA.G) : BEYAZ));
+    kafaKoy(gx + i, kafaY + 4 + j, goz || (mavi ? (j === oy && i === 1 ? LACIVERT : kd ? KB.I : BOYA.G) : BEYAZ));
   }
-  morar(c, koy, kafaY, saskin);
-  if (c.sapkasiz) bas(SAC, kafaY - 2);
-  else bas(SAPKA, kafaY - 6 - (c.bayilma ? 2 : Math.round(c.sapka)));
-  if (c.otur) sigaraCiz(c, koy, kafaY);
+  if (kd) kadinSusu(c, kafaKoy, kafaY - 3, saskin);
+  else {
+    morar(c, kafaKoy, kafaY, saskin);
+    if (c.sapkasiz) bas(SAC, kafaY - 2, kafaKoy);
+    else bas(SAPKA, kafaY - 6 - (c.bayilma ? 2 : Math.round(c.sapka)), kafaKoy);
+    if (c.otur && !c.opus) sigaraCiz(c, (x, y, r) => kafaKoy(AW - 1 - x, y, r), kafaY);
+  }
+  if (c.cift?.tur === "ozcekim" && c.cift.bas) for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) koy((c.yon > 0 ? 0 : 18) + i, govdeY - 3 + j, i % 3 && j % 5 ? HUCRE[BUZ] : LACIVERT); // Telefon
   if (saskin && c.uzuv) uzuvCiz(c, 2, 4); // Bacaklar gövdenin arkasında
   if (c.atki) for (let y = 0; y < 3; y++) for (let x = 6; x < 16; x++) koy(x, kafaY + 12 + y, y === 2 || x === 6 || x === 15 ? LACIVERT : x % 4 === 1 ? BEYAZ : KIRMIZI);
 
@@ -279,6 +296,7 @@ function adamCiz(c) {
     const x0 = Math.round(c.x) + titre - AW / 2, y0 = Math.round(taban) - YERI;
     for (let n = 0; n < adamResmi.length; n++) if (adamResmi[n]) nokta(x0 + (n % AW), y0 + Math.floor(n / AW), adamResmi[n]);
     if (saskin && c.uzuv) uzuvCiz(c, 0, 2);
+    if (es && kd) sarilanKol(c);
     return;
   }
   const u = 70;
@@ -289,6 +307,33 @@ function adamCiz(c) {
   }
   if (saskin && c.uzuv) uzuvCiz(c, 0, 2);
 }
+// Küpe, çiçek, dağınık saç
+function kadinSusu(c, koy, y, saskin) {
+  const sal = Math.max(-1, Math.min(1, Math.round(-c.vx * 0.8 + Math.sin(dunya.zaman * 0.05) * 0.6)));
+  for (const x of [5, 16]) for (const [i, j, r] of KUPE) koy(x + i + (j > 2 ? sal : 0), y + 11 + j, KB[r]);
+  if (saskin || c.dagin > 0) for (const [i, j] of [[4, 0], [8, -1], [9, -2], [15, -1], [17, 0], [1, 8], [20, 6], [1, 13], [20, 14]]) koy(i, y + j, KB.E);
+  if (saskin) for (const x of [9, 10, 11, 12]) koy(x, y + 12, KB.l);
+  if (c.cicek) for (const [i, j] of [[1, 0], [0, 1], [2, 1], [1, 2]]) koy(15 + i, y + 3 + j, HUCRE[c.cicek]), koy(16, y + 4, HUCRE[KUM + 4]);
+}
+function sarilanKol(c) { // Adamın, omzunun arkasından dolanan eli
+  const x = Math.round(c.x) + 5, y = Math.round(c.y + c.r) - 8;
+  for (let j = 0; j < 5; j++) for (let i = 0; i < 6; i++) {
+    if ((i === 0 || i === 5) && (j === 0 || j === 4)) continue;
+    nokta(x + i, y + j, !i || i === 5 || !j || j === 4 ? LACIVERT : i > 3 ? BOYA.J : BOYA.S);
+  }
+}
+function terlikCiz(c) {
+  const cs = Math.cos(c.aci), sn = Math.sin(c.aci);
+  for (let j = Math.floor(c.y - 8); j < c.y + 8; j++) for (let i = Math.floor(c.x - 8); i < c.x + 8; i++) {
+    const dx = i + 0.5 - c.x, dy = j + 0.5 - c.y, h = TERLIK[Math.floor(-dx * sn + dy * cs + 3)]?.[Math.floor(dx * cs + dy * sn + 5.5)];
+    if (h && h !== ".") nokta(i, j, KB[h]);
+  }
+}
+const KALP_RENGI = { K: LACIVERT, R: rgb("#f0386b"), W: BEYAZ };
+function kalpCiz(k) {
+  const s = KALP[k.boy], x = Math.round(k.x - s[0].length / 2), y = Math.round(k.y - s.length / 2), a = Math.min(1, k.omur / 30);
+  s.forEach((sira, j) => [...sira].forEach((h, i) => { if (h !== ".") nokta(x + i, y + j, KALP_RENGI[h], a); }));
+}
 // Savrulan kol ve bacaklar: önce kalın çizgi, üstüne renk.
 function uzuvCiz(c, bas, son) {
   for (let k = bas; k < son; k++) {
@@ -296,7 +341,7 @@ function uzuvCiz(c, bas, son) {
     for (let i = 1; i < l.length; i++) for (let t = 0; t < 1; t += 0.34) yol.push([l[i - 1].x + (l[i].x - l[i - 1].x) * t, l[i - 1].y + (l[i].y - l[i - 1].y) * t, i - 1 + t]);
     for (const [x, y] of yol) for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) if ((i > -1 && i < 2) || (j > -1 && j < 2)) nokta(Math.floor(x) + i, Math.floor(y) + j, LACIVERT);
     for (const [x, y, u] of yol) {
-      const r = k < 2 ? (u > 3 ? BOYA.S : BOYA.J) : u < 1.7 ? BOYA.T : u > 3 ? BEYAZ : BOYA.S;
+      const r = c.kadin ? (k < 2 ? KB.S : u > 3 ? (c.terliksiz ? KB.S : KB.T) : KB.P) : k < 2 ? (u > 3 ? BOYA.S : BOYA.J) : u < 1.7 ? BOYA.T : u > 3 ? BEYAZ : BOYA.S;
       for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) nokta(Math.floor(x) + i, Math.floor(y) + j, r);
     }
   }
@@ -495,23 +540,23 @@ function kardanCiz(c) {
   for (let i = 0; i < 4; i++) nokta(x + bak * (1 + i), y, HAVUC);
   for (const j of [-3, 1]) nokta(Math.round(g.x) + bak, Math.round(g.y) + j, LACIVERT);
 }
-const YESIL = rgb("#2f9e58"), ACIK_YESIL = rgb("#5cc47e"), KOYU_YESIL = rgb("#1c6f3c"), DUMAN = rgb("#ffffff");
+const KOLTUK = rgb("#d92f3a"), ACIK_KOLTUK = rgb("#f2656a"), KOYU_KOLTUK = rgb("#a11c2c"), DUMAN = rgb("#ffffff");
 const dolgu = (x, y, en, boy, ic, golge) => { // Köşesi kırpılmış, konturlu minder
   for (let j = 0; j < boy; j++) for (let i = 0; i < en; i++) {
     const kx = Math.min(i, en - 1 - i), ky = Math.min(j, boy - 1 - j);
     if (kx + ky < 2) continue;
-    nokta(x + i, y + j, !kx || !ky || kx + ky === 2 ? LACIVERT : j === 1 ? ACIK_YESIL : j > boy - 4 ? golge : ic);
+    nokta(x + i, y + j, !kx || !ky || kx + ky === 2 ? LACIVERT : j === 1 ? ACIK_KOLTUK : j > boy - 4 ? golge : ic);
   }
 };
 function koltukCiz(c) { // Arkalık, oturak, ayaklar
   const x = Math.round(c.x), y = Math.round(c.y + c.r);
-  for (const i of [-14, 11]) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) nokta(x + i + k, y - 1 - j, KOYU_TAHTA);
-  dolgu(x - 13, y - 28, 26, 24, YESIL, KOYU_YESIL);
-  dolgu(x - 11, y - 11, 22, 9, YESIL, KOYU_YESIL);
+  for (const i of [-24, 21]) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) nokta(x + i + k, y - 1 - j, KOYU_TAHTA);
+  for (const i of [-23, 0]) dolgu(x + i, y - 28, 23, 24, KOLTUK, KOYU_KOLTUK);
+  for (const i of [-21, 0]) dolgu(x + i, y - 11, 21, 9, KOLTUK, KOYU_KOLTUK);
 }
 function kolluklariCiz(c) {
   const x = Math.round(c.x), y = Math.round(c.y + c.r);
-  for (const i of [-17, 10]) dolgu(x + i, y - 17, 7, 15, YESIL, KOYU_YESIL);
+  for (const i of [-27, 20]) dolgu(x + i, y - 17, 7, 15, KOLTUK, KOYU_KOLTUK);
 }
 function sigaraCiz(c, koy, kafaY) { // Ağzının kenarında; nefes çekerken eli gider, kor parlar.
   const cek = cekiyor(c), y = kafaY + 9;
@@ -527,7 +572,7 @@ function dumanCiz() {
     for (let j = -u; j <= u; j++) for (let i = -u; i <= u; i++) if (i * i + j * j <= u * u + 0.5) nokta(x + i, y + j, DUMAN, a);
   }
 }
-const CIZER = { koltuk: koltukCiz, kartopu: (c) => daireCiz(c, karYuzeyi(c.r)), kardan: kardanCiz, kedi: kediCiz, sapka: sapkaCiz, slime: slimeCiz, top: topCiz, bomba: bombaCiz, adam: adamCiz, canavar: canavarCiz };
+const CIZER = { koltuk: koltukCiz, kartopu: (c) => daireCiz(c, karYuzeyi(c.r)), kardan: kardanCiz, kedi: kediCiz, sapka: sapkaCiz, terlik: terlikCiz, slime: slimeCiz, top: topCiz, bomba: bombaCiz, adam: adamCiz, canavar: canavarCiz };
 const ALEV = ["#ffffff", "#ffe08a", "#ff7a1a", "#e8352e"].map(rgb);
 const gokYeri = () => ({ x: Math.round(W / 2), y: 12, r: 7 + Math.round(sicak(dunya) * 3) });
 const YILDIZ = Array.from({ length: 46 }, () => [Math.random(), Math.random() * 0.8, Math.random() * 6]);
@@ -688,7 +733,9 @@ function ciz() {
     if (t.hava && t.t === SU) for (let i = 1; i < 5; i++) nokta(Math.floor(t.x - t.vx * i * 0.2), y - i, HUCRE[SU], 0.7);
   }
   if (dunya.sapan) sapanArka(dunya.sapan);
-  const sirali = dunya.cisimler.some((c) => c.yutan) ? [...dunya.cisimler].sort((a, b) => !!b.yutan - !!a.yutan) : dunya.cisimler; // Yutulan, slime'ın arkasında çizilir.
+  // Yutulan slime'ın arkasında; koltuktakiler, sarılan ve kucaktaki kedi sırayla önde çizilir.
+  const sira = (c) => (c.yutan ? -1 : c.kucak ? 3 : c.otur ? (c.kadin ? 2 : 1) : 0);
+  const sirali = dunya.cisimler.some(sira) ? [...dunya.cisimler].sort((a, b) => sira(a) - sira(b)) : dunya.cisimler;
   for (const c of sirali) {
     if (c.atki && !c.askida && c.erime < 0.3) atkiCiz(c.atki);
     const titre = c.donuk > 0.45 && !c.buz && !c.n && c.tur !== "koltuk" ? (dunya.zaman % 6 < 3 ? 0.6 : -0.6) : 0; // Soğuktan titrer.
@@ -707,13 +754,15 @@ function ciz() {
     if (a.omur > 20) nokta(x + 1, y, r, 0.7);
   }
   dumanCiz();
+  dunya.kalpler.forEach(kalpCiz);
   dunya.simsekler.forEach(simsekCiz);
   for (const u of harfler.ucanlar) nokta(Math.floor(u.x), Math.floor(u.y), HUCRE[HARF]);
   for (const l of harfler.liste) { if (l.isin) isinCiz(l.isin); if (l.eylem === "delik") delikCiz(l); }
   dunya.dalgalar.forEach(dalgaCiz);
   havaCiz();
   gozCiz();
-  balonlar.forEach(balonCiz);
+  dolu = [];
+  balonlar.sort((a, b) => b.y - a.y).forEach(balonCiz);
   for (const i of dunya.isiklar) nokta(Math.floor(i.x), Math.floor(i.y), (isikRengi[i.renk] ??= rgb(i.renk)));
   if (gecis) {
     const g = gokYeri();
@@ -792,6 +841,7 @@ tuval.addEventListener("pointerdown", (e) => {
     basis = { id: e.pointerId, sapan: true };
     return uyandir();
   }
+  if (kalpPatlat(dunya, k.x, k.y)) return uyandir();
   let c = dunya.bul(k.x, k.y);
   if (s && !c && s.direkte(k.x, k.y)) {
     s.tasiniyor = true;

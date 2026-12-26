@@ -1,6 +1,7 @@
-// İki kedi: gezer, oturur, uyur; yakınına gelene tıslar, gitmezse pati atar.
-// Birbirleriyle takılır, kovalamaca oynar, kavga eder; arada sahiplerinin yüzüne atlarlar.
+// Kedi: gezer, oturur, uyur; yakınına gelene tıslar, gitmezse pati atar; arada adamın yüzüne atlar, koltuktakilerin kucağına çıkar.
+// Sahnede ikinci bir kedi varsa onunla takılır, kovalamaca oynar, kavga eder.
 import { sapkaUc } from "./adam.js";
+import { kucakAdim, kucakla } from "./koltuk.js";
 
 const rast = (a, b) => a + Math.random() * (b - a);
 const sinirla = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -32,7 +33,7 @@ export function miyavla(d, c) {
 export function urk(d, c, vx, vy) { // Yandı, ıslandı, patladı.
   miyavla(d, c);
   c.uykuda = false;
-  c.plan = c.kavga = c.tirnak = null;
+  c.kucak = c.plan = c.kavga = c.tirnak = null;
   gec(c, "kos", 90);
   c.vx = vx; c.vy = vy;
   c.yerde = 0;
@@ -56,7 +57,11 @@ function planAdim(d, c) {
   const dx = h.x - c.x, dy = basY(h) - c.y, u = Math.abs(dx);
   c.bakis = Math.sign(dx) || 1;
   c.sure = 5;
-  if (p.tur === "saldir") {
+  if (p.tur === "kucak") {
+    if (!d.cisimler.some((a) => a.otur?.k === o)) { c.plan = null; return; }
+    c.durum = u > 60 ? "kos" : "yuru";
+    if (u < 34) { kucakla(c, o); d.olay("mir"); }
+  } else if (p.tur === "saldir") {
     c.durum = u > 70 || p.t % 90 < 60 ? "kos" : "pusu"; // Yaklaşınca sinip bekler.
     if (u < 34) { sicra(c, dx * 1.5, dy); d.olay("miyav"); }
   } else if (p.tur === "takil") {
@@ -189,7 +194,7 @@ function tirnakAdim(d, c) {
   if (k.t === 60) { cizik(d, o); d.olay("pati"); }
 }
 export function kediTepki(d, c, ad, x, y, o) {
-  if (o === c || c.uykuda) return;
+  if (o === c || c.uykuda || c.kucak) return;
   if (ad === "yutma") { if (!c.kavga && !c.tirnak && Math.hypot(c.x - x, c.y - y) < 200) { miyavla(d, c); planla(d, c, "kovala", o.yutan, 260); } return; }
   const dx = c.x - x, u = Math.hypot(dx, c.y - y), yon = Math.sign(dx) || 1;
   if (ad === "patla" && u < 150) { urk(d, c, yon * (3.4 - u / 90), -4.8 + u / 60); c.kabar = 150; }
@@ -201,7 +206,9 @@ export function kediTepki(d, c, ad, x, y, o) {
 // Kendi haline kalınca ne yapsın? Uygun olanlardan ağırlığına göre biri seçilir.
 function planSec(d, c) {
   const l = [], koy = (agirlik, is) => l.push([agirlik, is]), soguk = d.isi < -0.6;
-  const o = oteki(d, c), adam = d.cisimler.find((a) => a.tur === "adam" && !a.bayilma && !a.askida && !a.buz && a !== d.tutulan && Math.abs(a.y - c.y) < 30);
+  const o = oteki(d, c), insan = d.cisimler.filter((a) => a.tur === "adam" && !a.bayilma && !a.askida && !a.buz && a !== d.tutulan && !a.otur && Math.abs(a.y - c.y) < 30), adam = insan[Math.floor(Math.random() * insan.length)];
+  const cift = d.cisimler.filter((a) => a.otur), k = cift[1]?.otur.k; // İkisi de oturunca kucak hazır.
+  if (k && Math.abs(k.y - c.y) < 12 && !d.cisimler.some((q) => q.kucak || q.plan?.tur === "kucak")) koy(9, () => { planla(d, c, "kucak", k, 500); });
   const mesgul = d.cisimler.some((k) => k !== c && k.tur === "kedi" && (k.tirnak || k.plan?.o === adam));
   if (o && !o.plan && o.yerde && Math.abs(o.y - c.y) < 40 && d.kediSon < d.zaman) {
     koy(3, () => { planla(d, c, "kovala", o, 260); });
@@ -213,13 +220,13 @@ function planSec(d, c) {
     koy(2.5, () => { planla(d, c, "surtun", adam, 420); });
     koy(2.2, () => { planla(d, c, "omuz", adam, 300); });
     koy(1.6, () => { planla(d, c, "takip", adam, 320); });
-    if (d.saldiriSon < d.zaman && !soguk) koy(3, () => {
+    if (d.saldiriSon < d.zaman && !soguk && !adam.kadin) koy(3, () => {
       d.saldiriSon = d.zaman + 1100;
       planla(d, c, "saldir", adam, 420);
       if (o && !o.plan && Math.random() < 0.3) planla(d, o, "saldir", adam, 420); // İkisi birden
     });
   }
-  const t = d.cisimler.find((a) => (a.tur === "top" || a.tur === "sapka" || a.tur === "kartopu") && !a.askida && !a.av && a !== d.tutulan && Math.abs(a.y - c.y) < 24 && Math.abs(a.x - c.x) < 170);
+  const t = d.cisimler.find((a) => (a.tur === "top" || a.tur === "sapka" || a.tur === "terlik" || a.tur === "kartopu") && !a.askida && !a.av && a !== d.tutulan && Math.abs(a.y - c.y) < 24 && Math.abs(a.x - c.x) < 170);
   if (t) koy(2, () => { planla(d, c, "kovala", t, 220); });
   koy(3.5, null);
   let z = Math.random() * l.reduce((q, [a]) => q + a, 0);
@@ -282,6 +289,7 @@ export function kediAdim(d, c) {
   if (c.oksar) { c.oksar = c.durum === "otur" ? c.oksar - 1 : 0; if (c.oksar % 45 === 1) kalp(d, c.x + c.bakis * 9, c.y - 14, 4); }
   if (c.sumuk) sumukAdim(d, c);
   c.kirp = c.kirp <= -7 ? rast(80, 280) : c.kirp - 1;
+  if (c.kucak && kucakAdim(d, c)) return;
   if (tutuluyor) { c.kavga = c.tirnak = c.plan = null; c.uykuda = false; }
   if (c.kavga) kavgaAdim(d, c);
   else if (c.tirnak) tirnakAdim(d, c);
