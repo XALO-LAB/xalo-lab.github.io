@@ -72,6 +72,7 @@ Son komut değişen her dosya için çalışır, çakışan yerleri işaretler. 
 - Yeni pencere eklerken `kaynak/js/pencere.js` içindeki `LISTE`'ye yaz. Açılma sesi ve animasyonu oradan gelir, pencereye ayrıca koyma. Islaklık `islak.js`, vuruş titreşimi `game.js` içinde `titret`.
 - Saat ve hava odanın `world` değerinden ve oda saatinden hesaplanır (`gun.js`), bu yüzden herkeste aynıdır.
 - Sandık ve göktaşı odanın ortak değeridir (`olay`). Ak geyiği Gönen'in, martıyı Kartal'ın sahibi yürütür. Odun, taş, şişe, tavuk ve nal oyunlarında olan biten ötekilerde de görünür, puan oynayanındır.
+- Kartal TV'sinin konsolu `konsol.js`: oyunlar kendi sitelerinden `sandbox` çerçevede açılır, dosyaları depoya girmez. Yeni kaset `KASETLER` listesine bir satırdır; o sitenin çerçevede gösterilmeye izin vermesi gerekir.
 - v22'ye kadar oyuna yama uygulanıyordu (`yamalar.mjs`); yamalar kaynakla birleşti, eski hali git geçmişindedir.
 - Hazine izi, gizli hedefler, orman koşusu, mantarlar, UFO, balık, posta turu ve ateş böcekleri her oyuncunun kendisinedir.
 
