@@ -1,5 +1,6 @@
 
 import * as T from './three.js'
+import {yaziGelince} from './assets.js'
 // ═══════════════ v15 skor ve istatistik katmanı ═══════════════
 // Sunucu sözleşmesi (çevrimdışı sürümde build.py içindeki taklit yanıtlar, canlıda aynı adresler sunucuda karşılanır):
 //   GET  /api/scores            → {users:[ad], games:{oyun:{ad:{best,total,plays,at}}}, stats:{ad:{anahtar:sayı}}}
@@ -113,7 +114,7 @@ glow(col=>{c.strokeStyle=col;c.lineWidth=b.light?11:col===n?14:9;c.strokeText(t,
  }
  // noktadan yöne ışın: çarptığı duvara asar
  function mount(game,x,y,z,dx,dz,w,max=6,light=true){caster.set(new T.Vector3(x,y,z),new T.Vector3(dx,0,dz).normalize());caster.far=max;const hit=caster.intersectObject(scene,true).find(h=>h.object.isMesh&&h.object.visible&&!h.object.isSkinnedMesh&&Math.abs((h.face?h.face.normal.clone().transformDirection(h.object.matrixWorld):new T.Vector3()).dot(caster.ray.direction))>.9);if(!hit)return null;return add(game,hit.point,new T.Vector3(-dx,0,-dz).normalize(),w,light)}
- let dirty=0,zorla=0;scores.on(()=>dirty=1);document.fonts?.ready.then(()=>dirty=zorla=1)
+ let dirty=0,zorla=0;scores.on(()=>dirty=1);yaziGelince(()=>dirty=zorla=1)
  return {add,mount,list,update(){if(dirty){dirty=0;for(const b of list)draw(b,zorla);zorla=0}const t=performance.now()/1000;for(const b of list){const f=(t*.13+b.ph)%7;b.m.opacity=f<.09&&Math.sin(t*90)>0?.55:.97}},visible(v){list.forEach(b=>b.g.visible=b.garden?!v:v)}}
 }
 

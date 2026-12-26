@@ -1,5 +1,5 @@
 import * as T from './three.js'
-import {loadModel} from './assets.js'
+import {loadModel,yaziGelince} from './assets.js'
 // ═══════════════ v49 bowling pisti ═══════════════
 // Terasın sağ kanadında, oyuncu +x yönüne atar. Lobutlar ve top chaos.js'in cisimleri; burası pisti, süpürgeyi, diziciyi,
 // tabelayı, falsoyu ve topu izleyen kamerayı yürütür.
@@ -33,7 +33,7 @@ export function makeBowling({chaos,net,bank,P,yaw,ad,titre,puan,basili,elde,nisa
   if(!son.ad){g.fillStyle='#ffd23f';g.font='900 104px Outfit, Arial Black';g.fillText('Topu al, at',512,180);doku.needsUpdate=true;return}
   const st=son.a===10,yz=n=>n<0?'':n===0?'–':String(n);g.fillStyle='#fff7ea';g.textAlign='left';let a=son.ad.slice(0,16),px=78;do g.font='800 '+px+'px Outfit, Arial';while(g.measureText(a).width>390&&(px-=4)>34);g.fillText(a,36,186);g.textAlign='center'
   kutu(446,st?'X':yz(son.a));kutu(612,!st&&son.b>=0&&son.a+son.b===10?'/':yz(son.b));g.fillStyle='#d4ff1e';g.font='900 118px Outfit, Arial Black';g.fillText(String(son.top),898,186);g.fillStyle='#ffd23f';g.font='700 40px Outfit, Arial';g.fillText('Bu el',604,52);g.fillText('Toplam',898,52);doku.needsUpdate=true}
- ciz();document.fonts?.load('900 100px Outfit').then(ciz,()=>{})
+ ciz();yaziGelince(ciz)
  const N=40,amp=new T.InstancedMesh(new T.SphereGeometry(.017,10,8),new T.MeshBasicMaterial({toneMapped:false}),N),m4=new T.Matrix4(),renk=new T.Color();for(let i=0;i<N;i++){const u=i/N*2.96;let x,y;if(u<1.1){x=-.55+u;y=.19}else if(u<1.48){x=.55;y=.19-(u-1.1)}else if(u<2.58){x=.55-(u-1.48);y=-.19}else{x=-.55;y=-.19+(u-2.58)}amp.setMatrixAt(i,m4.makeTranslation(x,.89+y,-.225));amp.setColorAt(i,renk.set('#ffd23f'))}amp.visible=false;amp.frustumCulled=false;kok.add(amp);let ampT=0
  // ── lobutlar
  const y_=new T.Vector3(),dik=b=>!b.dead&&b.pos.y<.32&&y_.set(0,1,0).applyQuaternion(b.mesh.quaternion).y>.8,maske=()=>chaos.lobutlar.reduce((m,b)=>m|(dik(b)?1<<b.sira:0),0),say=m=>{let n=0;for(;m;m&=m-1)n++;return n}

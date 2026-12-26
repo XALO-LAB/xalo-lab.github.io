@@ -1,4 +1,5 @@
 
+import {makeBasketYer} from './basketyer.js'
 import * as T from './three.js'
 import {loadModel} from './assets.js'
 import {mergeGeometries} from './BufferGeometryUtils.js'
@@ -12,6 +13,7 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
  let built=false,dart=null,hoop=null,session=null,chest=null
  const cx=(tb[0]+tb[1])/2,cz=(tb[2]+tb[3])/2
  function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
+ const OKLAR=['kirmizi','mavi','sari','yesil'],okM={}
  const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]
  const std=o=>new T.MeshStandardMaterial({roughness:.6,...o})
  const basketTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#e0661f';g.fillRect(0,0,w,h);g.strokeStyle='#2a140a';g.lineWidth=3;g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.moveTo(w/4,0);g.lineTo(w/4,h);g.moveTo(w*3/4,0);g.lineTo(w*3/4,h);g.stroke();for(let i=0;i<1500;i++){g.fillStyle='rgba(0,0,0,'+rnd()*.15+')';g.fillRect(rnd()*w,rnd()*h,1,1)}})
@@ -21,16 +23,18 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
   // ── Dart: sehpalı tahta
   {const x=8.86,z=2.86,g=new T.Group();g.position.set(x,0,z)
    const ang=-pi/2;g.rotation.y=ang
-   const cab=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#15201b';g.fillRect(0,0,w,h);for(let i=0;i<5200;i++){g.fillStyle=rnd()<.5?'#ffffff08':'#00000022';g.fillRect(rnd()*w,rnd()*h,2,2)}g.strokeStyle='#c9a24a';g.lineWidth=5;g.strokeRect(16,16,w-32,h-32)})
-   const back=new T.Mesh(new T.CylinderGeometry(.36,.36,.03,48),std({color:'#17181a',roughness:.95}));back.rotation.x=pi/2;back.position.set(0,1.73,-.03);const panel=new T.Mesh(new T.BoxGeometry(.86,.86,.02),std({map:cab,roughness:.9}));panel.position.set(0,1.73,-.052);const lamp=new T.Mesh(new T.BoxGeometry(.5,.025,.05),std({color:'#1b1c1f',metalness:.7,roughness:.35}));lamp.position.set(0,2.2,.05);const strip=new T.Mesh(new T.BoxGeometry(.46,.008,.03),new T.MeshBasicMaterial({color:'#fff0cf',toneMapped:false}));strip.position.set(0,2.186,.05)
-   loadModel('Dartboard').then(m=>{if(!m)return;m.scene.position.set(0,1.73,-.014);m.scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true});g.add(m.scene)})
+   const raf=[],yuz=new T.Mesh(new T.CircleGeometry(.2301,72),std({roughness:.8}));yuz.position.set(0,1.73,.012);yuz.visible=false;yuz.receiveShadow=true
+   new T.TextureLoader().load('assets/saha/dart-yuz.webp',t=>{t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;yuz.material.map=t;yuz.material.needsUpdate=true;yuz.visible=true})
+   Promise.all([loadModel('saha/dart_kose'),loadModel('saha/dartlar')]).then(([k,o])=>{const parlat=q=>q.traverse(m=>{if(m.isMesh){m.castShadow=m.receiveShadow=true;Object.assign(m.material,{roughness:.55,metalness:0,envMapIntensity:.8});if(m.material.map)m.material.map.anisotropy=8}})
+    if(k){parlat(k.scene);k.scene.position.set(0,1.73,0);g.add(k.scene)}
+    if(o){parlat(o.scene);for(const n of OKLAR){const m=o.scene.getObjectByName('dart_'+n);if(m){m.position.set(0,0,0);okM[n]=m}}[-.16,-.11,-.06].forEach(x=>{const m=okM.kirmizi.clone();m.position.set(x,1.73-.374,.05);m.rotation.y=1.2;g.add(m);raf.push(m)})}})
    const mat=new T.Mesh(new T.BoxGeometry(.5,.01,.05),std({color:'#f0c84a'}));
-   g.add(back,panel,lamp,strip);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
+   g.add(yuz);const isik=new T.PointLight('#ffe2b0',0,2.2,2);isik.position.set(0,2.2,.28);g.add(isik);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
    root.add(g)
    const fwd=new T.Vector3(sin(ang),0,cos(ang))
    chaos.targets.push({env:'k',x:x+fwd.x*.03,y:1.73,z:z+fwd.z*.03,r:.23,on(b,v,p){const d=hypot(p.y-1.73,(p.x-x)*fwd.z-(p.z-z)*fwd.x),s=d<.045?50:d<.09?25:d<.17?10:5;chaos.floatText('+'+s,x,2.15,z,s>=25);bank?.play('impact_wood_medium',{vol:.5,rate:1.3});chaos.event(s===50?'bull':'propShot',s,p)}})
    const line=new T.Vector3(x,0,z).addScaledVector(fwd,2.37);mat.position.copy(line);mat.position.y=.006;mat.rotation.y=ang;root.add(mat)
-   dart={g,center:new T.Vector3(x,1.73,z).addScaledVector(fwd,.03),fwd,right:new T.Vector3(cos(ang),0,-sin(ang)),line,stuck:[]}
+   dart={g,center:new T.Vector3(x,1.73,z).addScaledVector(fwd,.03),fwd,right:new T.Vector3(cos(ang),0,-sin(ang)),line,stuck:[],raf,isik,yer:g,kam:0}
   }
   {const [x,z]=spot(tb[0]+1.15,tb[3]-.75,.55);chests.k=makeChest(root,x,z,atan2(cx-x,cz-z))}
   hoops.k=makeHoop(root,{x:-.95,wall:-.06,s:-1,L3:5.2,arc:(u,v)=>{try{return u<3.3&&chaos.terrace.some(([a,b])=>hypot(a-u,b-v)<.42)}catch{return false}}});select()
@@ -69,9 +73,11 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    const halka={c:rimC,R:RR,r:.0105,ag:NH,kol:[-D*(RR+.15),-D*RR],onHit:(b,v)=>{hoop.vib=min(1,hoop.vib+v*.12)}};chaos.rings.push(halka);chaos.planes.push({p:new T.Vector3(x,cy,wall+D*(F+.0175)),n:fwd.clone(),u:right.clone(),w:BW/2,h:BH/2,e:.62})
    // saha çizgileri: üç sayı yayı ve atış çizgisi
    const paint=new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.62,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),arcs=[];for(let i=0;i<72;i++){const a0=i/72*pi,a1=(i+1)/72*pi,am=(a0+a1)/2,px=rimC.x+cos(am)*L3,pz=rimC.z+D*sin(am)*L3;if(!arc(px,pz))continue;const q=new T.RingGeometry(L3-.028,L3+.028,1,1,a0,a1-a0);arcs.push(q)}
-   if(arcs.length){const A=new T.Mesh(mergeGeometries(arcs),paint);A.rotation.x=-pi/2;if(D>0)A.rotation.z=pi;A.position.set(rimC.x,fy,rimC.z);root.add(A)}
-   let shot=new T.Vector3(rimC.x,0,rimC.z+D*3.6);if(!pole){const [sx,sz]=spot(shot.x,shot.z,.4);shot.set(sx,0,sz)}for(const [w,d,px,pz] of [[1.8,.055,0,-3.6],[.055,2.9,-.9,-2.15],[.055,2.9,.9,-2.15]]){const q=new T.Mesh(new T.PlaneGeometry(w,d),paint);q.rotation.x=-pi/2;q.position.set(rimC.x+px,fy,rimC.z-D*pz);root.add(q)}
-   hoop={g,rimC,fwd,right,shot,net,halka,fU,cik:0,swx:0,swz:0,svx:0,svz:0,rimG,netY:0,vib:0,vt:0,board:{x,y:cy,z:wall+D*(F+.0175),w:BW/2,h:BH/2},three:L3,R:RR,s:D}
+   if(arcs.length&&!pole){const A=new T.Mesh(mergeGeometries(arcs),paint);A.rotation.x=-pi/2;if(D>0)A.rotation.z=pi;A.position.set(rimC.x,fy,rimC.z);root.add(A)}
+   let shot=new T.Vector3(rimC.x,0,rimC.z+D*3.6);if(!pole){const [sx,sz]=spot(shot.x,shot.z,.4);shot.set(sx,0,sz)}if(!pole)for(const [w,d,px,pz] of [[1.8,.055,0,-3.6],[.055,2.9,-.9,-2.15],[.055,2.9,.9,-2.15]]){const q=new T.Mesh(new T.PlaneGeometry(w,d),paint);q.rotation.x=-pi/2;q.position.set(rimC.x+px,fy,rimC.z-D*pz);root.add(q)}
+   // süre bitiyor: panyanın kırmızı kenarı
+   const kenar=new T.Group(),kM=new T.MeshBasicMaterial({color:'#ff2030',toneMapped:false});for(const [w,h,px,py] of [[BW+.06,.035,0,BH/2],[BW+.06,.035,0,-BH/2],[.035,BH,BW/2+.012,0],[.035,BH,-BW/2-.012,0]]){const q=new T.Mesh(new T.BoxGeometry(w,h,.05),kM);q.position.set(px,cy+py,F);kenar.add(q)}kenar.visible=false;g.add(kenar)
+   hoop={g,kenar,yer:pole?makeBasketYer(root,rimC,L3,fy):null,rimC,fwd,right,shot,net,halka,fU,cik:0,swx:0,swz:0,svx:0,svz:0,rimG,netY:0,vib:0,vt:0,board:{x,y:cy,z:wall+D*(F+.0175),w:BW/2,h:BH/2},three:L3,R:RR,s:D}
    return hoop
   }
  const ballMesh=()=>{const g=new T.Group(),q=new T.Group();q.position.y=-.12;g.add(q);if(ballModel)ballModel(q);else q.add(new T.Mesh(new T.SphereGeometry(.12,28,18),ballMat));g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
@@ -84,7 +90,7 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
  function dartSession(){
   const P=getP(),round={type:'dart',n:0,total:0,list:[]};session=round
   P.x=dart.line.x;P.z=dart.line.z;face(dart.center.x,dart.center.z)
-  notify('Dart · 3 atış',1600)
+  temizle(null);for(const m of dart.raf)m.visible=true;notify('Dart · 3 atış',1600)
   next()
   function next(){
    if(session!==round)return
@@ -93,10 +99,10 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    skill.start({type:'aim',title:'Dart '+(round.n+1)+'/3',wobble:wob,dur:13,hint:'Fareyle nişan al · Shift: nefesini tut · basılı tut, güç yeşildeyken bırak',dots:[0,1,2].map(i=>'<i class="'+(i<round.n?'on':i===round.n?'now':'')+'"></i>').join('')},r=>{
     if(session!==round)return
     round.n++
-    if(r.ok){round.total+=r.score;round.list.push(r.score);fly(r.x,r.y,r.score)
+    if(r.ok){round.total+=r.score;round.list.push(r.score);fly(r.x,r.y,r.score);dartYay?.([r.x,r.y,r.score,round.n])
      if(r.score===50){chaos.event('bull',120);if(getDrunk()>.5)chaos.event('drunkBull',200)}
      else chaos.event('dart',r.score)}
-    setTimeout(next,750)
+    if(!r.ok)dart.kam=0;setTimeout(next,r.ok?1500:750)
    })
   }
   function done(){
@@ -104,20 +110,34 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    const t=round.total;score('dart',t,t)
    notify('Dart bitti · '+t+' puan'+(t>=80?' · Usta!':t>=45?' · Fena değil':' · Kolları sallarken atma'),2200)
    reward?.(Math.round(t/6));if(t>=100)chaos.event('dartPro',150)
-   setTimeout(()=>{for(const d of dart.stuck)root.remove(d);dart.stuck.length=0},7000)
+   setTimeout(()=>{if(!session){temizle(null);for(const m of dart.raf)m.visible=true}},7000)
   }
  }
- const dartGeo=(()=>{const g=new T.Group(),b=new T.Mesh(new T.CylinderGeometry(.006,.004,.11,8),std({color:'#c9cfd6',metalness:.9,roughness:.25}));b.rotation.x=pi/2;const tip=new T.Mesh(new T.ConeGeometry(.003,.03,6),std({color:'#888',metalness:1}));tip.rotation.x=-pi/2;tip.position.z=-.07
-  const f=new T.Mesh(new T.BoxGeometry(.04,.001,.04),std({color:'#ff3d5a'}));f.position.z=.06;const f2=f.clone();f2.rotation.z=pi/2;g.add(b,tip,f,f2);return g})()
+ // herkesin oku kendi renginde: ben kırmızı, öbürleri geliş sırasına göre
+ const renkler=new Map(),okRenk=kim=>{if(!kim)return 'kirmizi';if(!renkler.has(kim))renkler.set(kim,OKLAR[1+renkler.size%3]);return renkler.get(kim)}
+ function temizle(kim){for(const d of dart.stuck.filter(d=>d.userData.kim===kim))root.remove(d);dart.stuck=dart.stuck.filter(d=>d.userData.kim!==kim)}
+ // vurulan bölme yarım saniye parlar
+ function parla(x,y,score){if(!score)return;const r=hypot(x,y)*98,H=.1735/98;let g;if(r<=9.4)g=new T.RingGeometry(r<=3.9?0:3.9*H,(r<=3.9?3.9:9.4)*H,40);else{const w=pi/10,i=Math.round(Math.atan2(x,-y)/w),[a,b]=r>=93.6?[93.6,98]:r>=61.7?[61.7,93.6]:r>=56.9?[56.9,61.7]:[9.4,56.9];g=new T.RingGeometry(a*H,b*H,14,1,pi/2-i*w-w/2,w)}
+  const m=new T.Mesh(g,new T.MeshBasicMaterial({color:score>=50?'#fff3b0':'#d4ff1e',transparent:true,opacity:.95,depthWrite:false,toneMapped:false}));m.position.set(0,1.73,.0155);dart.yer.add(m);const t0=performance.now(),f=()=>{const k=(performance.now()-t0)/650;if(k>=1){dart.yer.remove(m);g.dispose();m.material.dispose();return}m.material.opacity=.95*(1-k)*(.65+.35*cos(k*pi*6));requestAnimationFrame(f)};f()}
+ function puan(x,y,score,to,ben){const r=hypot(x,y)*98,n=r>=93.6&&r<=98?2:r>=56.9&&r<=61.7?3:1;if(!score)return chaos.floatText('Iska',to.x,to.y+.2,to.z);if(n===1)return chaos.floatText('+'+score,to.x,to.y+.16,to.z,score>=25);chaos.floatText(score/n+' × '+n,to.x,to.y+.16,to.z);setTimeout(()=>chaos.floatText('+'+score,to.x,to.y+.2,to.z,true),420)}
  // saplanan ok ucundan titrer, sonra hafifçe sarkmış durur
  function titre(d){const q=d.quaternion.clone(),uc=new T.Vector3(0,0,-.085),yer=d.localToWorld(uc.clone()),y=new T.Quaternion(),X=new T.Vector3(1,0,0),t0=performance.now(),sark=.05+rnd()*.12;const f=()=>{const t=(performance.now()-t0)/1000;d.quaternion.copy(q).multiply(y.setFromAxisAngle(X,-sark*min(1,t*6)+sin(t*95)*.13*Math.exp(-t*9)));d.position.copy(yer).sub(uc.set(0,0,-.085).applyQuaternion(d.quaternion));if(t<.7&&d.parent)requestAnimationFrame(f)};f()}
- function fly(x,y,score){
-  const P=getP(),from=new T.Vector3(P.x,1.55,P.z),to=dart.center.clone().addScaledVector(dart.right,x*.1735).add(new T.Vector3(0,-y*.1735,0)).addScaledVector(dart.fwd,.075)
-  const d=dartGeo.clone();d.position.copy(from);root.add(d);d.lookAt(to);d.rotateY(pi)
+ function fly(x,y,score,kim=null,bas){
+  const P=bas||getP(),from=new T.Vector3(P.x,1.55,P.z),to=dart.center.clone().addScaledVector(dart.right,x*.1735).add(new T.Vector3(0,-y*.1735,0)).addScaledVector(dart.fwd,.075)
+  const m=okM[okRenk(kim)];if(!m)return;const d=m.clone();d.userData.kim=kim;d.position.copy(from);root.add(d);d.lookAt(to);d.rotateY(pi)
+  if(!kim){const q=dart.raf.find(m=>m.visible);if(q)q.visible=false;dart.kam=1;dart.kamT=0}
   const t0=performance.now(),dur=260
-  const tick=()=>{const k=min(1,(performance.now()-t0)/dur);d.position.lerpVectors(from,to,k);d.position.y+=sin(k*pi)*.12;if(k<1)requestAnimationFrame(tick);else{d.lookAt(to.clone().addScaledVector(dart.fwd,-1));d.rotateY(pi);dart.stuck.push(d);titre(d);bank?.play('ollie1',{vol:.5,rate:1.5});chaos.floatText(score?'+'+score:'Iska',to.x,to.y+.25,to.z,score>=50)}}
+  const tick=()=>{const k=min(1,(performance.now()-t0)/dur);d.position.lerpVectors(from,to,k);d.position.y+=sin(k*pi)*.12;if(k<1)requestAnimationFrame(tick);else{d.lookAt(to.clone().addScaledVector(dart.fwd,-1));d.rotateY(pi);dart.stuck.push(d);titre(d);bank?.play('ollie1',{vol:.5,rate:1.5});parla(x,y,score);puan(x,y,score,to)
+   if(score===50){const t1=performance.now(),f=()=>{const u=(performance.now()-t1)/700;dart.isik.intensity=u<1?(sin(u*pi*4)>0?4:0):0;if(u<1)requestAnimationFrame(f)};f();for(let i=0;i<24;i++){const a=i/24*pi*2;chaos.sparks.emit(dart.center.x+dart.fwd.x*.05+dart.right.x*cos(a)*.26,1.73+sin(a)*.26,dart.center.z+dart.fwd.z*.05+dart.right.z*cos(a)*.26,dart.fwd.x*.6+dart.right.x*cos(a),sin(a),dart.fwd.z*.6+dart.right.z*cos(a),{color:'#ffd86a',s:.02,life:.5,g:1,d:2})}}}}
   chaos.swish();tick()
  }
+ // odadakilerin okları: [x,y,puan,kaçıncı]
+ let dartYay=null
+ function dartGelen(d,from,p){if(!dart||!Array.isArray(d)||d.length!==4||!d.every(Number.isFinite)||abs(d[0])>3||abs(d[1])>3)return;if(d[3]===1)temizle(from);if(dart.stuck.filter(q=>q.userData.kim===from).length>2)return;fly(d[0],d[1],d[2],from,p||dart.line);clearTimeout(renkler.sil?.[from]);(renkler.sil||={})[from]=setTimeout(()=>temizle(from),12000)}
+ // ok çıkınca kamera tahtaya yaklaşır, nereye saplandığını gösterir
+ const kB=new T.Vector3(),kH=new T.Vector3()
+ function kamera(cam,dt){if(!dart?.kam||inG)return false;dart.kamT+=dt;if(dart.kamT>1.25||dart.kamT>.4&&!session&&dart.kamT>1.1){dart.kam=0;return false}
+  const k=min(1,dart.kamT/.26),e=k*k*(3-2*k);kH.copy(dart.center).addScaledVector(dart.fwd,1.75-.45*e);kH.y=1.72;cam.position.copy(kH);cam.lookAt(kB.copy(dart.center));cam.fov=50-24*e;cam.updateProjectionMatrix();return true}
  // ── atış: elden çıkan top gerçek fizikle uçar; çemberin içinden aşağı geçerse sayı
  let streak=0
  const falso=v=>{const h=hypot(v.x,v.z)||1;return new T.Vector3(-v.z/h*15,0,v.x/h*15)} // atışın geri dönüşü: panyadan aşağı, çemberden yumuşak seker
@@ -162,6 +182,6 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    hoop.vib*=Math.exp(-dt*4.5);hoop.hang=(hoop.hang||0)*Math.exp(-dt*(hoop.holding?0:6));hoop.rimG.rotation.x=(hoop.holding?.16:0)+sin(hoop.vt*46)*hoop.vib*.07;hoop.net.rotation.x=sin(hoop.vt*9)*hoop.vib*.22}
   if(session){const P=getP(),ref=session.type==='dart'?dart.line:hoop.shot;if(hypot(P.x-ref.x,P.z-ref.z)>1.6){session=null;skill.cancel();notify('Oyundan çıktın.',1000)}}
  }
- return {get oyunda(){return !!session},birak(){session=null;skill.cancel()},uzakTop(from,vel){const m=ballMesh();m.position.copy(from);const b=ballBody(m,{sleep:false});b.vel.copy(vel);b.ang.copy(falso(vel));b.fetch=10;return b},buildGarden,get mode(){return session?.type||''},freeShot,get rim(){return hoop?.rimC},get hoop(){return hoop},slam,matchBall,netFx,slamFx,scorePop,missed(){streak=0},get dart(){return dart},get dartLine(){return dart?.line},get shotSpot(){return hoop?.shot},candidates,update,get active(){return !!session},get chest(){return chest},openChest(){if(chest){chest.target=1;bank?.play('chest',{vol:.8})}}}
+ return {kamera,dartGelen,set dartYay(f){dartYay=f},get oyunda(){return !!session},birak(){session=null;skill.cancel()},uzakTop(from,vel){const m=ballMesh();m.position.copy(from);const b=ballBody(m,{sleep:false});b.vel.copy(vel);b.ang.copy(falso(vel));b.fetch=10;return b},buildGarden,get mode(){return session?.type||''},freeShot,get rim(){return hoop?.rimC},get hoop(){return hoop},slam,matchBall,netFx,slamFx,scorePop,missed(){streak=0},get dart(){return dart},get dartLine(){return dart?.line},get shotSpot(){return hoop?.shot},candidates,update,get active(){return !!session},get chest(){return chest},openChest(){if(chest){chest.target=1;bank?.play('chest',{vol:.8})}}}
 }
 

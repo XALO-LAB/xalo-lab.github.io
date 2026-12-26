@@ -6,7 +6,7 @@ import {makeChaos,BADGES} from './chaos.js'
 import {makeArcade} from './arcade.js'
 import {makeStreamer,makeLoader} from './stream.js'
 import {weatherFx} from './weather.js'
-import {soundBank,loadEnv} from './assets.js'
+import {soundBank,loadEnv,yaziGelince} from './assets.js'
 import {makeLife} from './life.js'
 import {Jump} from './jump.js'
 import {paint} from './skins.js'
@@ -429,7 +429,7 @@ let slide=0
   c.lineWidth=10;c.strokeStyle='#d4ff1e';c.beginPath();c.roundRect(22,22,980,196,28);c.stroke()
   c.save();c.translate(512,132);c.transform(1,0,-.12,1,0,0);c.fillStyle='#d4ff1e';c.font='112px Marker, Outfit, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GÖNEN’E GİDER',-30,0)
   c.fillStyle='#f4ead2';c.font='bold 120px Outfit, sans-serif';c.fillText('→',400,-4);c.restore();tex.needsUpdate=true}
- draw();document.fonts?.load('112px Marker').then(draw).catch(()=>{})
+ draw();yaziGelince(draw)
  const plate=mesh(new T.PlaneGeometry(1.5,.352),new T.MeshBasicMaterial({map:tex,transparent:true,toneMapped:false}),-1.455,3.1,11.05,hall);plate.rotation.y=pi/2;plate.castShadow=false
  for(const dz of [-.55,.55])box(-1.5,3.1,11.05+dz,.07,.04,.04,'#2d3138',0,hall)}
 // Glazed wall seating and table
@@ -2227,7 +2227,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v51';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v52';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2561,6 +2561,7 @@ Object.assign(bombaCtx,{ac:getAC,avatar:()=>avatarV2,ilkKisi:()=>first,govde:()=
  atesler:()=>garden&&G.ready?(G.parts.find(p=>p.name==='yerler')?.fires||[]).filter(f=>f.on).map(f=>({x:f.x+1000,y:f.y,z:f.z+1000,s:f.s})):[],
  dondu(){setAim(false);if(skate.on)skate.bail('Dondun');if(bmx.on)bmx.bail('Dondun');shake=max(shake,.2)},it(x,z){vx=x;vz=z}})
 Object.assign(pvpCtx,{basili:bombaCtx.basili,vektor:bombaCtx.vektor,ilkKisi:()=>first,sarsil:bombaCtx.sarsil,patla:(x,y,z)=>bomba.gorsel(new T.Vector3(x,y,z),6)})
+arcade.dartYay=d=>{if(net.mode)bombaCtx.net.yakin('dt',d)};bombaCtx.net.on('dt',(d,from)=>arcade.dartGelen(d,from,team.peers.get(from)?.actor.object.position))
 const bowling=makeBowling({chaos,net:bombaCtx.net,bank,P,yaw:()=>yaw,ad:pid=>pid?team.peers.get(pid)?.name||'Oyuncu':scores.me(),titre:k=>shake=max(shake,k),puan:bowlPuan,basili:()=>!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||joy[0]||joy[1]),elde:()=>bag.heldEntry()?.kind,nisan:()=>aiming,notify:(t,ms)=>notify(t,ms)})
 const bomba=makeBomba(bombaCtx);ozel=makeOzel(bombaCtx,bomba)
 const saka=makeSaka({scene,cam,P,hero,bank,chaos,notify:(t,ms)=>notify(t,ms),ac:()=>loud?ac:null,ad:()=>team.myName()||account.profile().name||'Sen',peers:()=>team.peers,garden:()=>!!garden,
@@ -2954,6 +2955,7 @@ function camera(dt){
  }
  if(dalis?.cam(cam,dt,yaw,pitch)){shade.visible=false;return}
  if(kanat.kamera(cam,dt,yaw,pitch)){shade.visible=false;smoothedDistance=3.5;fovBase=cam.fov;return}
+ if(arcade.kamera(cam,dt)){shade.visible=hero.visible=false;fovBase=cam.fov;return}
  if(bowling.kamera(cam,dt)){shade.visible=hero.visible=Math.hypot(cam.position.x-P.x,cam.position.z-P.z)>1.1;fovBase=cam.fov;return}
  // Patlama kamerası: yukarıdan dönerek etrafa saçılanı gösterir
  if(!fight.hp&&deathCause==='poop'){hero.visible=shade.visible=false;const a=time.value*.4;cam.position.set(deathAt.x+sin(a)*4.2,gndS+3.1,deathAt.z+cos(a)*4.2);cam.lookAt(deathAt.x,gndS+.4,deathAt.z);cam.fov=62;cam.updateProjectionMatrix();return}

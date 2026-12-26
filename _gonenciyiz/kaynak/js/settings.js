@@ -1,5 +1,5 @@
 
-import {assetURL} from './assets.js'
+import {assetURL,yazilarGeldi} from './assets.js'
 // ═══════════════ v9 ayarlar + tema ═══════════════
 // Görüntü, ses ve erişilebilirlik. Değerler tarayıcıda saklanır, oyun her karede buradan okur.
 const DEF={
@@ -15,7 +15,8 @@ const save=()=>{try{localStorage.setItem('gonenciyiz.settings',JSON.stringify(S)
 // ── yazı tipleri ve logo
 export function loadTheme(){
  const faces=[['Marker','fonts/marker.woff2','400'],['Outfit','fonts/outfit-400.woff2','400'],['Outfit','fonts/outfit-ext-400.woff2','400'],['Outfit','fonts/outfit-700.woff2','700'],['Outfit','fonts/outfit-ext-700.woff2','700'],['Outfit','fonts/outfit-800.woff2','800'],['Outfit','fonts/outfit-ext-800.woff2','800']]
- for(const [f,p,w] of faces){try{const ff=new FontFace(f,`url(${assetURL(p)})`,{weight:w,display:'swap'});ff.load().then(x=>document.fonts.add(x)).catch(()=>{})}catch{}}
+ const bekle=[];for(const [f,p,w] of faces){try{const ff=new FontFace(f,`url(${assetURL(p)})`,{weight:w,display:'swap'});bekle.push(ff.load().then(x=>document.fonts.add(x)).catch(()=>{}))}catch{}}
+ Promise.all(bekle).then(yazilarGeldi)
  document.documentElement.style.setProperty('--logo',`url("${assetURL('ui/logo.png')}")`)
  document.documentElement.style.setProperty('--mascot',`url("${assetURL('ui/mascot.png')}")`)
  document.body.classList.add('v9')
