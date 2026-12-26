@@ -2,6 +2,7 @@
 import * as T from './three.js'
 import {net} from './net.js'
 import {COURT} from './forest.js'
+import {makeTopIsaret,dusecek} from './topis.js'
 // ═══════════════ v22 basket maçı ═══════════════
 // Gönen'deki tek pota, yarı saha. 1v1, 2v2, 3v3. Eksik yerleri bot doldurur. Lobi: takım seçen herkes hazırdır, 5 sn sonra başlar.
 // Kurallar: yay içi 2, dışı 3 sayı. Top el değiştirince önce yayın dışına çıkarılır. 24 saniye süre. Sayıdan sonra top karşı takımın.
@@ -56,8 +57,8 @@ export function makeBasket(ctx){
  const mark=new T.Mesh(new T.ConeGeometry(.11,.2,4),new T.MeshBasicMaterial({color:'#ffffff',toneMapped:false,transparent:true,opacity:.95}));mark.rotation.x=pi;mark.visible=false
  // görünmez kenar: top sahadan çıkmaz, oyun bölünmez
  const wm=()=>new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{k:{value:0},u:{value:0},l:{value:1}},vertexShader:'varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform float k,u,l;varying vec2 q;void main(){float d=abs(q.x-u)*l;gl_FragColor=vec4(vec3(.45,.8,1.)*k*exp(-d*d*.5)*pow(1.-q.y,1.4)*.8,1.);}'}),walls=[]
- let root=null
- function stage(){if(root)return;root=new T.Group();ctx.scene.add(root);root.add(mark);const C=COURT,cx=(C.x0+C.x1)/2,cz=(C.z0+C.z1)/2,W=C.x1-C.x0,D=C.z1-C.z0;for(const [x,z,v,l] of [[C.x0,cz,1,D],[C.x1,cz,1,D],[cx,C.z1,0,W]]){const m=new T.Mesh(new T.PlaneGeometry(l,1.3),wm());m.position.set(O+x,.68,O+z);if(v)m.rotation.y=pi/2;m.material.uniforms.l.value=l;m.visible=false;root.add(m);walls.push(m)}}
+ let root=null,im=null
+ function stage(){if(root)return;root=new T.Group();ctx.scene.add(root);root.add(mark);im=makeTopIsaret(root);const C=COURT,cx=(C.x0+C.x1)/2,cz=(C.z0+C.z1)/2,W=C.x1-C.x0,D=C.z1-C.z0;for(const [x,z,v,l] of [[C.x0,cz,1,D],[C.x1,cz,1,D],[cx,C.z1,0,W]]){const m=new T.Mesh(new T.PlaneGeometry(l,1.3),wm());m.position.set(O+x,.68,O+z);if(v)m.rotation.y=pi/2;m.material.uniforms.l.value=l;m.visible=false;root.add(m);walls.push(m)}}
  function player(id,name,t,bot,seed){const p={id,name,team:t,bot:!!bot,seed,me:id===myId(),x:0,z:0,y:0,yaw:0,vx:0,vz:0,vy:0,sp:0,lock:0,cool:0,th:rnd()*.2,tx:0,tz:0,run:1,side:rnd()<.5?-1:1,hands:false,act:null,plan:null,stun:0,pt:0,rb:0,as:0,bl:0,sl:0,ps:0,sh:0,fight:{hp:1,gear:0,strike:0,hurt:0,combo:3,dur:.6,fall:0,react:0,shotSet:0,shotRel:0}}
   p.ring=new T.Mesh(ringG,ringM[t]);p.ring.renderOrder=2;root.add(p.ring);if(bot){p.actor=buildActor({v2:LOOK(t,seed)});root.add(p.actor.object);p.actor.object.visible=true}return p}
  // kadro satırı: kimlik, ad, takım, bot, görünüş, yer, sayılar
@@ -153,10 +154,14 @@ export function makeBasket(ctx){
   if(d.k==='turnike'&&M.dk?.p===p&&M.dk.t<M.dk.T0-.1){M.dk.mode='turnike';return}
   if(d.k==='cal')steal(p,d.f)}
  // çalma: önden ve yandan, topa uzanınca. Koşarken korumasız, dururken zor. Iskalayan sendeler
+ const calinir=(p,o)=>{const dx=p.x-o.x,dz=p.z-o.z;if(M.dk||o.y>.3||hypot(dx,dz)>1.45)return false;const rt=dx*cos(o.yaw)-dz*sin(o.yaw),fr=-dx*sin(o.yaw)-dz*cos(o.yaw);return fr>-.3&&(rt>.12||fr>.45&&o.sp>3.2)}
+ // işaret: top kimde, nereye düşecek, şimdi uzansam çalar mıyım
+ function isaret(cam){if(!im)return;const o=M.hold,b=B(),m=me();if(!on()||!hud.on||!(live()||M.st==='hazir')||!b)return im.kare(cam,null);if(!o&&b.sleep)return im.kare(cam,null)
+  im.kare(cam,{top:o?{x:o.x+O,y:o.y+2.2,z:o.z+O}:b.pos,tasiyan:o&&{id:o.id,ben:!!o.me,dost:!!m&&o.team===m.team,ad:o.name,renk:TEAMS[o.team].c,x:o.me?P.x:o.x+O,y:FLOOR+.014,z:o.me?P.z:o.z+O},acik:!!m&&!!o&&o.team!==m.team&&M.grace<=0&&calinir(m,o),dusen:!o&&(M.loose?M.loose.touched||M.loose.kind==='pas':M.lk!=='sut')?dusecek(b.pos,b.vel,chaos.G,BR,FLOOR):null})}
  function steal(p,f){if(p.cool>0)return;p.cool=p.bot?1.1:.85;const o=M.hold;p.fight.foot={k:'uzan',t0:performance.now(),d:.42};if(p.me)fight.foot=p.fight.foot;bank.play('swing2',{vol:vol(p.x,p.z,.25)})
   if(!o||o.team===p.team||M.grace>0||M.dk||o.y>.3)return;const dx=o.x-p.x,dz=o.z-p.z,d=hypot(dx,dz),a=atan2(-dx,-dz),df=abs(atan2(sin(a-p.yaw),cos(a-p.yaw)));if(d>1.45||df>.95)return
-  // topu süren el sağda: o yandan uzanan avantajlı; arkadan şans az
-  const rt=(p.x-o.x)*cos(o.yaw)-(p.z-o.z)*sin(o.yaw),fr=(p.x-o.x)*-sin(o.yaw)+(p.z-o.z)*-cos(o.yaw),k=(p.bot?DIFF[M.diff].st:.44)*(fr<-.3?.45:1)*(rt>.15?1.3:.9)*(1.25-d*.3)*(o.sp>3.4?1.2:.85)
+  // topu süren el sağda: top tarafından ya da koşanın önünden uzanan kapar, arkadan ve öbür yandan uzanan kapamaz
+  const ac=calinir(p,o),k=(ac?(p.bot?DIFF[M.diff].st*1.5:.85-[0,.12,.25][M.diff]*(o.bot?1:0)):p.bot?DIFF[M.diff].st*.3:.1)
   if(rnd()<k){p.sl++;ev({k:'calma',p:p.id,o:o.id});const w=p.yaw;release(o,{x:(o.x+p.x)/2+O,y:.8,z:(o.z+p.z)/2+O},{x:(p.x-o.x)*2.2+(rnd()-.5)*2,y:1.6,z:(p.z-o.z)*2.2+(rnd()-.5)*2},'serbest',{touched:true,d:99});o.lock=.8;p.lock=.05}else{p.stun=p.bot?.5:.32;if(p.net)net.send('bg',{t:.32},p.id)}}
  net.on('bg',d=>{const p=me();if(p)p.stun=d.t})
  function pass(p,m,a){const f={x:p.x-sin(p.yaw)*.4+O,y:p.y+1.4,z:p.z-cos(p.yaw)*.4+O};let tx,tz;if(m){const d=hypot(m.x-p.x,m.z-p.z),t=d/10.5;tx=m.x+(m.vx||0)*t*.7;tz=m.z+(m.vz||0)*t*.7;m.expect=1.5}else{tx=p.x-sin(a)*6;tz=p.z-cos(a)*6}
@@ -299,11 +304,12 @@ export function makeBasket(ctx){
  const verdict=()=>{const v=M.vd,m=me();return v&&m&&v.id===m.id&&performance.now()-v.t<1500?v.v:''}
  // ═════ gösterge ve panel
  function say(h){M.feed.push({h,t:4});if(M.feed.length>5)M.feed.shift();hud.feed()}
- const el=document.createElement('div');el.id='bkHud';el.innerHTML='<div class="mh"><b class="a"></b><i class="sa"></i><span></span><i class="sb"></i><b class="b"></b></div><p></p><div class="mf"></div>';document.body.append(el)
+ const el=document.createElement('div');el.id='bkHud';el.innerHTML='<div class="mh"><b class="a"></b><i class="sa"></i><span></span><i class="sb"></i><b class="b"></b></div><div class="mtop"></div><p></p><div class="mf"></div>';document.body.append(el)
  const q$=s=>el.querySelector(s);q$('.a').textContent=TEAMS[0].n;q$('.b').textContent=TEAMS[1].n;el.style.setProperty('--ta',TEAMS[0].c);el.style.setProperty('--tb',TEAMS[1].c)
  const hud={on:false,show(v){if(v!==this.on){this.on=v;el.classList.toggle('on',v)}},feed(){q$('.mf').innerHTML=M.feed.filter(f=>f.t>0).slice(-3).map(f=>'<div>'+f.h+'</div>').join('')},
   tick(dt){const set=(s,v)=>{const e=q$(s);if(e.textContent!==v)e.textContent=v},m=me(),h=M.hold;set('.sa',String(M.score[0]));set('.sb',String(M.score[1]));set('.mh span',M.st==='count'?'–':M.st==='hazir'?String(max(1,ceil(M.t))):String(max(0,ceil(M.clock))));el.classList.toggle('gold',M.st==='play'&&M.clock<=5)
-   const d=m&&h?hypot(h.x-m.x,h.z-m.z):99;set('p',M.st==='count'?eksik():!m?'Seyrediyorsun':M.st==='hazir'?'Hazır':M.st==='sayi'?'':m?.dunk?'Tık: turnikeye çevir':h&&h===m?M.need?'Yayın dışına çık':ctx.dunkReady()?'Zıpla, tık: smaç':'Basılı tut: şut · sağ tık: pas':h&&m&&h.team!==m.team?d<2.6?'Tık: çal · sağ tık: kollar · Boşluk: blok':'':h&&m?'':'Topu al')
+   const d=m&&h?hypot(h.x-m.x,h.z-m.z):99;set('p',M.st==='count'?eksik():!m?'Seyrediyorsun':M.st==='hazir'?'Hazır':M.st==='sayi'?'':m?.dunk?'Tık: turnikeye çevir':h&&h===m?M.need?'Önce üçlük çizgisinin dışına çık':ctx.dunkReady()?'Zıpla, tık: smaç':'Basılı tut: şut · sağ tık: pas':h&&m&&h.team!==m.team?d<2.6?calinir(m,h)?'Tık: topu çal':'Top öbür elinde, yanına geç · sağ tık: kollar · Boşluk: blok':'Rakibe yaklaş':h&&m?'':'Topu al')
+   {const t=!live()?'':!h?'Top boşta':h.me?'Top sende':m?(h.team===m.team?'Top sizde · ':'Top rakipte · ')+h.name:'Top: '+h.name;set('.mtop',t);const c=h?TEAMS[h.team].c:'#ffffff';if(t&&this.tc!==c)q$('.mtop').style.setProperty('--c',this.tc=c)}
    let ch=false;for(const f of M.feed)if(f.t>0){f.t-=dt;if(f.t<=0)ch=true}if(ch)this.feed()}}
  const pn=document.createElement('div');pn.id='bkPanel';pn.hidden=true;document.body.append(pn)
  const seg=(k,L,v,off)=>'<div class="mseg" data-k="'+k+'">'+L.map(([a,b])=>'<button data-v="'+a+'"'+(off?' disabled':'')+' class="'+(a===v?'on':'')+'">'+b+'</button>').join('')+'</div>'
@@ -318,7 +324,7 @@ export function makeBasket(ctx){
   if(b.dataset.t){join(+b.dataset.t);return}const a=b.dataset.a;if(a==='close')close();else if(a==='basla'){if(!on()&&hazir().elle)begin()}else if(a==='again'){M.view='team';M.res=null;draw()}else if(a==='quit'){close();quit()}})
  function open(){M.open=true;pn.hidden=false;document.body.classList.add('matching');ctx.unlock();if(!on()&&joined().length&&M.st==='off'){M.st='count';M.t=5}cast();draw()}
  function close(){if(!M.open)return;M.open=false;pn.hidden=true;document.body.classList.remove('matching');if(M.view==='res'){M.view='team';M.res=null}ctx.lock()}
- return {M,update,open(){M.view=M.res?'res':'team';open()},close,get isOpen(){return M.open},get on(){return on()&&M.ben},get live(){return live()&&M.ben},press,aux,shoot,verdict,mine,join,quit,cover:()=>{const m=me();return m?cover(m):0},give,act,ev,by,me,think,dunkBot,shootBot,jumpP,steal,
+ return {M,update,isaret,open(){M.view=M.res?'res':'team';open()},close,get isOpen(){return M.open},get on(){return on()&&M.ben},get live(){return live()&&M.ben},press,aux,shoot,verdict,mine,join,quit,cover:()=>{const m=me();return m?cover(m):0},give,act,ev,by,me,think,dunkBot,shootBot,jumpP,steal,
   candidates(x,z){if(on()&&M.ben)return [];const d=hypot(x-28,z+10.4);return d<2.6?[{key:'bmac',label:on()||surer()?'Maça katıl':'Basket maçı kur',d:d-.6,act:()=>open(),ic:'trophy'}]:[]}}
 }
 

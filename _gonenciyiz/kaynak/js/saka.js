@@ -82,17 +82,29 @@ export function makeSaka(ctx){
   if(k==='gegir'){bank.play('burp',{vol:.95*g,rate:.85+rnd()*.2})||SES.sonuk(g);serp(p,'#b9c96a',6,.8,.03);return}
   if(k==='alkis'){bank.play('crowd',{vol:.7*g});return}
   SES[k]?.(g)}
- // ── kurbanın ekranı: bir kez çizilir, sonrasını tarayıcının birleştiricisi kaydırır
+ // ── kurbanın ekranı: tükürük ve pasta lekeleri
  const el=document.createElement('div');el.id='sakaEkran';el.style.cssText='position:fixed;inset:0;z-index:38;pointer-events:none;overflow:hidden';document.body.append(el)
- function ekran(tur){while(el.childElementCount>5)el.firstChild.remove();const W=960,H=600,c=document.createElement('canvas');c.width=W;c.height=H;c.style.cssText='position:absolute;inset:0;width:100%;height:100%';const g=c.getContext('2d')
-  const leke=(x,y,r,ic,dis)=>{const q=g.createRadialGradient(x-r*.3,y-r*.35,r*.1,x,y,r);q.addColorStop(0,ic);q.addColorStop(1,dis);g.fillStyle=q;g.beginPath();for(let i=0;i<=72;i++){const a=i/72*pi*2,R=r*(.88+.1*sin(a*3+x)+.05*cos(a*5+y));g[i?'lineTo':'moveTo'](x+cos(a)*R,y+sin(a)*R)}g.fill()}
-  if(tur==='tukur'){const X=W*(.32+rnd()*.36),Y=H*(.25+rnd()*.2);for(let i=0;i<15;i++){const u=i?90+rnd()*230:0,a=rnd()*7,r=i?6+rnd()*26:74,x=X+cos(a)*u,y=Y+sin(a)*u*.7;leke(x,y,r,'#f4ffe0d8','#b9d48a9c');if(r>16){g.fillStyle='#cfe6a080';g.beginPath();g.roundRect(x-r*.16,y,r*.32,r*1.4+rnd()*90,r*.16);g.fill()}g.fillStyle='#ffffffb0';g.beginPath();g.ellipse(x-r*.35,y-r*.4,r*.16,r*.1,-.6,0,7);g.fill()}}
-  else{for(let i=0;i<46;i++){const a=i*2.4,u=Math.sqrt(i)*48;leke(W/2+cos(a)*u*1.35,H*.46+sin(a)*u*.85,74+rnd()*34,'#fffdf4','#f1e2bf')}for(let i=0;i<14;i++)leke(rnd()*W,H*(.2+rnd()*.6),7+rnd()*12,'#dba05a','#9c6527');leke(W*.53,H*.4,34,'#ff5468','#a00d22')}
-  el.append(c);const s=tur==='tukur'?5200:4200;c.animate(tur==='tukur'?[{transform:'translateY(-2%) scale(.7)',opacity:0,offset:0},{transform:'none',opacity:1,offset:.03},{transform:'translateY(6%)',opacity:.95,offset:.55},{transform:'translateY(22%)',opacity:0,offset:1}]:[{transform:'scale(.5)',opacity:.4,offset:0},{transform:'scale(1.08)',opacity:1,offset:.04},{transform:'none',opacity:1,offset:.35,easing:'cubic-bezier(.5,0,.9,.6)'},{transform:'translateY(105%)',opacity:1,offset:1}],{duration:s,easing:'linear'}).onfinish=()=>c.remove();setTimeout(()=>c.remove(),s+300)}
+ // Oyunun ortası açık kalır: lekeler kenarlara düşer, küçüktür, kendi ağırlığıyla süzülüp gider.
+ // Her leke ayrı bir resimdir ve bir kez çizilir; yalnız yeri, boyu ve saydamlığı değişir (bunu ekran kartı yapar).
+ const lekeC=(R,renk,akma)=>{const S=2,w=Math.ceil(R*2.6),h=Math.ceil(R*2.6+akma),c=document.createElement('canvas');c.width=w*S;c.height=h*S;c.style.cssText='position:absolute;left:0;top:0;width:'+w+'px;height:'+h+'px;margin:'+(-R*1.3)+'px 0 0 '+(-R*1.3)+'px;transform-origin:50% '+R*1.3+'px;will-change:transform,opacity';const g=c.getContext('2d');g.scale(S,S);g.translate(R*1.3,R*1.3)
+  const f=rnd()*7,yol=k=>{const p=new Path2D();for(let i=0;i<=80;i++){const a=i/80*pi*2,q=R*k*(.9+.07*sin(a*3+f)+.05*cos(a*5+f*2)+.03*sin(a*9+f));p[i?'lineTo':'moveTo'](cos(a)*q,sin(a)*q)}return p},[ic,orta,dis,golge]=renk
+  if(akma)for(const [x,l,k] of [[-.42,.45,.15],[.05,1,.2],[.46,.62,.13]]){const W=R*k,L=R*.7+akma*l*.8,q=g.createLinearGradient(x*R-W,0,x*R+W,0);q.addColorStop(0,dis);q.addColorStop(.4,ic);q.addColorStop(1,dis);g.fillStyle=q;g.beginPath();g.moveTo(x*R-W*1.7,R*.4);g.quadraticCurveTo(x*R-W*.8,R*.8,x*R-W*.8,L);g.arc(x*R,L,W*.95,pi,0,true);g.quadraticCurveTo(x*R+W*.8,R*.8,x*R+W*1.7,R*.4);g.fill()}
+  g.shadowColor=golge;g.shadowBlur=R*.14*S;g.shadowOffsetY=R*.05*S;const q=g.createRadialGradient(-R*.25,-R*.3,R*.05,0,0,R);q.addColorStop(0,ic);q.addColorStop(.6,orta);q.addColorStop(1,dis);g.fillStyle=q;g.fill(yol(1));g.shadowColor='transparent'
+  g.fillStyle='#ffffffc8';g.beginPath();g.ellipse(-R*.36,-R*.42,R*.2,R*.09,-.6,0,7);g.fill();g.beginPath();g.arc(-R*.08,-R*.58,R*.05,0,7);g.fill();return c}
+ // x,y ekran yüzdesi; bx,by çıkış noktası; g gecikme, s süre (ms), d ne kadar süzülür (px)
+ function leke(c,{x,y,bx=x,by=y,g=0,s=2400,d=120,don=0}){const W=innerWidth,H=innerHeight,a=(X,Y,k,ky=k)=>'translate('+(X*W).toFixed(1)+'px,'+(Y*H).toFixed(1)+'px) rotate('+don+'deg) scale('+k+','+ky+')';el.append(c);c.style.opacity=0
+  c.animate([{transform:a(bx,by,.25),opacity:0,offset:0,easing:'cubic-bezier(.15,.8,.3,1)'},{transform:a(x,y,1.16,.94),opacity:1,offset:.07,easing:'ease-in-out'},{transform:a(x,y,1),opacity:1,offset:.16,easing:'cubic-bezier(.5,0,.75,.5)'},{transform:a(x,y+d*.45/H,.97,1.1),opacity:.95,offset:.62,easing:'linear'},{transform:a(x,y+d/H,.88,1.22),opacity:0,offset:1}],{duration:s,delay:g,fill:'backwards'}).onfinish=()=>c.remove();setTimeout(()=>c.remove(),g+s+400)}
+ function ekran(tur){while(el.childElementCount>26)el.firstChild.remove();const B=min(innerWidth,innerHeight),yan=rnd()<.5?0:1
+  if(tur==='tukur'){const R=['#f6ffe4e8','#d9ecb4d0','#b3cf86c4','#3a4a1c55'],x=yan?.76+rnd()*.08:.16+rnd()*.08,y=.24+rnd()*.12;leke(lekeC(B*.085,R,B*.12),{x,y,bx:.5,by:.42,s:2600,d:B*.34})
+   for(let i=0;i<5;i++){const a=i*1.26+rnd(),u=.1+rnd()*.07;leke(lekeC(B*(.012+rnd()*.018),R,0),{x:x+cos(a)*u*.6,y:y+sin(a)*u,bx:x,by:y,g:40+i*18,s:1500+rnd()*700,d:B*.1})}}
+  else{const R=['#fffef8','#fdf3d8','#ecd9b0','#5a3c1455'],H_=['#e9b06a','#c98b46','#99652a','#3a220a55']
+   // ortadan kenarlara saçılan krema; ortası çeyrek saniyede açılır
+   for(let i=0;i<11;i++){const a=i/11*pi*2+rnd()*.3;leke(lekeC(B*(.07+rnd()*.06),R,i%2?B*.07:0),{x:.5+cos(a)*(.43+rnd()*.05),y:.47+sin(a)*(.4+rnd()*.05),bx:.5,by:.47,g:i*9,s:2100+rnd()*900,d:B*(.2+rnd()*.25),don:0})}
+   for(let i=0;i<7;i++){const a=rnd()*7;leke(lekeC(B*(.01+rnd()*.014),H_,0),{x:.5+cos(a)*.38,y:.47+sin(a)*.34,bx:.5,by:.47,g:20+i*12,s:1400+rnd()*600,d:B*.4})}}}
  // ── kare
  let donus=0;const q0=V3()
  function update(dt){
-  if(donus>0){const u=min(dt,donus);donus-=dt;ctx.dondur(u/.65*pi*2)}
+  if(donus>0){const f=t=>{t=1-max(0,t)/.65;return t*t*(3-2*t)},o=f(donus);donus-=dt;ctx.dondur((f(donus)-o)*pi*2)}
   for(let i=ucan.length-1;i>=0;i--){const m=ucan[i];m.t+=dt;if(m.t<0)continue;m.o.visible=true;const h=m.h&&kisi(m.h);if(m.h&&!h){sil(m.o);ucan.splice(i,1);continue}
    if(h){kafa(h,q0);const L=max(.12,m.bas.distanceTo(q0)/(m.k==='tukur'?11:10)),u=min(1,m.t/L);m.o.position.lerpVectors(m.bas,q0,u);m.o.position.y+=sin(u*pi)*.12*L*4;if(u>=1){vur(m);sil(m.o);ucan.splice(i,1);continue}}
    else{m.hiz.y-=9*dt;m.o.position.addScaledVector(m.hiz,dt);if(m.o.position.y<=ctx.zemin(m.o.position)+.03||m.t>2.2){m.o.position.y=max(m.o.position.y,ctx.zemin(m.o.position)+.03);vur(m);sil(m.o);ucan.splice(i,1);continue}}
@@ -103,5 +115,5 @@ export function makeSaka(ctx){
   for(const [pid,q] of kafalar){q.t-=dt;const k=kisi(pid),b=k&&kafaKemik(k.o);if(!k){kafalar.delete(pid);continue}const hd=q.t>0?2.5:1;q.s=(q.s||1)+(hd-(q.s||1))*(1-Math.exp(-dt*7));if(q.t<=0&&q.s<1.02){b?.scale.setScalar(1);kafalar.delete(pid);continue}if(q.t<=0&&!q.b){q.b=1;SES.sonuk(kis(k.p))}b?.scale.setScalar(q.s*(1+.03*sin(q.t*9)))}
  }
  const menu=()=>SAKALAR.map(([k,ad,ic,sub])=>({label:ad,icon:ic,sub,act:()=>yap(k)}))
- return {mesgul:ctx.mesgul,yap,menu,update,hedef,liste:SAKALAR,durum:()=>({ucan:ucan.length,yapisik:yapisik.map(y=>y.pid+':'+y.tur),kafa:[...kafalar.keys()],ekran:el.childElementCount,donus}),SES}
+ return {mesgul:ctx.mesgul,yap,menu,update,hedef,liste:SAKALAR,ekran,durum:()=>({ucan:ucan.length,yapisik:yapisik.map(y=>y.pid+':'+y.tur),kafa:[...kafalar.keys()],ekran:el.childElementCount,donus}),SES}
 }

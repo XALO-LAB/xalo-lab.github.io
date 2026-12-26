@@ -98,9 +98,12 @@ place:()=>place(state.ball,CX,CZ),
    state.lock=max(0,(state.lock||0)-dt)
    // ayakta tutma: hareket yönünde kısa dokunuşlar
    const dx=q.pos.x-P.x,dz=q.pos.z-P.z,d=hypot(dx,dz),low=q.pos.y-BR<.35&&hypot(q.vel.x,q.vel.z)<14
-   state.ctrl=!state.lock&&!state.reset&&low&&d<(match.on?1.05:1.25)&&c.pace>.5&&c.page==='play'&&!q.scored&&(!match.on||match.may()&&match.free())
+   state.ctrl=!state.lock&&!state.reset&&low&&d<(state.ctrl?1.5:match.on?1.05:1.25)&&c.pace>.5&&c.page==='play'&&!q.scored&&(!match.on||match.may()&&match.free())
    if(match.on&&(state.ctrl||(state.charging||state.tap)&&d<1.4&&low)&&match.may()&&match.free())match.touched()
-   if(state.ctrl||state.charging&&d<1.5){const f=hero.rotation.y,ahead=.62+min(.55,c.pace*.085)+.16*sin(performance.now()*.009),tx=P.x-sin(f)*ahead-cos(f)*.1,tz=P.z-cos(f)*ahead+sin(f)*.1,k=min(1,dt*11);q.sleep=false;q.vel.x+=((tx-q.pos.x)*7.5-q.vel.x)*k;q.vel.z+=((tz-q.pos.z)*7.5-q.vel.z)*k;q.ang.set(q.vel.z/BR,0,-q.vel.x/BR);state.touch+=dt*c.pace;state.byMe=true;if(state.touch>2.1){state.touch=0;bank.play('kick',{vol:.16,rate:1.5})}}
+   // sert gelen topu yumuşatma: ilk dokunuşta top ayaktan hafif açılır
+   if(state.ctrl&&!state.vardi){const s=hypot(q.vel.x,q.vel.z);if(s>6.5){q.vel.multiplyScalar(.3);q.vel.y=min(1.4,s*.1);bank.play('impact_soft_medium',{vol:min(.6,s*.04),rate:1.3})}}state.vardi=state.ctrl
+   if(match.on&&(state.ctrl||state.charging&&d<1.5)){match.sur(dt,c);state.byMe=true}
+   else if(state.ctrl||state.charging&&d<1.5){const f=hero.rotation.y,ahead=.62+min(.55,c.pace*.085)+.16*sin(performance.now()*.009),tx=P.x-sin(f)*ahead-cos(f)*.1,tz=P.z-cos(f)*ahead+sin(f)*.1,k=min(1,dt*11);q.sleep=false;q.vel.x+=((tx-q.pos.x)*7.5-q.vel.x)*k;q.vel.z+=((tz-q.pos.z)*7.5-q.vel.z)*k;q.ang.set(q.vel.z/BR,0,-q.vel.x/BR);state.touch+=dt*c.pace;state.byMe=true;if(state.touch>2.1){state.touch=0;bank.play('kick',{vol:.16,rate:1.5})}}
    if(state.charging){state.charge=min(1.15,state.charge+dt*1.05)}
    // kaleciler
    const run=state.run,lv=match.on?match.gk:run?min(1,run.goals/9):.12;for(const k of keepers){const bx=(q.pos.x-O.x-k.n.x)*k.n.s,coming=q.vel.x*k.n.s>1.5;let t=max(-GW+.25,min(GW-.25,(q.pos.z-O.z-CZ)*(coming?1:.55)));if(coming&&bx<-.4){const tt=min(1.1,-bx/max(1,q.vel.x*k.n.s));t=max(-GW+.2,min(GW-.2,q.pos.z-O.z-CZ+q.vel.z*tt*(.45+.4*lv)))}if(bx<-10)t=sin(performance.now()*.0011)*.5;const vm=1.7+lv*2.3,dv=max(-vm,min(vm,(t-k.z)*5.5));k.v+=(dv-k.v)*min(1,dt*(5+lv*5));k.z+=k.v*dt;k.g.position.z=CZ+k.z;k.lean+=((-k.v*.1)-k.lean)*min(1,dt*8);k.hit=max(0,k.hit-dt*2);k.g.rotation.x=k.lean;k.arms.rotation.x=k.v*.12+sin(performance.now()*.004)*.05;k.arms.scale.z=1+k.hit*.12}
