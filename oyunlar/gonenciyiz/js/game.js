@@ -2261,7 +2261,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v69';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v70';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2620,23 +2620,22 @@ const saka=makeSaka({korna:()=>dip.son.tepki(2,false),scene,cam,P,hero,bank,chao
  gorunur:()=>page!=='intro'&&page!=='flight',hazir:()=>page==='play'&&fight.hp>0&&!blackout&&!fallT&&!task,zemin:p=>gndAt(p.x,p.z),
  mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!seat||!!dunk||!!swim||air||!!(pvp?.on||sak?.on||dol?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!dalis?.on||skate.on||bmx.on||kanat.on||garden&&!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding),
  salla:n=>shake=max(shake,n),dondur:a=>{yaw+=a},dusur:()=>{if(!saka.mesgul())startFall()},dans:()=>doGesture(2)})
-// v66 ihtiyaç uyarıları: kenar efekti, göstergeden fırlayan karakter, çarenin yönü. 95 üstünü yanındakiler de görür
+// ihtiyaç uyarıları (v70): göstergenin üstünde minik etiket, çarenin yönü. 95 üstünü yanındakiler de görür
 const ihtKat=document.createElement('div');ihtKat.id='ihtKat';document.body.append(ihtKat)
-const ihtResim={hunger:'aclik',thirst:'susuz',pee:'cis',poop:'kaka'},ihtSay={hunger:'hungerMeter',thirst:'thirstMeter',pee:'peeMeter',poop:'toiletMeter'},ihtBas=new Map();let ihtYaw=0,ihtYer={},ihtYerT=0
-ihtiyac=makeIhtiyac({kok:ihtKat,resim:(k,iyi)=>assetURL('ihtiyac/'+ihtResim[k]+(iyi?'_iyi':'')+'.webp'),azHareket:()=>GS.reduceMotion,
+const ihtResim={hunger:'aclik',thirst:'susuz',pee:'cis',poop:'kaka'},ihtSay={hunger:'hungerMeter',thirst:'thirstMeter',pee:'peeMeter',poop:'toiletMeter'},ihtBas=new Map();let ihtYer={},ihtYerT=0
+ihtiyac=makeIhtiyac({kok:ihtKat,resim:(k,iyi)=>assetURL('ihtiyac/'+ihtResim[k]+(iyi?'_iyi':'')+'.webp'),
  kaynak:k=>{if(ihtYerT<performance.now()){ihtYerT=performance.now()+1500;for(const q of IHT){const b=$(ihtSay[q]).getBoundingClientRect();ihtYer[q]=b.width?[b.left+b.width/2,b.top+b.height/2]:null}}return ihtYer[k]},
  hedef:k=>{let q=null,ad='';if(garden&&G.zone)return null
   if(k==='pee'||k==='poop'){ad='Tuvalet';let en=1e9;toilets.forEach((t,i)=>{if(t.x>500!==!!garden||occupant[i]&&occupant[i]!=='sen')return;const d=Math.hypot(t.x-P.x,t.z-P.z);if(d<en){en=d;q=t}})}
   else{const tur=k==='hunger'?'food':'drink';for(let i=0;i<20;i++)if(bag.info(i)?.type===tur)return null;ad='Buzdolabı';q=garden?G.est?.spots?.fridge?{x:G.est.spots.fridge.x+1000,z:G.est.spots.fridge.z+1000}:null:{x:7.45,z:6.4}}
   if(!q)return null;const dx=q.x-P.x,dz=q.z-P.z;return {ad,m:Math.hypot(dx,dz),aci:Math.atan2(dx*cos(yaw)-dz*sin(yaw),-dx*sin(yaw)-dz*cos(yaw))}},
- ses(k,s){if(!loud)return;const q={hunger_ara:['grunt',.22,.6],thirst_ara:['chew',.12,.7],pee_ara:['glug',.16,1.4],poop_ara:['fart',.2,.6],rahat:['ui_confirmation_002',.3,1]}[k]||['ui_pluck_001',.35,1];bank.play(q[0],{vol:q[1],rate:q[2]})}})
+ ses(k,s){if(!loud)return;const q=k==='rahat'?['ui_confirmation_002',.2,1]:['ui_pluck_001',.22,1];bank.play(q[0],{vol:q[1],rate:q[2]})}})
 function ihtiyacKare(dt){
- const don=dt>0?Math.atan2(sin(yaw-ihtYaw),cos(yaw-ihtYaw))/dt:0;ihtYaw=yaw
  const gizli=page!=='play'||!fight.hp||!!task||!!menuDef||panelUp()||!!mini.active||arcade.oyunda||(pvp?.on||sak?.on||dol?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!dalis?.on||osur.t>10||photo||!!arr||loot.open||!!blackout||!!G.map?.open
- const s=ihtiyac.guncelle(dt,needs,{don,gizli});if(s.sars>.02&&!GS.reduceMotion)shake=max(shake,s.sars*.05)
+ ihtiyac.guncelle(dt,needs,{gizli})
  for(const [k,q] of team.peers){const n=page!=='intro'&&page!=='flight'&&!!q.pose[8]===!!garden&&Number.isInteger(q.x?.ih)?IHT[q.x.ih]:null;let b=ihtBas.get(k);if(!n){if(b)b.visible=false;continue}
-  if(!b||b.userData.g!==q.actor.object||b.userData.k!==n){if(b)b.removeFromParent();const t=new T.TextureLoader().load(assetURL('ihtiyac/'+ihtResim[n]+'.webp'));t.colorSpace=T.SRGBColorSpace;b=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false}));b.scale.set(.5,.5,1);b.userData={g:q.actor.object,k:n,t};scene.add(b);ihtBas.set(k,b)}
-  const p=q.actor.object.position;b.visible=q.vis&&Math.hypot(p.x-P.x,p.z-P.z)<20;b.position.set(p.x,p.y+2.62+Math.abs(sin(time.value*5))*.07,p.z)}
+  if(!b||b.userData.g!==q.actor.object||b.userData.k!==n){if(b)b.removeFromParent();const t=new T.TextureLoader().load(assetURL('ihtiyac/'+ihtResim[n]+'.webp'));t.colorSpace=T.SRGBColorSpace;b=new T.Sprite(new T.SpriteMaterial({map:t,transparent:true,depthWrite:false}));b.scale.set(.3,.3,1);b.userData={g:q.actor.object,k:n,t};scene.add(b);ihtBas.set(k,b)}
+  const p=q.actor.object.position;b.visible=q.vis&&Math.hypot(p.x-P.x,p.z-P.z)<20;b.position.set(p.x,p.y+2.5,p.z)}
  for(const [k,b] of ihtBas)if(!team.peers.has(k)){b.removeFromParent();b.material.map.dispose();b.material.dispose();ihtBas.delete(k)}
 }
 // v65 bakkal kalktı: yarım kalan alışverişin parası bir kez geri verilir
