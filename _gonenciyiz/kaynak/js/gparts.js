@@ -32,6 +32,7 @@ export function gonenParts(c){
  async w=>zemheri(c,w),
  w=>bisikletYeri(c,w),
  async w=>c.dolmus?.(w),
+ async w=>c.bowling?.(w),
  async w=>w.W.map=map(c,w)
 ]}
 

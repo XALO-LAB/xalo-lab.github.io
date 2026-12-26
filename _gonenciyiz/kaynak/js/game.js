@@ -74,7 +74,7 @@ import {makeSmoke} from './smoke.js'
 import {GUNS,CATS,reloadTime} from './guns.js'
 import {makeBomba,BOMBALAR,bombaBilgi} from './bomba.js'
 import {makeOzel} from './ozelsilah.js'
-import {makeBowling,PIST_KATI,HIZ} from './bowling.js'
+import {makeBowling,HIZ} from './bowling.js'
 import {weaponStock,weaponStats,toyStock,kinds,fridgeStock,itemIDs} from './items.js'
 import {makeBag} from './bag.js'
 import {makeOsur} from './osur.js'
@@ -706,7 +706,6 @@ let bmxDur=()=>{} // bisiklet kurulunca dolar; ilk reset() ondan önce çalış�
 // me: oyuncunun kendisi; yüksekteyken eşyanın üstünden geçer
 function ok(x,z,me){
  if(garden)return G.ok(x,z,P.y,me)
- if(z<0&&hit(PIST_KATI,x,z,.3))return false
  if(!garden&&abs(x-1.25)<.36&&abs(z-14.8)<.9&&wcSlide<.9)return false
  if(me&&P.y>.12){if(hit(walls,x,z,.32)||(hit(objects,x,z,.32)||Math.hypot(x-cx,z-cz)<=1.55)&&katMax(x,z,.26)>P.y+ADIM)return false}
  else if(hit(objects,x,z,.32)||Math.hypot(x-cx,z-cz)<=1.55)return false
@@ -2262,7 +2261,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v68';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v69';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2533,7 +2532,10 @@ function toyMenu(){return {title:'Oyuncak sandığı',icon:'swords',items:toySto
 const aimDir=new T.Vector3()
 let gStore=null
 let hizK=1
-const G=makeGonen({B,renderer:r,cam,bank,chaos,notify,time,parts:gonenParts({hiz:v=>{hizK=v},dial:(title,items)=>{clearInput();dial.open({title,items})},busy:()=>!!((pvp?.on||sak?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on||masa?.seated||task||dunk),raid:()=>raid,dolmus:W=>dol?.kur(W),aiming:()=>aiming,buildActor,removeActor,team:()=>team,bmx:()=>({bin:a=>bmxBin(a),renkSec:()=>dial.open({title:'Bisikletin rengi',items:bmxRenkler()})}),lock:()=>lock(),unlock:()=>unlock(),saveGS:()=>saveGS(),kit:c=>kit(c),pace:()=>pace,lunge:v=>lunge=max(lunge,v),slide:(y,d,v)=>{footS.t=footS.d=d;footS.v=v;footS.y=y;hero.rotation.y=y;chargeEl.hidden=true},face:y=>{hero.rotation.y=Math.atan2(sin(y),cos(y));nextPunch=0},warp:(x,z,y)=>{if(seat)stand();P.set(x,gndAt(x,z),z);yaw=y;hero.rotation.y=y;vx=vz=vy=0;pace=0;pitch=.14;air=false;jump.reset();dunk=null},bank,chaos,notify,icon,scores,kinds,bag,P:()=>P,hero,cam,scene,fight,GS,account:()=>account,hurt:(n,d,w)=>hurtPlayer(n,d,w),knock:p=>{knock(p);startFall()},itemModel:heldModel,openMenu:d=>openMenu(d),itemImg:k=>itemImg(k),leaveCard:()=>leaveCard(),openLoot:t=>openLoot(t),fridge:()=>openFridgeMenu(),keys:()=>keys,time,shake:v=>shake=max(shake,v),kick:(p,y)=>{pitch=clamp(pitch-p,-1.18,1.09);yaw+=y},slow:v=>freeze=max(freeze,v),yaw:()=>yaw,setYaw:v=>yaw=v,mode:()=>mode,state:()=>({page,task,seat,air,swim,fallT,pace,garden}),clear:clearInput,lights:()=>[],fade:(n,f)=>fadeTo(n,f),size:v=>{gmState.scale=v;hero.scale.setScalar(v)},relight:()=>skyApply(),getAC,roomSeed:()=>team.p2p()&&!team.solo()?[...net.code].reduce((a,c)=>(a*31+c.charCodeAt(0))%999983,7):null,store:null,onStore:s=>gStore=s,dirty:()=>!!contact,travel:()=>travel(true),gravity:v=>{jump.g=v||[18.9,3.1,7.2,34][gmState.gravity]},photo:()=>photo,ukulele:()=>ukulele()})})
+// v69: otoparktaki örtülü dolmuş Salih'in isteğiyle kaldırıldı, yerinde bowling var. Kodu ve modelleri duruyor;
+// geri açmak için true yap ve dolmusoyun.js'teki BAS'ı (park yeri) pistin dışına al
+const DOLMUS_ACIK=false
+const G=makeGonen({B,renderer:r,cam,bank,chaos,notify,time,parts:gonenParts({hiz:v=>{hizK=v},dial:(title,items)=>{clearInput();dial.open({title,items})},busy:()=>!!((pvp?.on||sak?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on||masa?.seated||task||dunk),raid:()=>raid,dolmus:W=>DOLMUS_ACIK?dol?.kur(W):null,bowling:w=>bowling.kur(w),aiming:()=>aiming,buildActor,removeActor,team:()=>team,bmx:()=>({bin:a=>bmxBin(a),renkSec:()=>dial.open({title:'Bisikletin rengi',items:bmxRenkler()})}),lock:()=>lock(),unlock:()=>unlock(),saveGS:()=>saveGS(),kit:c=>kit(c),pace:()=>pace,lunge:v=>lunge=max(lunge,v),slide:(y,d,v)=>{footS.t=footS.d=d;footS.v=v;footS.y=y;hero.rotation.y=y;chargeEl.hidden=true},face:y=>{hero.rotation.y=Math.atan2(sin(y),cos(y));nextPunch=0},warp:(x,z,y)=>{if(seat)stand();P.set(x,gndAt(x,z),z);yaw=y;hero.rotation.y=y;vx=vz=vy=0;pace=0;pitch=.14;air=false;jump.reset();dunk=null},bank,chaos,notify,icon,scores,kinds,bag,P:()=>P,hero,cam,scene,fight,GS,account:()=>account,hurt:(n,d,w)=>hurtPlayer(n,d,w),knock:p=>{knock(p);startFall()},itemModel:heldModel,openMenu:d=>openMenu(d),itemImg:k=>itemImg(k),leaveCard:()=>leaveCard(),openLoot:t=>openLoot(t),fridge:()=>openFridgeMenu(),keys:()=>keys,time,shake:v=>shake=max(shake,v),kick:(p,y)=>{pitch=clamp(pitch-p,-1.18,1.09);yaw+=y},slow:v=>freeze=max(freeze,v),yaw:()=>yaw,setYaw:v=>yaw=v,mode:()=>mode,state:()=>({page,task,seat,air,swim,fallT,pace,garden}),clear:clearInput,lights:()=>[],fade:(n,f)=>fadeTo(n,f),size:v=>{gmState.scale=v;hero.scale.setScalar(v)},relight:()=>skyApply(),getAC,roomSeed:()=>team.p2p()&&!team.solo()?[...net.code].reduce((a,c)=>(a*31+c.charCodeAt(0))%999983,7):null,store:null,onStore:s=>gStore=s,dirty:()=>!!contact,travel:()=>travel(true),gravity:v=>{jump.g=v||[18.9,3.1,7.2,34][gmState.gravity]},photo:()=>photo,ukulele:()=>ukulele()})})
 G.aliceCast=(o,d,m)=>life.cast(o,d,m)
 G.others=()=>team.positions().filter(v=>v[8])
 G.onShot=h=>crossHit(!!h)
@@ -2952,7 +2954,6 @@ function placeBoards(){
  if(boardsUp||!arcade.hoop)return;boardsUp=true;scene.updateMatrixWorld(true)
  const n=new V(0,0,-1);boards.add('basket',new V(1.46,1.95,-.075),n,1.7) // potanın yanındaki cam
  boards.mount('dart',6.8,1.78,2.0,1,0,1);boards.mount('sarma',3.72,1.95,1.3,0,-1,1.15)
- if(chaos.bowling)boards.add('strike',new V(8.02,1.95,-.16),n,1.4)
  const t=toilets[0];boards.mount('ikinma',t.x,1.95,t.z-.34,-1,0,.62,3,false);boards.mount('pompa',t.x,1.95,t.z+.34,-1,0,.62,3,false)
  const s0=showers[0];boards.mount('dus',s0.x+.35,1.85,s0.z,-1,0,.8,3)
 }
@@ -2964,7 +2965,7 @@ function ukulele(){
  for(let i=0;i<6;i++)setTimeout(()=>chaos.floatText('♪',P.x+(Math.random()-.5),P.y+1.9,P.z+(Math.random()-.5)),i*520)
 }
 let gBoards=false
-function placeG(){gBoards=true;const a=(g,x,y,z,nx,nz,w,l)=>{boards.add(g,new V(x+1000,y,z+1000),new V(nx,0,nz),w,l).garden=true};a('futbol',-.8,2.2,13.0,0,-1,2.1,true);a('poligon',40.6,1.95,16.62,0,1,1.7,true)}
+function placeG(){gBoards=true;const a=(g,x,y,z,nx,nz,w,l)=>{boards.add(g,new V(x+1000,y,z+1000),new V(nx,0,nz),w,l).garden=true};a('futbol',-.8,2.2,13.0,0,-1,2.1,true);a('poligon',40.6,1.95,16.62,0,1,1.7,true);a('strike',bowling.PANO.x,1.72,bowling.PANO.z-.01,0,1,1.45,false)}
 crossDraw();placeMop()
 function hud(){
  bag.paint($('belt'));{const j=(jump.flip?'—':['2 sıçrama','1 sıçrama','Takla'][jump.count]);if($('jumpMode').textContent!==j)$('jumpMode').textContent=j;$('jumpMode').hidden=!air}
