@@ -52,3 +52,6 @@
 - Kart, fiş ve zar sesleri (kartkay, kartkoy, kartkar, fis, zar): Kenney Casino Audio (CC0)
 - Oyun masası, kartlar, fişler, toplar, frizbi, martı, göktaşı, sandık, tavuk ve etkinlik eşyaları: bu oyun için üretildi
 - Ak geyik: Quaternius Stag (CC0), yeniden boyandı
+
+# v43
+- Adalar tahtası (models/masa/adalar, masa/adalar): bölge maketleri, yapılar, tekneler, zar ve kart resimleri bu oyun için kodla üretildi (Blender). Dışarıdan model yok
