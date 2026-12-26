@@ -9,6 +9,12 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "70"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "İhtiyaç uyarıları küçüldü: ekranı kaplayan efektler kalktı, göstergenin üstünde minik bir yazı çıkıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "69"
   tarih: 26 Aralık 2026
   notlar:
