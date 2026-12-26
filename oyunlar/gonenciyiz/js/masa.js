@@ -103,7 +103,7 @@ export function makeMasa(ctx){
  function yolBak(){if(!yol.length)return;const t=performance.now();if(t-yol[0].t<2500)return;if(++yol[0].s>5){yol=[];for(const e of el.querySelectorAll('.gidiyor'))e.classList.remove('gidiyor');notify('Hamle gitmedi. Yeniden dene.',2200);return ask({k:'bak'})}for(const q of [...yol]){q.t=t;ask({k:'hamle',m:q.m,i:q.i})}}
  // ═════ olaylar: görülmemiş olan bir kez oynar, sonradan gelen eskileri oynatmaz
  let bekZ=0,gorN=-1,gorK='',zarS=0,gecT=0,gecZ=0
- function yeniOlay(v){const R=v.run,O=R?.v.ol||[],k=R?R.id+R.ids:'',m=O.length?O[O.length-1].n:0;if(k!==gorK||gorN<0){gorK=k;gorN=k?m:-1;return []}if(m<gorN)gorN=0;const Y=O.filter(e=>e.n>gorN);gorN=m;return root.visible?Y.slice(-3):[]}
+ function yeniOlay(v){const R=v.run,O=R?.v.ol||[],k=R?R.id+R.ids:'',m=O.length?O[O.length-1].n:0;if(k!==gorK||gorN<0){gorK=k;gorN=k?m:-1;return []}if(m<gorN)gorN=0;const Y=O.filter(e=>e.n>gorN);gorN=m;return root.visible?Y.slice(-4):[]}
  // ağırlığı olan taşıma: kalkar, eğilir, oturur
  const hareket=(q,{sure=.45,dl=0,yuk=.02,egik=.14,son}={})=>{const a=q.o.position.clone();q.yolda=0;q.har={t:-dl,fn(t){const o=q.o,k=min(1,max(0,t/(fx.az()?.2:sure))),e=k<.5?2*k*k:1-(2-2*k)**2/2,T_=q.T,dx=T_.x-a.x,dz=T_.z-a.z,d=hypot(dx,dz)||1;o.position.set(a.x+dx*e,a.y+(T_.y-a.y)*e+sin(pi*min(1,k*1.02))*yuk,a.z+dz*e);q.r=T_.r;const w=t>sure?exp(-(t-sure)*13)*.05*sin((t-sure)*46):-sin(pi*2*k)*egik;o.quaternion.setFromAxisAngle(hv.set(dz/d,0,-dx/d),w).multiply(hq.setFromAxisAngle(hu,T_.r));o.scale.setScalar(T_.s);if(k>=1&&son){const f=son;son=null;f(T_)}return t>=sure+.3}}}
  const hv=new T.Vector3(),hu=new T.Vector3(0,1,0),hq=new T.Quaternion()
