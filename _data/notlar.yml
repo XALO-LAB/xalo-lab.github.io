@@ -9,6 +9,17 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "44"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Tek: geçerli renk masada geniş halka. Kart atanın elinden döne döne geliyor, cezalar tek tek sayılıyor, atlanan ve yakalanan mühürle yazıyor."
+    - "Tek: renk seçme, +4 itirazı ve \"Yakala\" süreli kartla soruluyor."
+    - "Batak: söz çubuğu. Söz kadar yuva, aldığın el yuvaya giriyor. Söz tutunca yeşil, yetmeyecekse o anda \"Battı\" yazıyor."
+    - "Batak: eli kazanan kart yükseliyor, kartlar kazanana kayıyor. Kozların kenarı altın çizgili, \"Çaktı\" yazıyor."
+    - "Poker: kartlar tek tek açılıyor, fişler ortaya süpürülüyor, yan pot ayrı duruyor. Elini kuran kartlar yeşil çerçeveli."
+    - "Poker: açılışta kazanan beş kart yükseliyor, elin adı yazıyor. Artırırken ½ pot, Pot ve Hepsi düğmeleri var."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "43"
   tarih: 26 Aralık 2026
   notlar:
