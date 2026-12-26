@@ -1293,7 +1293,9 @@ body.sakli :is(#belt,#quick,#goalCard,#vitals){display:none!important}
 #sbTus{left:50%;bottom:150px;transform:translateX(-50%);color:#fff;font:700 16px/1.9 Outfit,sans-serif;text-shadow:0 2px 6px #000;pointer-events:none;text-align:center;width:min(760px,94vw)}#sbTus kbd{font:800 14px/1 Outfit,sans-serif;background:#fff;color:#111;padding:4px 8px;margin-left:9px;text-shadow:none}
 #sbBig{left:50%;top:9%;transform:translateX(-50%);color:#fff;text-align:center;text-shadow:0 3px 14px #000c;pointer-events:none}#sbBig.on{display:block;animation:bkb .22s ease-out}#sbBig b{display:block;font:900 clamp(32px,4.4vw,60px)/1 Outfit,sans-serif}#sbBig span{font:700 20px/1.5 Outfit,sans-serif;color:#ffd23f}@keyframes bkb{from{transform:translateX(-50%) scale(.7);opacity:0}}
 @media(max-width:860px),(max-height:560px){#sbKagit{right:50%;transform:translate(50%,-50%);max-height:92vh;overflow:auto}#sbKagit button[data-i]{height:48px}#sbKagit .k{background:#fffdf4}#sbHud b{font-size:36px}#sbTus{bottom:120px}}
-body.sepette #sbTus{bottom:34px}body.sepette :is(#belt,#quick,#goalCard,#vitals,#reticle,#cross){display:none!important}
+@media(pointer:coarse){#sbTus{display:none!important}}
+@media(max-height:560px){#sbKagit{width:min(660px,94vw)}#sbKagit .k{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding-block:12px}#sbKagit :is(h2,p,.a){grid-column:1/-1}#sbKagit h2{font-size:22px}#sbKagit p{margin:6px 0}}
+body.sepette #sbTus{bottom:34px}body.sepette :is(#belt,#context,#quick,#goalCard,#vitals,#reticle,#cross){display:none!important}
 
 /* v21 mahzen seferi */
 body.sefer #belt,body.sefer #quick,body.sefer #goalCard{display:none!important}
