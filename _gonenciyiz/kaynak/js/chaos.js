@@ -57,6 +57,7 @@ export const BADGES=[
  ['bulut','Bulutun İçinden','Kanatla buluttan geçip Gönen’e çık.','wind',150],
  ['kanatEv','Eve Dönüş','Kanatla terasa in.','house',120],
  ['dede','Kırk Yıl Sonra','Denizdeki sesi sustur.','trophy',300],
+ ['saksi','Saksı Sanatçısı','Saklambaçta turu eşya olarak bitir.','eye',150],
  ['akbilsiz','Akbilsiz','Vapurun güvertesine in.','trophy',150],
  ['dodge','Matrix','Canavar Alice’in halkasının üstünden atla.','person-standing',60]
 ]

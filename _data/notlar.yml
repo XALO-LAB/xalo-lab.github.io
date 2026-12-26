@@ -9,6 +9,16 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "58"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Yeni oyun: Eşya saklambacı. Kiracılar saksı, sandalye, buzdolabı gibi 16 eşyadan birine dönüşüp saklanır, ev sahibi terlikle arar. Yürüyen eşyanın gözleri ve ayakkabıları çıkar, duran eşya kıpırdamaz. Oyunlar menüsünde, Kartal'da ya da Gönen'de, 1–8 kişi, botlu ya da odayla."
+    - "Saklambaçta her 30 saniyede eşyalar ses çıkarır. Q ile kendin ötersen, ev sahibi yakınken puan alırsın. F bir kez sahte eşya bırakır, R döndürür, Shift duvara yaslar."
+    - "Ev sahibinin sabrı çay bardağında görünür. Boş eşyaya vurdukça azalır, bitince oturup çay içer. Son 25 saniyede kapı açılır, kaçan kiracının puanı ikiye katlanır."
+    - "Onuncu Kat apartmanı ve sakinleri büyüdü, dolu katın kenarı oyuncunun renginde yanıyor, kat değişince kat numarası büyük yazıyor."
+    - "Kıyafet çizimi çok hızlandı: odaya biri girince ya da botlar gelince oyun daha az takılır."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "57"
   tarih: 26 Aralık 2026
   notlar:

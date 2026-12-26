@@ -436,7 +436,7 @@
   let futbolBekler = false;
   function kare(dt) {
     if (!O) return;
-    net.mesgul(!!((O.pvp.on || O.raid.on) && net.host) || !!O.G.foot?.match?.icinde);
+    net.mesgul(!!((O.pvp.on || O.raid.on || O.sak.on) && net.host) || !!O.G.foot?.match?.icinde);
     girisler(dt); cisimler(dt);
     if (!odada()) { koku = null; return; }
     aliceYolla(dt); hayvanYolla(dt); yerliler(dt); geceIsigi(dt); salterler(dt); kokular(dt); lekeYolla(dt);
@@ -486,7 +486,7 @@
     });
     gelen('koku', (m) => { koku ??= { ...O.smell }; for (const k in m) if (k in O.smell) { O.smell[k] = max(0, min(100, O.smell[k] + m[k])); koku[k] = O.smell[k]; } });
     gelen('kristal', (i) => { if (O.zone() === 'magara') O.G.kristalCal?.(i); });
-    net.on('futbolcu', (d, pid) => { if (!O.pvp.on && !O.raid.on) O.notify(adi(pid) + ' futbol maçı için rakip arıyor. Gönen’deki sahada katılabilirsin.', 4200); });
+    net.on('futbolcu', (d, pid) => { if (!O.pvp.on && !O.raid.on && !O.sak.on) O.notify(adi(pid) + ' futbol maçı için rakip arıyor. Gönen’deki sahada katılabilirsin.', 4200); });
     net.on('_katildi', () => { hSon.clear(); aTam = 0; ySon = ''; });
     net.on('_bitti', () => { AH = null; ilk = true; koku = null; lekeT = {}; futbolBekler = false; for (const b of [...O.chaos.bodies]) b.sur = ''; for (const ad in lekeler) { lekeAliyor = true; try { lekeler[ad].ver(null); } finally { lekeAliyor = false; } } });
     let once = '';
@@ -496,7 +496,7 @@
   function futbol(bekliyor) { if (bekliyor && !futbolBekler && odada()) net.send('futbolcu', 1); futbolBekler = bekliyor; }
 
   // Bir maçın ya da seferin içinde miyim
-  const oyunda = () => !!O && !!(O.pvp.on || O.raid.on || O.bm.on || O.G.foot?.match?.icinde);
+  const oyunda = () => !!O && !!(O.pvp.on || O.raid.on || O.sak.on || O.bm.on || O.G.foot?.match?.icinde);
 
   window.GONENCIYIZ_ORTAK = {
     oyunda, urkuten,

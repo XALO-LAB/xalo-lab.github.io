@@ -129,6 +129,7 @@ export function mergeG(list){const N=k=>list.reduce((a,[g])=>a+g.attributes[k].a
  for(const [g,m] of list){for(const k in A){A[k].set(g.attributes[k].array,O[k]||0);O[k]=(O[k]||0)+g.attributes[k].array.length}const a=g.index.array;for(let i=0;i<a.length;i++)ix[t+i]=a[i]+v;out.addGroup(t,a.length,m);t+=a.length;v+=g.attributes.position.count}
  for(const k in A)out.setAttribute(k,new T.BufferAttribute(A[k],{uv:2,skinIndex:4,skinWeight:4}[k]||3));out.setIndex(new T.BufferAttribute(ix,1));return out}
 // ── kumaş tuvali: metre biriminde çizim; ön ve arka yarı ayrı. bump tuvali kırışık/dikiş kabartması taşır
+const KARO=new Map()
 export class Cloth{
  constructor(kind,base){this.kind=kind;const top=kind==='top';this.W=top?1536:1024;this.H=top?1640:1024;this.c=document.createElement('canvas');this.b=document.createElement('canvas');for(const c of [this.c,this.b]){c.width=this.W;c.height=this.H}
   this.g=this.c.getContext('2d');this.k=this.b.getContext('2d');this.s=top?1536/1.52:1024/1.2;this.g.fillStyle=base;this.g.fillRect(0,0,this.W,this.H);this.k.fillStyle='#808080';this.k.fillRect(0,0,this.W,this.H)}
@@ -137,14 +138,18 @@ export class Cloth{
  both(fn){fn(true);fn(false)}
  poly(front,pts,color,ctx=this.g){ctx.fillStyle=color;ctx.beginPath();pts.forEach((p,i)=>{const q=this.px(p[0],p[1],front);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.closePath();ctx.fill()}
  rect(front,x0,y0,x1,y1,color){this.poly(front,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],color)}
- line(front,pts,color,w=.002,{dash,ctx=this.g,blur=0,alpha=1}={}){ctx.save();ctx.globalAlpha=alpha;if(blur)ctx.filter='blur('+blur*this.s+'px)';ctx.strokeStyle=color;ctx.lineWidth=w*this.s;ctx.lineCap='round';ctx.lineJoin='round';if(dash)ctx.setLineDash(dash.map(d=>d*this.s));ctx.beginPath();pts.forEach((p,i)=>{const q=this.px(p[0],p[1],front);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.stroke();ctx.restore()}
+ line(front,pts,color,w=.002,{dash,ctx=this.g,blur=0,alpha=1}={}){if(blur){ // yumuşak çizgi: genişten dara 7 ince kat. Tuval süzgeci her çizgide bütün tuvali kopyalıyordu
+  const A=+(/rgba\(.*,\s*([\d.]+)\)/.exec(color)?.[1]??1),t=min(.97,A*alpha)*(1-exp(-.59*w/blur)),n=7,k=(1-(1-t)**(1/n))/A;for(let i=0;i<n;i++)this.line(front,pts,color,max(w*.12,w+blur*(2.6-i*4.6/(n-1))),{dash,ctx,alpha:k});return}
+  ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle=color;ctx.lineWidth=w*this.s;ctx.lineCap='round';ctx.lineJoin='round';if(dash)ctx.setLineDash(dash.map(d=>d*this.s));ctx.beginPath();pts.forEach((p,i)=>{const q=this.px(p[0],p[1],front);i?ctx.lineTo(...q):ctx.moveTo(...q)});ctx.stroke();ctx.restore()}
  // dikiş: renkte ince gölge + ip, kabartmada oluk
  seam(front,pts,thread){this.line(front,pts,'rgba(0,0,0,.20)',.002);this.line(front,pts,'#5c5c5c',.004,{ctx:this.k});if(thread)for(const o of [.005]){this.line(front,pts.map(p=>[p[0]+(p.length>2?p[2]*o:o),p[1]+(p.length>3?p[3]*o:0)]),thread,.0016,{dash:[.004,.003]})}}
  mirror(fn){fn(1);fn(-1)}
  text(front,s,x,y,size,color,font='900',fam='Outfit, Arial Black, sans-serif'){const g=this.g,[a,b]=this.px(x,y,front);g.save();g.fillStyle=color;g.font=`${font} ${size*this.s}px ${fam}`;g.textAlign='center';g.textBaseline='middle';g.fillText(s,a,b);g.restore()}
  draw(front,x,y,fn){const g=this.g,[a,b]=this.px(x,y,front);g.save();g.translate(a,b);g.scale(this.s,-this.s);fn(g);g.restore()}
  fold(front,pts,w=.02,a=.5){this.line(front,pts,'#c8c8c8',w,{ctx:this.k,blur:w*.45,alpha:a});this.line(front,pts.map(p=>[p[0]+w*.35,p[1]-w*.7]),'#3a3a3a',w,{ctx:this.k,blur:w*.45,alpha:a})}
- grain(n,a,len=1){const g=this.g;for(let i=0;i<n;i++){g.fillStyle=rnd()<.5?`rgba(0,0,0,${rnd()*a})`:`rgba(255,255,255,${rnd()*a})`;g.fillRect(rnd()*this.W,rnd()*this.H,1+rnd()*len,1)}}
+ // kumaş dokusu 512'lik bir karoya bir kez çizilir, parça karoyla tek seferde kaplanır: on binlerce ayrı çizgi yok
+ karo(ad,n,ciz){let t=KARO.get(ad);if(!t){t=document.createElement('canvas');t.width=t.height=512;const g=t.getContext('2d');for(let i=0,m=n*262144/(this.W*this.H);i<m;i++)ciz(g,rnd()*512,rnd()*512);KARO.set(ad,t)}const g=this.g;g.save();g.fillStyle=g.createPattern(t,'repeat');g.fillRect(0,0,this.W,this.H);g.restore()}
+ grain(n,a,len=1){this.karo('g'+this.kind+n+a+len,n,(g,x,y)=>{g.fillStyle=rnd()<.5?`rgba(0,0,0,${rnd()*a})`:`rgba(255,255,255,${rnd()*a})`;g.fillRect(x,y,1+rnd()*len,1)})}
  wrinkles(){ // hareketin toplandığı yerler
   if(this.kind==='top')this.both(f=>{this.mirror(s=>{for(let i=0;i<4;i++)this.fold(f,[[s*(.215+i*.012),1.40-i*.03],[s*(.13-i*.01),1.33-i*.05],[s*(.05+rnd()*.03),1.29-i*.06]],.016,.34);for(let i=0;i<5;i++)this.fold(f,[[s*(.43+i*.02),1.40],[s*(.44+i*.017+rnd()*.01),1.455],[s*(.425+i*.02),1.51]],.012,.4);for(let i=0;i<3;i++)this.fold(f,[[s*(.62+i*.022),1.41],[s*(.625+i*.022),1.5]],.01,.35)});for(let i=0;i<7;i++){const y=1.12-i*.032,x=(rnd()-.5)*.1;this.fold(f,[[-.19,y+rnd()*.03],[x,y-.012],[.19,y+rnd()*.03]],.014,.26)}})
   else this.both(f=>this.mirror(s=>{for(let i=0;i<5;i++)this.fold(f,[[s*.01,.875-i*.012],[s*(.09+i*.01),.90+i*.012-(f?0:.02)],[s*(.17),.935-i*.025]],.013,.42);for(let i=0;i<5;i++)this.fold(f,[[s*.05,.60-i*.035],[s*.115,.585-i*.035+(rnd()-.5)*.02],[s*.185,.605-i*.035]],.012,f?.3:.5);for(let i=0;i<6;i++)this.fold(f,[[s*.05,.06+i*.032],[s*.115,.052+i*.034],[s*.185,.066+i*.03]],.014,.45)}))

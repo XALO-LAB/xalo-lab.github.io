@@ -39,6 +39,7 @@ export const GAMES=[
  ['inis','Kule inişi','gauge','sn',1,'Seyir kulesinden göle bisikletle.'],
  ['kanatK','Kanat, Kartal','wind','sn',1,'Terastan sahile 12 halka. Kaçan halka 2 saniye ekler.'],
  ['dede','Denizdeki ses','volume-2','sn',1,'Susturma süresi. Kartal.'],
+ ['sakla','Eşya saklambacı','eye','puan',0,'Üç turun toplamı.'],
  ['kanatG','Kanat, Gönen','wind','sn',1,'Seyir kulesinden eve 16 halka. Kaçan halka 2 saniye ekler.'],
  ['bocek','Ateş böcekleri','sparkles','böcek',0,'Bir dakikada toplanan. Yalnız gece.'],
  ['kristal','Kristal hafızası','sparkles','nota',0,'Kristal mağarada sırayla çalınan nota sayısı. Gönen.'],
