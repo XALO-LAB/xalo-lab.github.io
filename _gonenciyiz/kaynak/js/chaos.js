@@ -57,6 +57,9 @@ export const BADGES=[
  ['bulut','Bulutun İçinden','Kanatla buluttan geçip Gönen’e çık.','wind',150],
  ['kanatEv','Eve Dönüş','Kanatla terasa in.','house',120],
  ['dede','Kırk Yıl Sonra','Denizdeki sesi sustur.','trophy',300],
+ ['gul','Apartmanın Gülü','Sepetle üç komşunun isteğini götür.','heart',150],
+ ['raf','Raf Tamam','Sürpriz yumurtadan 12 figürü bul.','trophy',400],
+ ['bungee','Bungee','Sepette birini 34. kattan serbest bırak.','zap',100],
  ['saksi','Saksı Sanatçısı','Saklambaçta turu eşya olarak bitir.','eye',150],
  ['akbilsiz','Akbilsiz','Vapurun güvertesine in.','trophy',150],
  ['dodge','Matrix','Canavar Alice’in halkasının üstünden atla.','person-standing',60]
@@ -446,7 +449,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    stat('chaos',gain)
   }
   const s=stat(key)
-  const rule={kick:'first',dede:'dede',slipperThrow:s>=10&&'slipper',slip:'banana',firework:'firework',indoorBoom:'indoor',fall34:'fall34',swish:'swish',dunk:'dunk',grind:'grind',parry:'parry',mop:s>=30&&'mop',bull:'bull',drunkBull:'drunkBull',flop:s>=10&&'flop',balloon:s>=15&&'wet',rollPerfect:'rollPro',unclog:'plumber',explode:'boom',showerOk:'shower',confetti:'confetti',slipperAir:'slipperHit',fivefive:'fivefive',goal:'goal',nightFirework:'night',pet:'dog',fetch:'fetch',radio:'radio',kickflip:'kickflip',ko:'ko',npcSlip:'npcSlip',hitNpc:s>=25&&'brawler',heavyHit:s>=10&&'heavy10',dodge:'dodge',takla:'takla',bmx5:'bmx5',golsuper:'golsuper',kanat:'kanat',bulut:'bulut',kanatEv:'kanatEv',akbilsiz:'akbilsiz'}[key]
+  const rule={kick:'first',dede:'dede',slipperThrow:s>=10&&'slipper',slip:'banana',firework:'firework',indoorBoom:'indoor',fall34:'fall34',swish:'swish',dunk:'dunk',grind:'grind',parry:'parry',mop:s>=30&&'mop',bull:'bull',drunkBull:'drunkBull',flop:s>=10&&'flop',balloon:s>=15&&'wet',rollPerfect:'rollPro',unclog:'plumber',explode:'boom',showerOk:'shower',confetti:'confetti',slipperAir:'slipperHit',fivefive:'fivefive',goal:'goal',nightFirework:'night',pet:'dog',fetch:'fetch',radio:'radio',kickflip:'kickflip',ko:'ko',npcSlip:'npcSlip',hitNpc:s>=25&&'brawler',heavyHit:s>=10&&'heavy10',dodge:'dodge',takla:'takla',bmx5:'bmx5',golsuper:'golsuper',kanat:'kanat',bulut:'bulut',kanatEv:'kanatEv',gul:'gul',raf:'raf',bungee:'bungee',saksi:'saksi',akbilsiz:'akbilsiz'}[key]
   onEvent?.(key,pts)
   if(rule)unlock(rule)
   save()

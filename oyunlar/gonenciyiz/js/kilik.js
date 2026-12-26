@@ -41,5 +41,6 @@ export function makeKilik(T,P,model,o={}){
   S.kx+=(S.bx-S.kx)*min(1,dt*14);S.ky+=(S.by-S.ky)*min(1,dt*14);const kr=S.kirp=(S.kirp??2)-dt;if(kr<0)S.kirp=2+((S.faz*7.3)%1)*2.5;const kirp=kr<.14?1-abs(kr/.07-1):0,bu=S.vur>=0?1+.5*exp(-S.vur*4):1
   gz.forEach(e=>{e.visible=G>.01;const {be,kp}=e.userData;e.scale.set(s*bu,s*bu,s*bu*(.12+.88*G));be.rotation.set(S.ky*-.42,S.kx*.5,0);kp.visible=S.vur<0;kp.rotation.x=-2.55*G*(1-kirp)*(S.vur>=0?1.05:.86)})
  }
+ kare(0) // ilk karede ayak ve bacak yerine otursun, açık kalmasın
  return {g,kare,boy:{W,H,D},goz:{s,...en},S,bak(x,y){S.bx=kis(x,-1,1);S.by=kis(y,-1,1)},ses(){S.ses=0},darbe(dx=0,dz=1){S.vur=0;S.vx=dx;S.vz=dz},kacis(v){S.kac=v},sil(){g.removeFromParent();kap.dispose()}}
 }
