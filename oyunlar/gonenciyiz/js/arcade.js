@@ -33,7 +33,7 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    dart={g,center:new T.Vector3(x,1.73,z).addScaledVector(fwd,.03),fwd,right:new T.Vector3(cos(ang),0,-sin(ang)),line,stuck:[]}
   }
   {const [x,z]=spot(tb[0]+1.15,tb[3]-.75,.55);chests.k=makeChest(root,x,z,atan2(cx-x,cz-z))}
-  hoops.k=makeHoop(root,{x:-.95,wall:-.06,s:-1,L3:5.2,arc:(u,v)=>{try{return chaos.terrace.some(([a,b])=>hypot(a-u,b-v)<.42)}catch{return false}}});select()
+  hoops.k=makeHoop(root,{x:-.95,wall:-.06,s:-1,L3:5.2,arc:(u,v)=>{try{return u<3.3&&chaos.terrace.some(([a,b])=>hypot(a-u,b-v)<.42)}catch{return false}}});select()
   spawnBalls();chaos.onReset=spawnBalls
  }
  // Gönen: park yerindeki direkli pota ve bahçedeki sandık. Dünya konumu

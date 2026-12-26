@@ -9,6 +9,17 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "49"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Kartal terasındaki bowling baştan yapıldı: gerçek pist, oluklar, skor tabelası ve top sehpası."
+    - "Nişan alırken A ve D topa falso verir."
+    - "Kamera topu lobutlara kadar izler. Yürüyünce bırakır."
+    - "Devrilenleri süpürge toplar. İkinci top kalan lobutlara atılır: hepsi devrilirse yedek."
+    - "Tabela kimin attığını, iki topu ve toplamı herkese aynı gösterir."
+    - "Poker fişlerinin renkleri düzeltildi."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "48"
   tarih: 26 Aralık 2026
   notlar:

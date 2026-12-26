@@ -7,6 +7,7 @@ const indir=ad=>{if(!SOZ.has(ad))SOZ.set(ad,loadModel('masa/'+ad).then(g=>{if(!g
 export const tasYukle=(...L)=>Promise.all(L.map(indir)).then(r=>r.some(Boolean))
 // hazırsa yeni bir kopya verir, değilse null
 export const tas=(dosya,ad)=>{const m=DOLU.get(dosya)?.[ad];if(!m)return null;const k=m.clone();k.position.set(0,0,0);return k}
-const boyali=new Map()
-export const boyaliFis=renk=>{const m=tas('fisler','fis_boya');if(!m)return null;let q=boyali.get(renk);if(!q){q=m.material.clone();q.color.set(renk);q.userData={ortak:true};boyali.set(renk,q)}m.material=q;return m}
+// altı fişin rengi modelde hazır; 5'lik beyaz ve 1'lik turuncu, sarı fişten boyanır
+const FIS={1000:'sari',500:'mor',100:'siyah',50:'mavi',25:'yesil',10:'kirmizi',5:'sari',1:'sari'},boyali=new Map()
+export const fis=n=>{const m=tas('fisler','fis_'+FIS[n]);if(!m||n!==5&&n!==1)return m;let q=boyali.get(n);if(!q){q=m.material.clone();q.userData={ortak:true};if(n===1)q.color.setRGB(1.15,.62,.5);else{q.onBeforeCompile=e=>{e.fragmentShader=e.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=vec3(min(1.,dot(diffuseColor.rgb,vec3(.6,.55,.1))*1.5))*vec3(.96,.98,1.);')};q.customProgramCacheKey=()=>'beyazfis'}boyali.set(n,q)}m.material=q;return m}
 export const resimAl=yol=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=assetURL(yol)})
