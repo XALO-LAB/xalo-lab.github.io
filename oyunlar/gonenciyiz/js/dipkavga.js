@@ -34,7 +34,7 @@ export function makeKavga({scene,P,bank,chaos,notify,puf,fight,salla,duduk,diger
  const isaret=[0,1,2].map(()=>{const s=new T.Sprite(new T.SpriteMaterial({map:isT,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));s.visible=false;s.renderOrder=5;scene.add(s);return s}),zinT=[0,1,2].map(()=>-9)
  // ── can çubuğu
  const ui=document.createElement('div');ui.className='dipBar';ui.innerHTML='<b>DİP DEDE</b><i></i><span></span>';document.body.append(ui);const [cub,alt]=[ui.querySelector('i'),ui.querySelector('span')];let cizili=''
- function hud(goster){const L=S.ev===2?S.zin:S.can,yazi=S.uzak?'İzliyorsun. Kollar sana dokunmaz.':S.tut?.dus==null&&S.tut?'Boşluk’a bas, kurtul':S.ev===2?'Kafasındaki vapurun zincirlerini kır':'Kırmızı yerden çekil, yere inen kola vur',s=!goster?'':S.ev+yazi+L.map(q=>Math.ceil(q*50)).join();if(s===cizili)return;cizili=s;ui.classList.toggle('on',!!s);if(!s)return;if(cub.children.length!==L.length)cub.innerHTML=L.map(()=>'<u><em></em></u>').join('');L.forEach((q,i)=>{cub.children[i].firstChild.style.transform='scaleX('+max(0,q).toFixed(3)+')';cub.children[i].classList.toggle('bitti',q<=0)});if(alt.textContent!==yazi)alt.textContent=yazi}
+ function hud(goster,ek){const L=ek?ek.L:S.ev===2?S.zin:S.can,yazi=ek?ek.yazi:S.uzak?'İzliyorsun. Kollar sana dokunmaz.':S.tut?.dus==null&&S.tut?'Boşluk’a bas, kurtul':S.ev===2?'Kafasındaki vapurun zincirlerini kır':'Kırmızı yerden çekil, yere inen kola vur',s=!goster?'':S.ev+yazi+L.map(q=>Math.ceil(q*50)).join();if(s===cizili)return;cizili=s;ui.classList.toggle('on',!!s);document.body.classList.toggle('dipli',!!s);if(!s)return;if(cub.children.length!==L.length)cub.innerHTML=L.map(()=>'<u><em></em></u>').join('');L.forEach((q,i)=>{cub.children[i].firstChild.style.transform='scaleX('+max(0,q).toFixed(3)+')';cub.children[i].classList.toggle('bitti',q<=0)});if(alt.textContent!==yazi)alt.textContent=yazi}
  // ── uzay
  const g_=()=>d.g,yerel=(x,y,z)=>({x:(x-d.g.position.x)/BOY,y:(y-d.g.position.y)/BOY,z:(z-d.g.position.z)/BOY})
  const krm=(a,b,c,e,t)=>.5*((2*b)+(c-a)*t+(2*a-5*b+4*c-e)*t*t+(3*b-a-3*c+e)*t*t*t)
@@ -81,12 +81,12 @@ export function makeKavga({scene,P,bank,chaos,notify,puf,fight,salla,duduk,diger
     else{const x=h?h.x:(rnd()-.5)*10,z=h?h.z:-3-rnd()*4;saldir(q.i,'s',sik(x,-7,7),min(-4.4,z))}}
    if(S.can.every(q=>q<=0)&&K.every(k=>k.olu>=0&&t-k.olu>2.4))evre(2)}
   if(S.ev===2&&S.zin.every(q=>q<=0)&&t-max(...zinT)>3)evre(3)
-  if(t>SURE[S.ev])evre(S.ev===1&&S.vurulan>0?2:3)
+  if(t>SURE[S.ev])evre(S.vurulan>0?S.ev+1:5)
   gonder-=dt;if(kirli&&gonder<=0){kirli=false;gonder=.35;yaz()}
  }
  const yaz=()=>yay({ev:S.ev,te:S.te,k:S.can.map(q=>+q.toFixed(3)),z:S.zin.map(q=>+q.toFixed(3))})
- function evre(n){if(n===1){S.can.fill(1);S.zin.fill(1)}S.ev=n;S.te=floor(saat());kirli=false;yaz();gir(n)}
- function gir(n){sirada=3;jet=null;for(const q of su)q.visible=false;jetY.visible=false;if(n===1){S.vurulan=0;S.uzak=false;for(const k of K){k.a=null;k.olu=-1;k.dondu=k.sicradi=0}}if(n!==1){birak();for(const k of K){k.a=null;k.u.visible=k.dol.visible=false}}if(n===2)zinT.fill(-9)}
+ function evre(n){if(n===1){S.can.fill(1);S.zin.fill(1)}S.ev=n;S.te=floor(saat());kirli=false;yay({ev:n,te:S.te,k:S.can.slice(),z:S.zin.slice(),i:0,...(n===1?{b:S.te}:{})});gir(n)}
+ function gir(n){sirada=3;jet=null;for(const q of su)q.visible=false;jetY.visible=false;if(n===1){S.vurulan=0;S.benim=0;S.uzak=false;for(const k of K){k.a=null;k.olu=-1;k.dondu=k.sicradi=0}}if(n!==1){birak();for(const k of K){k.a=null;k.u.visible=k.dol.visible=false}}if(n===2)zinT.fill(-9)}
  // odadan gelen hâl
  function al(x){if(!x)return;const yeni=(x.ev||0)!==S.ev;if(yeni){S.ev=x.ev||0;S.te=x.te||0;S.can=x.k?.slice()||[1,1,1,1];S.zin=x.z?.slice()||[1,1,1];if(S.ev)gir(S.ev);for(const k of K)if(S.ev===1&&S.can[k.i]<=0){k.olu=0;k.dondu=k.sicradi=1}return}
   if(!S.ev||yu())return;S.te=x.te;(x.k||[]).forEach((q,i)=>{if(q<S.can[i])S.can[i]=q;kolBak(i)});(x.z||[]).forEach((q,i)=>{if(q<S.zin[i])S.zin[i]=q;zinBak(i)})}
@@ -97,7 +97,7 @@ export function makeKavga({scene,P,bank,chaos,notify,puf,fight,salla,duduk,diger
   if(floor(o*3)!==floor(L[i]*3)&&t-S.aci>1.2){S.aci=t;duduk(.12,false,.9);bank.play('squelch',{vol:.4,rate:.55})}ne==='k'?kolBak(i):zinBak(i)}
  function kolBak(i){const k=K[i];if(S.can[i]>0||k.olu>=0)return;k.olu=t_();k.dondu=k.sicradi=0;if(k.a?.tutuldu&&!k.a.birakti)coz(i,false);k.a=null;bank.play('roar',{vol:.55,rate:.5});duduk(.16,false,1.4);chaos.event?.('dipkol',40,P)}
  function zinBak(i){if(S.zin[i]>0||zinT[i]>=0)return;zinT[i]=t_();const p=isaret[i].position;bank.play('impact_metal_heavy',{vol:.9,rate:.6});bank.play('parry',{vol:.6,rate:.5});duduk(.18,false,1.6);if(!sakin())salla(.35);for(let j=0;j<60;j++)chaos.sparks.emit(p.x+(rnd()-.5)*3,p.y+(rnd()-.5)*8,p.z,(rnd()-.5)*16,rnd()*13,(rnd()-.5)*16+4,{color:j%3?'#ffcf6a':'#fff',s:.3,life:1.1,g:14,d:.6});for(let j=0;j<40;j++)chaos.bits.emit(p.x+(rnd()-.5)*4,p.y+(rnd()-.5)*10,p.z,(rnd()-.5)*9,rnd()*8,rnd()*8,{color:j%2?'#5c4632':'#3f5a35',s:.45,life:2.6,g:12,d:.2})}
- function vurdum(ne,i,n,p){if(S.uzak)return;yarala(ne,i,n,true);const q=birik.get(ne+i);birik.set(ne+i,{ne,i,n:(q?.n||0)+n});isabet?.();chaos.floatText('-'+Math.round(n),p.x,p.y+.5,p.z,n>=60)
+ function vurdum(ne,i,n,p){if(S.uzak)return;S.benim=1;yarala(ne,i,n,true);const q=birik.get(ne+i);birik.set(ne+i,{ne,i,n:(q?.n||0)+n});isabet?.();chaos.floatText('-'+Math.round(n),p.x,p.y+.5,p.z,n>=60)
   for(let j=0;j<8;j++)chaos.bits.emit(p.x,p.y,p.z,(rnd()-.5)*5,rnd()*4,(rnd()-.5)*5,{color:ne==='k'?(j%2?'#7a2f5e':'#33203a'):'#8a7a4a',s:.07,life:.7,g:10,d:.4})}
  let yolT=0
  function yolla(dt){yolT-=dt;if(yolT>0||!birik.size)return;yolT=.15;if(net.odada&&!yu())for(const q of birik.values())net.yakin('dip',['v',q.ne,q.i,Math.round(q.n)]);birik.clear()}

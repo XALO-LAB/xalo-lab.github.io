@@ -78,7 +78,7 @@ export function makeSaka(ctx){
   if(k==='kagit'){bank.play('paper',{vol:.5*g});if(!h.ben)yapis(h,'kagit',kagit(),90);if(a.ben)notify('Kâğıt yapıştı. '+h.ad+' göremiyor.',2000);return}
   if(k==='dans'){SES.badum(g*.5);if(h.ben){if(!ctx.mesgul())ctx.dans();notify(a.ad+' seni dansa kaldırdı.',2000)}return}
   const p=kafa(a,V3())
-  if(k==='horn'){SES.horn(g);for(let i=0;i<22;i++){const q=(rnd()-.5)*.9,f=V3(...y);chaos.bits.emit(p.x+f.x*.3,p.y-.1,p.z+f.z*.3,f.x*5+q*2,rnd()*1.2,f.z*5+q*2,{color:i%2?'#ffffff':'#ffd23f',s:.03,life:.4,g:0,d:3})}chaos.floatText('BWAAAAP!',p.x,p.y+.35,p.z,true);if(!a.ben&&hypot(a.p.x-P.x,a.p.y-P.y,a.p.z-P.z)<6)ctx.salla(.55);return}
+  if(k==='horn'){SES.horn(g);if(!ctx.garden())ctx.korna?.();for(let i=0;i<22;i++){const q=(rnd()-.5)*.9,f=V3(...y);chaos.bits.emit(p.x+f.x*.3,p.y-.1,p.z+f.z*.3,f.x*5+q*2,rnd()*1.2,f.z*5+q*2,{color:i%2?'#ffffff':'#ffd23f',s:.03,life:.4,g:0,d:3})}chaos.floatText('BWAAAAP!',p.x,p.y+.35,p.z,true);if(!a.ben&&hypot(a.p.x-P.x,a.p.y-P.y,a.p.z-P.z)<6)ctx.salla(.55);return}
   if(k==='gegir'){bank.play('burp',{vol:.95*g,rate:.85+rnd()*.2})||SES.sonuk(g);serp(p,'#b9c96a',6,.8,.03);return}
   if(k==='alkis'){bank.play('crowd',{vol:.7*g});return}
   SES[k]?.(g)}
