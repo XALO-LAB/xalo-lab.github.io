@@ -2,10 +2,12 @@ import * as T from './three.js'
 import {net} from './net.js'
 import {loadModel} from './assets.js'
 import {makeDolmus,makeOrtu,KOLTUK,DAM,ASKI,RAF,AKS} from './dolmus.js'
+import {makeHat} from './dolmushat.js'
 // ═══════════════ v62 Dolmuş ═══════════════
 // Gönen'in park yerindeki örtülü araba: örtüsü çekilir, itilerek çalıştırılır, sekiz kişiyle gezilir. Sürüş fiziği dolmus.js'te.
 //   kv 'dolmus' {ort: örtü çekilme anı|0, mot, yer:{koltuk:pid}, yuk:[[durum,x,z,an]…], p:son duruş}   yalnız oda yöneticisi yazar
 //     koltuk 0 şoför, 1–7 içeride, 8 kapıda asılı, 9 ve 10 tavanda · yük durumu 0 yerde, 1 tavanda, 2 kırık (bir süre sonra yerine döner)
+//   v63: hat (duraklar, yolcular, olaylar) dolmushat.js'te; kaydı V.hat, yalnız şoförün isteğiyle değişir
 //   dmis [istek,değer] yöneticiye · duruş paketi (yürüten) x.dp=arabanın yeri, x.dy=tavandaki yükler · herkes x.dl=[koltuk,direksiyon], iten x.di=[güç,yön]
 //   dmol [olay,…] herkese: korna, motor, düşen yük, çarpma
 // Yürüten: şoför; yoksa itenlerden, o da yoksa Gönen'dekilerden numarası en küçük olan. Oturanın yeri konumla değil koltukla kurulur, içeride titreme olmaz.
@@ -15,19 +17,22 @@ const KAL=.53 // oturan karakterin kalçası ayak noktasından bu kadar yukarıd
 const ITME=12
 export function makeDolmusOyun(ctx){
  const {P,bank,chaos,notify,fight}=ctx,me=()=>net.pid||'ben',saat=()=>net.odada?net.saat():Date.now(),simdi=()=>performance.now()
- const bosV=()=>({ort:0,mot:0,yer:{},yuk:YUK.map(q=>[0,q[2],q[3],0]),p:null})
+ const bosV=()=>({ort:0,mot:0,yer:{},yuk:YUK.map(q=>[0,q[2],q[3],0]),p:null,hat:null})
  let V=bosV(),w=null,d=null,S=null,ort=null,A=null,yuk_=null,ben=-1,it=false,cikT=0,iceri=false,rayR=7.2
  const K={w:0,s:0,a:0,d:0,el:0},Z={otur:0,mars:0,r:0,gonder:0,dur:0,uyar:0,kay:0,sav:0,suda:0,shoo:0,host:0,bak:0,yuv:0,kor:0,ak:0},yerde=[],uc=[],anla=new Map()
+ const hat=makeHat({ctx,saat,me,ben:()=>ben,iste:(t,a)=>iste(t,a),olay:(...a)=>olay(...a),karpuz(x,z){const i=V.yuk.findIndex((q,i)=>YUK[i][0]==='yuk_1'&&q[0]!==1);if(i>=0)iste('yukk',[i,x,z])}})
  // ═════ istekler: yönetici karar verir, sonucu herkese yazar
  const iste=(t,a)=>{if(!net.odada||net.host)karar(t,a,me());else net.send('dmis',[t,a],net.yonetici)}
  const yay=v=>{V=v;if(net.odada)net.koy('dolmus',v);uygula()}
  function karar(t,a,pid){const v={...V,yer:{...V.yer},yuk:V.yuk.map(q=>[...q])}
   if(t==='ort'){if(v.ort)return;v.ort=saat()}
-  else if(t==='otur'){a|=0;if(a<0||a>10||!v.ort||v.yer[a]&&v.yer[a]!==pid)return;for(const k in v.yer)if(v.yer[k]===pid)delete v.yer[k];v.yer[a]=pid}
+  else if(t==='otur'){a|=0;if(a<0||a>10||!v.ort||v.yer[a]&&v.yer[a]!==pid||hat.dolu(a))return;for(const k in v.yer)if(v.yer[k]===pid)delete v.yer[k];v.yer[a]=pid}
   else if(t==='in'){let n=0;for(const k in v.yer)if(v.yer[k]===pid){delete v.yer[k];n=1}if(!n)return}
   else if(t==='mot'){if(v.mot)return;v.mot=1}
   else if(t==='yuk'){const q=v.yuk[a|0];if(!q||q[0])return;q[0]=1}
   else if(t==='dus'){const q=Array.isArray(a)&&v.yuk[a[0]|0];if(!q||q[0]!==1)return;q[0]=a[3]?2:0;q[1]=+a[1]||0;q[2]=+a[2]||0;q[3]=saat()}
+  else if(t==='hat'){if(v.yer[0]!==pid||a&&(!Array.isArray(a.y)||a.y.length!==8))return;v.hat=a||null}
+  else if(t==='yukk'){const q=Array.isArray(a)&&v.yuk[a[0]|0];if(!q||q[0])return;q[0]=1;q[1]=+a[1]||0;q[2]=+a[2]||0}
   else if(t==='p'){if(!Array.isArray(a)||a.length!==13)return;v.p=a}
   else return
   yay(v)}
@@ -40,20 +45,21 @@ export function makeDolmusOyun(ctx){
  // yönetici: gidenlerin koltuğunu boşaltır, kırılan karpuzu yerine koyar
  function hostKare(){if(net.odada&&!net.host)return;const od=net.odada?net.room()?.players:null;let v=null;const k=()=>v||={...V,yer:{...V.yer},yuk:V.yuk.map(q=>[...q])}
   if(od)for(const s in V.yer)if(!od.has(V.yer[s]))delete k().yer[s]
-  V.yuk.forEach((q,i)=>{if(q[0]===2&&saat()-q[3]>25000){k();v.yuk[i]=[0,YUK[i][2],YUK[i][3],0]}});if(v)yay(v)}
+  V.yuk.forEach((q,i)=>{if(q[0]===2&&saat()-q[3]>25000){k();v.yuk[i]=[0,YUK[i][2],YUK[i][3],0]}});
+  if(V.hat&&!V.yer[0]){if((Z.bos=(Z.bos||0)+1)>90){Z.bos=0;k().hat=null}}else Z.bos=0;if(v)yay(v)}
  // ═════ kurulum: Gönen yüklenirken
  async function kur(W){w=W;const L=await Promise.all(['dolmus','dolmus_parca','dolmus_ortu'].map(n=>loadModel('dolmus/'+n))),p={};for(const q of L)q?.scene.traverse(o=>{if(o.isMesh){p[o.name]=o;o.material.envMapIntensity=.7}});if(!p.govde||!p.ortu)return null
-  const h=new T.Group();for(const q of L)h.add(q.scene);ctx.env(h);A=p;d=makeDolmus(T,p);d.cam.material.opacity=.13;S=d.S;S.mot=0;W.B.add(d.g);d.g.traverse(o=>{if(o.isMesh)o.frustumCulled=true});ctx.yaziGelince?.(d.yaz)
+  const h=new T.Group();for(const q of L)h.add(q.scene);ctx.env(h);p.govde.material.color.set('#dcdcdc');A=p;d=makeDolmus(T,p);d.cam.material.opacity=.13;S=d.S;S.mot=0;W.B.add(d.g);d.g.traverse(o=>{if(o.isMesh)o.frustumCulled=true});ctx.yaziGelince?.(d.yaz)
   ort=makeOrtu(T,p);ort.g=new T.Group();ort.g.add(ort.m);ort.g.position.set(BAS.x,0,BAS.z);ort.g.rotation.y=BAS.yaw;W.B.add(ort.g);ort.an=-1
   YUK.forEach((q,i)=>{const m=new T.Mesh(p[q[0]].geometry,p[q[0]].material);m.castShadow=m.receiveShadow=true;m.rotation.y=i*1.9;W.B.add(m);yerde.push(m)})
-  sifirla();odaTazele();uygula();return parca}
+  hat.kur(W,d,p).catch(e=>console.warn('hat',e));sifirla();odaTazele();uygula();return parca}
  function sifirla(){if(!d)return;Object.assign(S,{x:BAS.x,z:BAS.z,yaw:BAS.yaw,v:0,u:0,w:0,don:0,y:0,ilk:0,oy:undefined,uz:null,kapiH:0,far:0,alt:0,altV:0,yun:0,yunV:0,bas:0,basV:0});if(V.p){d.kur(V.p);const [x,y,z,yaw]=V.p;Object.assign(S,{x,z,yaw,y,ilk:1});S.uz.v=0}for(let i=0;i<12;i++)d.adim(.02,{el:1},zemin);uygula()}
- function uygula(){if(!d)return;S.mot=V.mot
+ function uygula(){if(!d)return;S.mot=V.mot;if(V.hat!==Z.hat){Z.hat=V.hat;if(ben!==0||!V.hat!==!hat.H||V.hat?.n!==hat.H?.n)hat.esitle(V.hat)}
   V.yuk.forEach((q,i)=>{const v=d.yuk.find(a=>a.ad===i);if(q[0]===1&&!v){const a=d.yukle(YUK[i][0],i);a.b=YUK[i][0]==='yuk_2'?.24:YUK[i][0]==='yuk_3'?.22:.18;a.gel=anla.has(i)?0:1;if(!a.gel)uc.push({i,t:0,gel:a,m:kopya(i),o:new T.Vector3(q[1],w.F.ground(q[1],q[2]),q[2])})}else if(q[0]!==1&&v){v.m.removeFromParent();d.yuk.splice(d.yuk.indexOf(v),1)}
    anla.set(i,q[0]);const m=yerde[i];m.position.set(q[1],zemin(q[1],q[2]),q[2]);m.visible=q[0]===0&&!uc.some(u=>u.i===i&&!u.gel)})}
  const kopya=i=>{const m=yerde[i].clone();m.visible=true;w.B.add(m);return m}
  // ═════ zemin, çarpma
- const zemin=(x,z)=>{const g=w.F.ground(x,z),h=w.H.floorY(x,z,g);return abs(h-g)<.3?h:g}
+ const zemin=(x,z)=>{const g=w.F.ground(x,z),h=w.H.floorY(x,z,g);return (abs(h-g)<.3?h:g)+hat.kasis(x,z)}
  const tutus=()=>{const F=w.F;if(F.rd(S.x,S.z,F.OUT)<1)return 1;const s=F.surface(S.x,S.z);return s==='gravel'?1:s==='dirt'?.8:.62}
  function carpis(){let guc=0;for(const o of [-1.5,0,1.5]){const rx=sin(S.yaw)*o,rz=cos(S.yaw)*o,x=S.x+rx,z=S.z+rz;let nx=0,nz=0,b=0
    const n=w.W.collide(x+w.O.x,S.y+1,z+w.O.z,.95);if(n){nx=n.x;nz=n.z;b=n.d}
@@ -75,7 +81,7 @@ export function makeDolmusOyun(ctx){
   if(g&&!V.mot&&el<.1&&(abs(S.v)<3.2||sign(g)!==sign(S.v)))gaz=g>0?min(.9,g*1.1/5.2+.06):max(-.6,g*.35)
   if(!sof&&!g)el=V.mot?1:0 // boş araba: motor çalışmışsa yavaşlayıp durur, çalışmamışsa yokuşta kendi gider
   Z.oks=max(0,(Z.oks||0)-dt)
-  const n=max(1,ceil(dt/.017)),h=dt/n,tut=tutus();for(let i=0;i<n;i++){d.adim(h,{gaz,don,el},zemin,{tut,kutle:Object.keys(V.yer).length*70+d.yuk.length*12,egil:Z.egil||0});carpis()
+  const n=max(1,ceil(dt/.017)),h=dt/n,tut=tutus();for(let i=0;i<n;i++){d.adim(h,{gaz,don,el},zemin,{tut,kutle:(Object.keys(V.yer).length+(hat.H?.y.filter(q=>q[1]===1).length||0))*70+d.yuk.length*12,egil:Z.egil||0});carpis()
    if(V.yuk.some(q=>q[0]===1))for(const a of d.yukAdim(h))yukDus(a)}
   S.x=kis(S.x,-450,330);S.z=kis(S.z,-240,240);S.uz=null
   // su: motor susar, iki saniye sonra yola döner
@@ -96,7 +102,8 @@ export function makeDolmusOyun(ctx){
   else if(t==='carp'){c('impact_metal_light',min(1,.25+q[1]*.09),{rate:.55});if(q[1]>4)c('impact_soft_heavy',.6);const f=v3.set(sx-sin(S.yaw)*2.3,S.y+.7,sz-cos(S.yaw)*2.3);chaos.burst(f.x,f.y,f.z,min(26,4+q[1]*3|0),{color:'#c8b48a',s:.06,life:.7,g:5},2.4,2);if(ben>=0)ctx.salla(min(.7,q[1]*.07))}
   else if(t==='su'){c('watersplash',.9);chaos.burst(sx,S.y+.6,sz,60,{color:'#dff4f2',s:.09,life:1,g:9},4,5);if(ben>=0)notify('Motor su aldı.',1700)}
   else if(t==='yol'){S.uz=null;Object.assign(S,{x:q[1],z:q[2],v:0});c('impact_soft_heavy',.5)}
-  else if(t==='dus'){const i=q[1]|0;if(!YUK[i])return;const [,,x,y,z,vx,vz]=q;yerde[i].visible=false;uc.push({i,t:0,m:kopya(i),a:[x,y,z,vx,vz],n:0});c('swing2',.5,{rate:.8})}}
+  else if(t!=='dus')hat.goster(q)
+  else{const i=q[1]|0;if(!YUK[i])return;if(ben===0&&YUK[i][0]==='yuk_1')hat.karpuzDustu();const [,,x,y,z,vx,vz]=q;yerde[i].visible=false;uc.push({i,t:0,m:kopya(i),a:[x,y,z,vx,vz],n:0});c('swing2',.5,{rate:.8})}}
  const arka=(v,y=.45)=>d.kasa.localToWorld(v.set(.5,y-.55,2.5))
  function etki(i,p){const k=YUK[i][0],u=hypot(P.x-p.x,P.z-p.z),s=max(0,1-u/45),c=(n,v,o)=>s&&bank.play(n,{vol:v*s,...o});c('impact_soft_heavy',.6)
   if(k==='yuk_1'){c('squelch',.8);chaos.burst(p.x,p.y+.15,p.z,46,{color:'#e8293f',s:.07,life:1.1,g:9},3.4,3.6);chaos.burst(p.x,p.y+.15,p.z,16,{color:'#2f8f3c',s:.08,life:1.2,g:9},2.6,3)}
@@ -105,7 +112,7 @@ export function makeDolmusOyun(ctx){
   else chaos.burst(p.x,p.y+.2,p.z,40,{color:'#f5f1e6',s:.17,life:1.9,g:-.2,d:3},2,1.5)}
  // ═════ binmek, inmek, itmek
  const yerel=(x=P.x,z=P.z)=>{const X=x-w.O.x-S.x,Q=z-w.O.z-S.z,s=sin(S.yaw),c=cos(S.yaw);return [X*c-Q*s,X*s+Q*c]},dunya=(lx,lz)=>[S.x+w.O.x+lx*cos(S.yaw)+lz*sin(S.yaw),S.z+w.O.z-lx*sin(S.yaw)+lz*cos(S.yaw)]
- const dolu=i=>!!V.yer[i]&&V.yer[i]!==me(),bosK=()=>[1,3,2,4,5,6,7].find(i=>!V.yer[i])
+ const dolu=i=>!!V.yer[i]&&V.yer[i]!==me(),bosK=()=>[1,3,2,4,5,6,7].find(i=>!V.yer[i]&&!hat.dolu(i))
  function otur(i){if(simdi()-Z.otur<350)return;if(ben<0&&ctx.mesgul())return notify('Önce süren işi bitir.',1300);Z.otur=simdi();cikT=0;if(it)birak();iste('otur',i)}
  function girdi(i){const yeni=ben<0;ben=i;for(const k in K)K[k]=0;if(yeni){ctx.hazirla();ctx.dur(true);if(cos(ctx.yon()-S.yaw)<.2)ctx.setYaw(S.yaw);rayR=5}bank.play('rpg_cloth1',{vol:.5});if(i===0)ipucu(V.mot?'<kbd>W</kbd><kbd>S</kbd> gaz, fren <kbd>A</kbd><kbd>D</kbd> direksiyon <kbd>Boşluk</kbd> el freni <kbd>F</kbd> kapı <kbd>Sol tık</kbd> korna <kbd>V</kbd> bakış <kbd>R</kbd> basılı: yola dön':'<kbd>W</kbd> marşa bas <kbd>A</kbd><kbd>D</kbd> direksiyon <kbd>V</kbd> bakış');else if(yeni)ipucu('<kbd>V</kbd> bakış <kbd>E</kbd> koltuk değiştir <kbd>B</kbd> in')}
  function cik(sessiz,savur){if(ben<0)return;const i=ben,v=S.v;ben=-1;cikT=simdi()+1500;iste('in');ctx.dur(false);hud();if(!w)return;const L=i===0?[[-1.55,-.9],[-1.55,.4],[1.6,-.66]]:[[1.6,-.66],[1.6,.5],[-1.55,-.6]];L.push([0,3.1],[0,-3.1]);let q=null;for(const [a,b] of L){const [x,z]=dunya(a,b);if(ctx.bos(x,z)){q=[x,z];break}}q||=dunya(1.6,-.66);ctx.koy(q[0],q[1]);if(savur)ctx.firlat(cos(S.yaw)*savur*4,3.2,-sin(S.yaw)*savur*4);else if(abs(v)>1.5)ctx.kay(-sin(S.yaw)*v*.5,-cos(S.yaw)*v*.5);if(!sessiz)bank.play('rpg_cloth1',{vol:.5})}
@@ -117,18 +124,18 @@ export function makeDolmusOyun(ctx){
   if(saat()-V.ort>1500&&dk<1.25){
    if(lx<0&&lz<.1&&lz>-2.6&&!V.yer[0])L.push({key:'dmSof',label:'Şoför koltuğuna geç',d:dk-.5,ic:'gamepad-2',at:mr(-.95,1.1,-1.1),ar:.8,act:()=>otur(0)})
    if(lx>.2&&lz>-2.4&&lz<1.6){const i=bosK();if(i!==undefined)L.push({key:'dmBin',label:'Dolmuşa bin',d:dk-.5,ic:'person-standing',at:mr(.95,1.1,-.66),ar:.9,act:()=>otur(i)});if(!V.yer[8])L.push({key:'dmAs',label:'Kapıya asıl',d:dk-.2+abs(lz+.66)*.1,ic:'hand',at:mr(.95,1.5,-.2),ar:.5,act:()=>otur(8)})}
-   if(lz>1.9){if(!V.mot)L.push({key:'dmIt',label:'İt',d:dk-.55,ic:'hand',at:mr(0,.95,2.5),ar:.9,act:itBasla});const t=[9,10].find(i=>!V.yer[i]);if(t)L.push({key:'dmDam',label:'Tavana çık',d:dk-.3,ic:'person-standing',at:mr(.4,1.7,2.4),ar:.6,act:()=>otur(t)})}}
+   if(lz>1.9){if(!V.mot)L.push({key:'dmIt',label:'İt',d:dk-.55,ic:'hand',at:mr(0,.95,2.5),ar:.9,act:itBasla});const t=[9,10].find(i=>!V.yer[i]&&!hat.dolu(i));if(t)L.push({key:'dmDam',label:'Tavana çık',d:dk-.3,ic:'person-standing',at:mr(.4,1.7,2.4),ar:.6,act:()=>otur(t)})}}
   V.yuk.forEach((q,i)=>{if(q[0])return;const u=hypot(q[1]-x,q[2]-z);if(u<1.5&&yerde[i].visible){const n=YUK[i];L.push({key:'dmYuk'+i,label:n[1]+n[4]+' tavana yükle',d:u-.6,ic:'package',at:[q[1],zemin(q[1],q[2])+.25,q[2]],ar:.5,act(){if(hypot(S.x-q[1],S.z-q[2])>9)return notify('Dolmuşu yaklaştır.',1500);iste('yuk',i)}})}});return L}
  // içerideyken: bakılan boş koltuk ya da inmek
- function icAday(){if(it)return [{key:'dmBirak',label:'Bırak',d:0,ic:'x',act:birak}];const L=[],c=ctx.cam;c.getWorldDirection(v4);let b=null;if(iceri||ben>7)for(let i=0;i<8;i++){if(V.yer[i])continue;d.koltuk(i,v3);v3.y+=.4;const q=v3.sub(c.position),l=q.length();if(l<.5)continue;const a=q.dot(v4)/l;if(a>.93&&(!b||a>b.a))b={a,i}}else if(ben>0&&!V.yer[0])b={i:0}
-  if(b)L.push({key:'dmGec',label:b.i?'Bu koltuğa geç':'Şoför koltuğuna geç',d:-1,ic:'person-standing',act:()=>otur(b.i)});L.push({key:'dmIn',label:'İn',d:0,ic:'log-out',act:()=>cik()});return L}
+ function icAday(){if(it)return [{key:'dmBirak',label:'Bırak',d:0,ic:'x',act:birak}];const L=[],c=ctx.cam;if(hat.elde)return [{key:'dmUzat',label:'Uzat',d:-2,ic:'hand',act:hat.uzat}];if(ben===0&&V.mot&&!hat.H&&abs(S.v)<3)L.push({key:'dmHatAc',label:'Hatta çık',d:-1,ic:'map-pin',act:hat.basla});c.getWorldDirection(v4);let b=null;if(iceri||ben>7)for(let i=0;i<8;i++){if(V.yer[i]||hat.dolu(i))continue;d.koltuk(i,v3);v3.y+=.4;const q=v3.sub(c.position),l=q.length();if(l<.5)continue;const a=q.dot(v4)/l;if(a>.93&&(!b||a>b.a))b={a,i}}else if(ben>0&&!V.yer[0])b={i:0}
+  if(b)L.push({key:'dmGec',label:b.i?'Bu koltuğa geç':'Şoför koltuğuna geç',d:-1,ic:'person-standing',act:()=>otur(b.i)});if(abs(S.v)<1)L.push({key:'dmIn',label:'İn',d:0,ic:'log-out',act:()=>cik()});return L}
  // ═════ tuşlar
  const TUS={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',Space:'el',KeyR:'r'}
  function key(e,dn){if(ben<0&&!it)return false;const c=e.code,t=TUS[c];if(t){e.preventDefault?.();K[t]=dn?1:0;return true}if(!dn)return false
   if(c==='KeyB'){if(!e.repeat)birak();return true}if(it)return /^(Key[QZFJXCGHV]|Shift|Digit)/.test(c)
   if(c==='KeyV'){if(!e.repeat)bakis();return true}if(ben===0&&!e.repeat){if(c==='KeyF'){kapi();return true}if(c==='KeyH'){korna();return true}}
   return /^(Key[QZFJXCGHUIOLN]|Digit|Shift)/.test(c)}
- const bakis=()=>{iceri=!iceri;if(iceri)ctx.setYaw(S.yaw);rayR=4},kapi=()=>{d.kapi(!S.kapiH);bank.play('spray',{vol:.3,rate:1.4})},korna=()=>{if(ben!==0||simdi()-Z.ak<350)return;Z.ak=simdi();olay('kor')}
+ const bakis=()=>{iceri=!iceri;if(iceri)ctx.setYaw(S.yaw);rayR=4},kapi=()=>{d.kapi(!S.kapiH);bank.play('spray',{vol:.3,rate:1.4})},korna=()=>{if(ben!==0||simdi()-Z.ak<350)return;Z.ak=simdi();olay('kor');hat.korna()}
  // ═════ her kare, hareketten hemen önce: önce araba, sonra içindekiler, sonra kamera
  let hazir=false;function kare(dt){if(!d||!benG()||!w.W.ready||w.W.zone||!fight.hp&&(ben>=0||it)){if(ben>=0)cik(true);if(it)birak();ses(0);hud();return false}
   if((Z.host-=dt)<0){Z.host=1;odaTazele();hostKare()}
@@ -140,7 +147,7 @@ export function makeDolmusOyun(ctx){
   else{hazir=false;const q=peers().get(yu)?.x?.dp;if(q&&q!==Z.son){Z.son=q;Z.sonT=simdi();d.kur(q)}else if(S.uz&&simdi()-(Z.sonT||0)>900)S.uz.v=0;const y=peers().get(yu)?.x?.dy;if(y)for(let j=0;j<y.length;j+=3){const a=d.yuk.find(a=>a.ad===y[j]);if(a){a.x+=(y[j+1]-a.x)*min(1,dt*10);a.z+=(y[j+2]-a.z)*min(1,dt*10)}}}
   const y0=S.yaw;Z.y0??=y0;const dy=sar(S.yaw-Z.y0);Z.y0=S.yaw
   S.far=ctx.gece()&&V.mot?1:0;if(Z.sars>0){Z.sars-=dt;d.kasa.position.x=sin(simdi()*.09)*.012}else d.kasa.position.x=0
-  d.kare(dt);for(const a of d.yuk)if(!a.gel)a.m.visible=false;d.g.updateMatrixWorld(true);ucan(dt);yerlestir(dt,dy);cekil(dt);ses(dt);hud();ekler(dt);return ben>=0||it}
+  d.kare(dt);for(const a of d.yuk)if(!a.gel)a.m.visible=false;d.g.updateMatrixWorld(true);hat.kare(dt,V,V.yer[0]===me());ucan(dt);yerlestir(dt,dy);cekil(dt);ses(dt);hud();ekler(dt);return ben>=0||it}
  const yerler=i=>i<8?KOLTUK[i]:i===8?ASKI:DAM[i-9]
  // koltuğun dünyadaki yeri: ayak noktası, yön ve eğim
  function koltuk(i,o={}){if(!d)return null;if(i===ITME){const [x,z]=dunya(0,2.93);return Object.assign(o,{x,z,y:w.W.y(x,z),yaw:S.yaw,rx:0,rz:0})}const q=yerler(i);if(!q)return null;const dam=i>8,y=q[1]-(i===8?0:KAL)+(dam?.02:0);d.kasa.localToWorld(v3.set(q[0],y-.55,q[2]));return Object.assign(o,{x:v3.x,y:v3.y,z:v3.z,yaw:S.yaw+(i===8?pi/2:0),rx:i===8?0:S.bas,rz:i===8?0:S.yun})}
@@ -176,7 +183,7 @@ export function makeDolmusOyun(ctx){
  let hc='';function hud(){const on=ben>=0||it,c=on?'dolmusta'+(ben===0?' sofor':''):'';if(c!==hc){hc=c;document.body.classList.toggle('dolmusta',on);document.body.classList.toggle('sofor',ben===0);if(!on){tus.className='';iceri=false;Z.kam=Z.kg=0}}}
  const parca={name:'dolmus',candidates:(x,z)=>ben<0&&!it?adaylar(x,z):[],update(){if(!d)return;far_()},
   blocks(x,z,py){if(!d||ben>=0||it||py>S.y+1.9||py<S.y-1.5)return false;const X=x-S.x,Q=z-S.z;if(X*X+Q*Q>9)return false;const s=sin(S.yaw),c=cos(S.yaw);return abs(X*c-Q*s)<1.2&&abs(X*s+Q*c)<2.72}}
- return {kur,kare,kamera,key,adaylar:icAday,birak,korna,koltuk,ITME,Z,K,iste,otur,itBasla,yolaKoy,bakis,kapi,get V(){return V},get d(){return d},get w(){return w},get ben(){return ben},get it(){return it},get iceri(){return iceri},
+ return {hat,kur,kare,kamera,key,adaylar:icAday,birak,korna,koltuk,ITME,Z,K,iste,otur,itBasla,yolaKoy,bakis,kapi,get V(){return V},get d(){return d},get w(){return w},get ben(){return ben},get it(){return it},get iceri(){return iceri},
   get on(){return ben>=0||it},get duruyor(){return ben===8||it},
   poz(){return ben>=0?{s:ben,d:yuv(S.don),k:yuv(S.ax),e:iceri?1:0}:it?{s:ITME,d:0,k:0}:null},
   paket(x){if(!d||!benG())return x;if(ben>=0)x.dl=[ben,yuv(S.don),round(S.ax)];else if(it){x.dl=[ITME,0,0];x.di=[K.w-K.s*.7+kis(ctx.joy()[1],-1,1),K.d-K.a+kis(ctx.joy()[0],-1,1)]}

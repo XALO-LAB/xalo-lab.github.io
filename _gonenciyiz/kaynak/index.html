@@ -1301,6 +1301,10 @@ body.sakli :is(#belt,#quick,#goalCard,#vitals){display:none!important}
 @media(pointer:coarse){#dmTus{display:none!important}body.sofor #dmTel{display:grid}body.dolmusta .touch{display:none!important}}
 @media(pointer:coarse) and (max-width:600px){#dmTel{bottom:118px;left:16px;right:16px;width:auto;grid-template-columns:repeat(4,1fr)}body.sofor #pad{bottom:190px}body.sofor #hud #context{bottom:200px}}
 @media(pointer:coarse) and (max-height:500px){body.dolmusta #birak{top:12px!important;bottom:auto!important;right:16px!important;transform:none!important}}
+#dmHat{position:fixed;left:50%;top:18px;z-index:30;transform:translate(-50%,-90px);transition:transform .35s;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:Outfit,sans-serif}#dmHat.on{transform:translate(-50%,0)}#dmHat b{background:#ffc93a;color:#15161a;font-size:20px;font-weight:800;padding:7px 16px;border-radius:4px;white-space:nowrap}#dmHat b:empty{display:none}#dmHat span{display:flex;gap:8px}#dmHat i{width:44px;height:44px;border-radius:50%;background:#2a2d33 center/cover;box-shadow:0 0 0 3px #7ed957}#dmHat i.boz{box-shadow:0 0 0 3px #ff4b3e;animation:dmSal .5s}@keyframes dmSal{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media(max-width:600px){#dmHat{left:16px;transform:translate(0,-110px);align-items:flex-start}#dmHat.on{transform:none}#dmHat i{width:36px;height:36px}}
+#dmBugu{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at 50% 48%,#fff0 26%,#f6ead0e6 78%)}#dmBugu.on{opacity:1}
+.dmPara{position:fixed;left:62%;top:58%;z-index:31;pointer-events:none;font:800 34px/1 Outfit,sans-serif;color:#ffd23a;text-shadow:0 2px 0 #0009;animation:dmUc 1.25s ease-out forwards}@keyframes dmUc{to{transform:translate(-14vw,-20vh);opacity:0}}
 body.dolmusta :is(#belt,#quick,#goalCard,#reticle,#cross){display:none!important}
 body.sepette #sbTus{bottom:34px}body.sepette :is(#belt,#context,#quick,#goalCard,#vitals,#reticle,#cross){display:none!important}
 

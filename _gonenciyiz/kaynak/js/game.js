@@ -2244,7 +2244,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v62';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v63';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2559,7 +2559,7 @@ bk=makeBakkal(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(
  warp:(x,z)=>pvpCtx.warp(x,z,0),basari:k=>chaos.event(k,1,P),stat:k=>scores.stat(k),uzak:pid=>team.peers.get(pid)?.x?.sp,govde:pid=>team.peers.get(pid)?.actor.object,kisi:pid=>{const o=team.peers.get(pid)?.actor.object;return o&&!team.peers.get(pid).pose[8]===!garden?{x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y}:null},
  kisiler:()=>[...team.peers.values()].map(q=>({ad:q.name,oturan:/^Sitting/.test(q.x?.em||''),gonen:!!q.pose[8],hiz:Math.hypot(q.pose[5]||0,0)})),bak:c=>c.position.clone().add(c.getWorldDirection(new T.Vector3()).multiplyScalar(4)),rafYer:{p:[-.75,1.08,7.3],a:Math.PI},
  mesgul:()=>page!=='play'||!fight.hp||pvp.on||sak.on||!!raid?.on||bm.on||!!G.foot?.match?.icinde||!!masa?.seated||!!masa?.isOpen||!!dalis?.on||!!dunk||!!task||!!seat||!!fallT||!!blackout||!!menuDef||skate.on||bmx.on||kanat.on||air}))
-dol=makeDolmusOyun(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(pvpCtx)),{cam,env:o=>addEnv(o),yaziGelince,joy:()=>joy,ac:()=>getAC(),bahce:()=>!!garden,gece:()=>mode===2,yon:()=>yaw,egim:()=>pitch,sonBak:()=>lastMove,peers:()=>team.peers,
+dol=makeDolmusOyun(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(pvpCtx)),{cam,env:o=>addEnv(o),yaziGelince,joy:()=>joy,ac:()=>getAC(),bahce:()=>!!garden,gece:()=>mode===2,yon:()=>yaw,egim:()=>pitch,sonBak:()=>lastMove,peers:()=>team.peers,marti:()=>mrt.model.clone(),para:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}},ver(k){if(bag.space())bag.add(k,false)},yuz:k=>assetURL('dolmus/yolcu'+k+'.webp'),
  mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!seat||!!swim||climbT>0||!!(pvp?.on||sak?.on||bk?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding),
  hazirla(){if(skate.on)skate.stop(true);if(bmx.on)bmx.stop(true);kanat.birak(true);setAim(false);guardOff();closeMenu();jump.reset();view=first=false;customClip=null;wave=gesture=0},
  dur(v){clearInput();vx=vz=vy=pace=0;air=false;hero.rotation.set(0,v?hero.rotation.y:yaw,0)},poz(q,v){hero.rotation.set(q.rx,q.yaw,q.rz,'YXZ');dol.hiz=v},bos:(x,z)=>free(x,z),

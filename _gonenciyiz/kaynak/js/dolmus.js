@@ -28,7 +28,7 @@ export function makeDolmus(T,P){
  const tk=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>{const a=new T.Group(),b=new T.Group();a.position.set(x*IZ,TR,z*AKS);a.add(b);k('tekerlek',b);g.add(a);return {a,b,x,z,y:0,h:0}})
  // tabela ve plaka: çizimle, keskin; tabela(yazı) gidilen yeri değiştirir
  const lev=(...a)=>levha(T,ic,...a)
- const tb=lev(.93,.145,0,1.715,2.354),pl=[lev(.42,.094,0,.48,2.493),lev(.42,.094,0,.48,-2.493,1)],tabela=y=>tb(y.toLocaleUpperCase('tr'),'#ffd23a','#15161a',.86);const yaz=()=>{tabela('Gönen');for(const p of pl)p('34 GNC 34','#15161a','#f6f4ee',.9)}
+ const tb=lev(.93,.145,0,1.715,2.354),pl=[lev(.42,.094,0,.48,2.493),lev(.42,.094,0,.48,-2.493,1)],tabela=y=>tb(y.toLocaleUpperCase('tr'),'#ffd23a','#15161a',.86);const ib=lev(.86,.125,0,1.715,2.165,1);let ibY='Gönen';const ictabela=y=>{ibY=y;ib(y.toLocaleUpperCase('tr'),'#ffd23a','#15161a',.84)};const yaz=()=>{tabela('Gönen');ictabela(ibY);for(const p of pl)p('34 GNC 34','#15161a','#f6f4ee',.9)}
  // farlar
  const fr=[-1,1].map(x=>{const m=new T.Mesh(new T.CircleGeometry(.105,24),new T.MeshBasicMaterial({color:'#fff2c4',transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.62,.80,2.356);ic.add(m);return m}),fl=[-1,1].map(x=>{const m=new T.Mesh(new T.PlaneGeometry(.12,.16),new T.MeshBasicMaterial({color:'#ff3a28',transparent:true,opacity:0,depthWrite:false}));m.position.set(x*.66,.74,-2.335);m.rotation.y=pi;ic.add(m);return m})
  if(typeof document!=='undefined')yaz()
@@ -72,7 +72,7 @@ export function makeDolmus(T,P){
   kb.rotation.x=sin(S.t*7.5)*min(.16,.03+abs(S.v)*.012)+S.az*.012;kb.rotation.y=S.ax*.03+sin(S.t*2.1)*.05;pus.rotation.x=kis(-S.az*.045,-.5,.5)+sin(S.t*6)*.02*min(1,abs(S.v));pus.rotation.z=S.ax*.008
   for(const m of fr)m.material.opacity=S.far?1:0;for(const m of fl)m.material.opacity=S.fren?.95:S.far?.35:0
   for(const a of yuk){a.m.visible=!a.dus;a.m.position.set(a.x,RAF[1]-.55+a.y,a.z);a.m.rotation.set(0,a.r,a.q)}}
- return {g,kasa,S,yaz,tabela,yuk,tk,cam,adim,otur,kare,yukle,yukAdim,kapi:v=>S.kapiH=v?1:0,korna(){S.kor=.35},carp(nx,nz,gucu=.35){const f1=-sin(S.yaw),f2=-cos(S.yaw),vx=f1*S.v-f2*S.u,vz=f2*S.v+f1*S.u,n=vx*nx+vz*nz;if(n>=0)return 0;const x=vx-n*nx*(1+gucu),z=vz-n*nz*(1+gucu);S.v=x*f1+z*f2;S.u=-x*f2+z*f1;S.basV+=min(.8,-n*.08);return -n},
+ return {g,kasa,S,yaz,tabela,ictabela,yuk,tk,cam,adim,otur,kare,yukle,yukAdim,kapi:v=>S.kapiH=v?1:0,korna(){S.kor=.35},carp(nx,nz,gucu=.35){const f1=-sin(S.yaw),f2=-cos(S.yaw),vx=f1*S.v-f2*S.u,vz=f2*S.v+f1*S.u,n=vx*nx+vz*nz;if(n>=0)return 0;const x=vx-n*nx*(1+gucu),z=vz-n*nz*(1+gucu);S.v=x*f1+z*f2;S.u=-x*f2+z*f1;S.basV+=min(.8,-n*.08);return -n},
   paket:()=>[S.x,S.y,S.z,S.yaw,S.v,S.w,S.don,S.yun,S.bas,S.kay,S.ax,S.az].map(v=>Math.round(v*1000)/1000).concat(S.fren|S.far<<1|S.kapiH<<2),
   kur(p){const [x,y,z,yaw,v,w,don,yun,bas,kay,ax,az,b]=p;const ilk=!S.uz;S.uz={x,y,z,yaw,v,w,don,yun,bas,kay,ax,az,fren:b&1};S.far=b>>1&1;S.kapiH=b>>2&1;if(ilk&&hypot(S.x-x,S.z-z)>8)Object.assign(S,{x,y,z,yaw})},
   koltuk(i,v=new T.Vector3()){return kasa.localToWorld(v.set(KOLTUK[i][0],KOLTUK[i][1]-.55,KOLTUK[i][2]))}}
