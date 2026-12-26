@@ -2,6 +2,15 @@
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
 - uygulama: site
   ad: XALO LAB
+  surum: "2.5"
+  tarih: 26 Aralık 2026
+  notlar:
+    - Açılışa kırmızı ikili bir koltuk ve adamın sevgilisi geldi. Sarılmış oturuyorlar, aralarından kalpler çıkıyor, turuncu kedi kucaklarında uyuyor.
+    - Sevgilisi olaylara kendince karışıyor. Öpüyor, dans ediyor, özçekim yapıyor, kızınca terlik atıyor.
+    - Gri kedi sahneden ayrıldı. Sohbette yüz olarak duruyor.
+    - Keşif defterine dört yeni keşif eklendi.
+- uygulama: site
+  ad: XALO LAB
   surum: "2.4"
   tarih: 25 Aralık 2026
   notlar:

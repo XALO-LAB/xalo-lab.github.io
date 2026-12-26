@@ -118,7 +118,7 @@
 {%- if site.sohbet_anahtari != "" %}
 <dialog id="buyuk" aria-label="Fotoğraf"><button>Kapat</button><img alt=""></dialog>
 {%- endif %}
-<script type="importmap">{"imports":{ {%- for m in (0..13) -%}{%- assign adlar = "fizik,harfler,canavarlar,kesif,tezgah,sapan,kedi,adam,iklim,yutma,koltuk,yuzler,uyelik,foto" | split: "," -%}"/assets/{{ adlar[m] }}.js":"/assets/{{ adlar[m] }}.js?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
+<script type="importmap">{"imports":{ {%- for m in (0..14) -%}{%- assign adlar = "fizik,harfler,canavarlar,kesif,tezgah,sapan,kedi,adam,iklim,yutma,koltuk,yuzler,uyelik,foto,kadin" | split: "," -%}"/assets/{{ adlar[m] }}.js":"/assets/{{ adlar[m] }}.js?v={{ v }}"{% unless forloop.last %},{% endunless %}{%- endfor -%} }}</script>
 <script src="/assets/tezgah.js?v={{ v }}" type="module"></script>
 <script src="/assets/raf.js?v={{ v }}" defer></script>
 {% if site.sohbet_anahtari != "" %}<script src="/assets/sohbet.js?v={{ v }}" type="module"></script>

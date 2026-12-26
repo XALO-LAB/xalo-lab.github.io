@@ -1,4 +1,5 @@
-// Yeşil koltuk, sigara dumanı ve sakin açılış: adam oturur, kediler yanında uyur.
+// Kırmızı ikili koltuk, sigara dumanı ve sakin açılış: çift sarılmış oturur, kedi kucaklarında uyur.
+import { yani, sarilan, koltukAski } from "./kadin.js";
 const rast = (a, b) => a + Math.random() * (b - a);
 const sinirla = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -45,7 +46,7 @@ export function koltukAdim(d, c) {
 
 // ---- Oturma ----
 export function otur(d, c, k, sure = 900) {
-  Object.assign(c, { otur: { k, t: sure }, yuru: 0, git: null, aci: 0, w: 0, nefes: 60 });
+  Object.assign(c, { otur: { k, t: sure, kay: c.x - k.x - yani(c) * 10 }, yuru: 0, git: null, cift: null, aci: 0, w: 0, nefes: 60 });
 }
 export function kalk(d, c) {
   c.otur = null;
@@ -62,24 +63,27 @@ export function oturAdim(d, c) {
     if (!itildi) c.vy = -1.4;
     return false;
   }
-  c.x = k.x; c.y = k.y + k.r - c.r;
+  const o = sarilan(d, c);
+  c.otur.kay *= 0.85;
+  c.x = k.x + yani(c) * (c.opus ? 8 : 10) + c.otur.kay; c.y = k.y + k.r - c.r;
   c.vx = k.vx; c.vy = k.vy;
   c.otur.vx = c.vx; c.otur.vy = c.vy;
   c.yerde = 6; c.yuru = 0; c.aci = c.w = 0;
-  if (!d.hareketAz) sigara(d, c);
+  if (o) koltukAski(d, c, o);
+  if (!c.kadin && !c.opus && !d.hareketAz) sigara(d, c);
   return true;
 }
-const agiz = (c) => ({ x: c.x + 9, y: c.y - 16 });
+const agiz = (c) => ({ x: c.x - 9, y: c.y - 16 }); // Dumanı sevgilisinden öteye üfler.
 function sigara(d, c) {
   const a = agiz(c);
   c.nefes--;
-  if (d.zaman % 5 === 0) duman(d, a.x + 3, a.y - 1, rast(-0.05, 0.05), -0.25, 0.7, rast(80, 130)); // Ucundan ince ince tüter.
-  if (c.nefes < 0 && c.nefes > -26 && c.nefes % 2 === 0) duman(d, c.x + 3, a.y, rast(0.35, 0.8), rast(-0.3, 0), 1.5, rast(110, 190)); // Üfler.
+  if (d.zaman % 5 === 0) duman(d, a.x - 3, a.y - 1, rast(-0.05, 0.05), -0.25, 0.7, rast(80, 130)); // Ucundan ince ince tüter.
+  if (c.nefes < 0 && c.nefes > -26 && c.nefes % 2 === 0) duman(d, c.x - 3, a.y, -rast(0.35, 0.8), rast(-0.3, 0), 1.5, rast(110, 190)); // Üfler.
   if (c.nefes > -40) return;
   c.nefes = rast(110, 190);
   if (Math.random() < 0.45) for (let i = 0; i < 18; i++) { // Halka
     const u = (i / 18) * 6.283;
-    d.duman.push({ x: c.x + 8 + Math.cos(u) * 3, y: a.y - 5 + Math.sin(u) * 2.4, vx: 0.22 + Math.cos(u) * 0.07, vy: -0.3 + Math.sin(u) * 0.05, r: 1.1, omur: 170, son: 170, halka: true });
+    d.duman.push({ x: c.x - 8 + Math.cos(u) * 3, y: a.y - 5 + Math.sin(u) * 2.4, vx: -0.22 + Math.cos(u) * 0.07, vy: -0.3 + Math.sin(u) * 0.05, r: 1.1, omur: 170, son: 170, halka: true });
   }
 }
 export const cekiyor = (c) => c.nefes > 0 && c.nefes < 45; // Nefes çekerken kor parlar, eli ağzındadır.
@@ -109,6 +113,26 @@ export function dumanAdim(d) {
   d.duman = d.duman.filter((p) => p.omur > 0 && p.y > -10);
 }
 
+// ---- Kucakta uyuyan kedi ----
+export function kucakla(c, k, sure = 900) { Object.assign(c, { kucak: { k, t: sure }, plan: null, durum: "uyu", sure: 5, aci: 0, w: 0 }); }
+// Kucaktaysa true döner. Uyandırılan, itilen, kucağı kalkan iner.
+export function kucakAdim(d, c) {
+  const { k } = c.kucak, dizde = d.cisimler.some((o) => o.otur?.k === k);
+  if (!dizde || c === d.tutulan || c.buz || c.erime > 0.5 || (!c.uykuda && --c.kucak.t <= 0) || Math.hypot(c.vx - (c.kucak.vx || 0), c.vy - (c.kucak.vy || 0)) > 0.8) {
+    c.kucak = null;
+    if (c === d.tutulan) return false;
+    c.bakis = Math.random() < 0.5 ? -1 : 1;
+    c.vx = c.bakis * 2.4; c.vy = -2.8; c.yerde = 0;
+    c.durum = "yuru"; c.sure = 60;
+    return false;
+  }
+  c.x = k.x; c.y = k.y + k.r - 2 - c.r;
+  c.vx = c.kucak.vx = k.vx; c.vy = c.kucak.vy = k.vy;
+  c.yerde = 6; c.aci = c.w = 0;
+  if (c.durum !== "uyu" && --c.sure <= 0) c.durum = "uyu";
+  return true;
+}
+
 // ---- Uyuyan kediler ----
 export function uyut(c, yon) { Object.assign(c, { uykuda: true, durum: "uyu", sure: 1e9, bakis: yon, plan: null }); }
 export function uyandir(d, hizli) { // Ortam kıpırdayınca birer birer uyanırlar.
@@ -116,6 +140,7 @@ export function uyandir(d, hizli) { // Ortam kıpırdayınca birer birer uyanır
   let i = 0;
   for (const c of d.cisimler) if (c.uykuda) {
     c.uykuda = false;
+    if (c.kucak) c.kucak.t = hizli ? 40 : 200;
     c.durum = "uyu";
     c.sure = hizli ? 6 + i * 14 : 30 + i * 70;
     c.soz = null;
