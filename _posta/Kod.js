@@ -2,6 +2,7 @@
 // Beş dakikada bir bakar. Yeni sohbet mesajlarını ve yeni sürüm notlarını bildirimi açık üyelere gönderir.
 // Gönenciyiz daveti beklemez: Salih oda kurunca oyun doPost'u çağırır, e-postalar o anda gider.
 const SITE = "https://xalo-lab.github.io";
+const DISCORD = "https://discord.gg/dPsWa9eHY"; // Bütün e-postaların altında durur.
 const VERI = "https://xalo-lab-default-rtdb.firebaseio.com";
 const GONDEREN = "xalo.lab@gmail.com"; // E-postalar yalnızca bu hesaptan gider. Başka hesapta kurulan görev bir şey göndermez.
 const ARA = 60 * 60 * 1000; // Aynı türden iki e-posta arasında en az bir saat geçer, aradakiler tek e-postada toplanır.
@@ -135,6 +136,7 @@ function gonder(uid, adres, { konu, duz, html }) {
     ? ["Bu adresi listeye XALO LAB'ın sahibi ekledi.", "Listeden çık", `mailto:${GONDEREN}?subject=${encodeURIComponent("Listeden çıkar")}`]
     : ["Bu e-posta, XALO LAB sohbetine üye olduğun için geldi.", "Bildirimleri kapat", `${SITE}/?bildirim=kapat#sohbet`];
   const alt = `${kacir(neden)}<br><a href="${bag}" style="color:${L}">${dugme}</a>`;
+  duz += `\n\nDiscord kanalımız: ${DISCORD}`;
   duz += elle(uid) ? `\n\n${neden} Çıkmak için bu e-postayı yanıtla.` : `\n${dugme}: ${bag}`;
   try {
     MailApp.sendEmail({ to: adres, subject: konu, body: duz, htmlBody: html.replace(ALT, () => alt), name: "XALO LAB" });
@@ -160,6 +162,7 @@ function sablon(resim, alt, ozet, govde, dugme, adres) {
 <tr><td style="border-bottom:4px solid ${L};font-size:0;line-height:0"><a href="${SITE}"><img src="${SITE}/${resim.includes("/") ? resim : `assets/posta/${resim}.png`}" width="592" alt="${alt}" style="display:block;width:100%;height:auto;border:0;${YAZI};font-size:28px;line-height:1.4"></a></td></tr>
 <tr><td style="padding:28px 24px 8px;${YAZI};font-size:16px;line-height:1.5">${govde}</td></tr>
 <tr><td style="padding:12px 24px 32px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${S}" style="border:4px solid ${L}"><a href="${adres}" style="display:inline-block;padding:12px 24px;${YAZI};font-size:16px;font-weight:bold;text-decoration:none">${dugme}</a></td></tr></table></td></tr>
+<tr><td style="border-top:4px solid ${L};padding:20px 24px;${YAZI};font-size:16px;line-height:1.5"><b>Discord kanalımız</b><br><a href="${DISCORD}" style="color:${L};font-weight:bold">Discord'a katıl</a></td></tr>
 </table>
 <p style="max-width:600px;margin:16px auto 0;${YAZI};font-size:13px;line-height:1.5">${ALT}</p>
 </td></tr></table></body></html>`;
