@@ -4,7 +4,7 @@
 // Tarayıcıdan (ag.js):
 //   {k:'q', i, r, b}      istek; yanıtı {k:'a', i, s: durum kodu, b}
 //        r: gir (odaya gir ya da kur), devam (kopan bağlantı geri geldi), cik, bildir, teklif, kabul, vazgec, mac, yonetici,
-//           gm (hesabı doğrula), dunya, etki, ekran
+//           gm (hesabı doğrula), dunya, etki, gmyap, ekran
 //   {k:'p', d, q}         duruş farkı; q: yöneticinin botu
 //   {k:'e', t, d, to, yer} oyunun kendi olayı
 //   {k:'kv', a, v}        odanın ortak nesnesi
@@ -102,6 +102,7 @@ export function sunucuKur({ gmKontrol = gmMi } = {}) {
       yonetici: (b, now) => oda.yoneticiIste(p, now),
       dunya: (b) => oda.dunyaAyarla(p, b),
       etki: (b, now) => oda.etki(p, b, now),
+      gmyap: (b) => oda.gmYap(p, b),
       mac: (b, now) => {
         // Kopya şart: oyuncu nesneleri yerinde değişir, fark eskisine göre alınır.
         const yeni = structuredClone(oda.macEsle(p, b, now)), f = fark(oncekiMac, yeni) ?? {};

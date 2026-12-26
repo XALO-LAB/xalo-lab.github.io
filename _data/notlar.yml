@@ -9,11 +9,31 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
-  surum: "66"
+  surum: "68"
   tarih: 26 Aralık 2026
   notlar:
     - "Kartal'da salon TV'sinin altına konsol geldi. İlk kaset Taşolab'ın tenis oyunu Break Point: konsola bakıp E'ye bas. Klavye ya da oyun koluyla oynanır."
     - "Kalkınca oyun yarım kaldığı yerde bekler. Odadakiler TV'de kimin oynadığını görür."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "67"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Adalar'da mallar artık gerçek kart. İki kartın varsa elinde iki kart durur."
+    - "Adalar takası baştan yapıldı: elinden kart seç, istediğini desteden al, herkese ya da bankaya sor. Karşı teklif de kartla."
+    - "Adalar kuralları altı resimli sayfa oldu."
+    - "Çiş, kaka, açlık ve susuzluk son raddeye gelince ekranda ve başının üstünde belli oluyor, en yakın çare gösteriliyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "65"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Öldüğün yerde doğuyorsun. Zindanlarda, seferde ve PvP’de eski kural sürüyor. Düşersen son bastığın sağlam yere dönersin."
+    - "Büyük haritada (M) herkes adı, rengi ve baktığı yönle görünüyor. Haritaya tıkla, işaret koy: arkadaşların da görür. İşaretin yerinde ışık sütunu ve uzaklık yazar."
+    - "Osuruk tuşunu basılı tut, ses bırakana kadar uzar. 20 saniyede altına yapar, bok bombası gibi patlarsın. Son 10 saniye sayaç yanındakilere de görünür. Telefonda Osur düğmesi var."
+    - "GM: Yönetim, Oyuncular sekmesinden istediğine eşya ver, istediğini haritadaki işarete, bir oyuncunun yanına ya da hazır yerlere ışınla, canını doldur."
+    - "GM: Dünya sekmesindeki düğmeyle Alice sakinleşir, kızmaz ve dönüşmez."
+    - "Bakkal sepeti kaldırıldı."
 - uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "64"

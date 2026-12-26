@@ -54,16 +54,16 @@ export function makeKonsol(ctx){
  kat.innerHTML='<div class="kSerit"><span></span><button type="button" data-k="kalk">Kalk</button><button type="button" data-k="cikar">Oyunu kapat</button></div>'
  const yuva=document.createElement('div');yuva.id='konsolEkran';document.body.append(yuva,kat)
  kat.querySelector('span').textContent=kaset.ad+' · '+kaset.kimden
- // önce bırak sonra al: çerçeve yüklenirken verilen odak, sayfası gelince boşa düşer ve ikinci focus() tek başına iş görmez
- const odak=()=>{if(!acik||!yerlesti||!cerceve)return;cerceve.blur();cerceve.focus({preventScroll:true})}
+ // Çerçeve yüklenirken verilen odak, sayfası gelince boşa düşer; o an önce bırakmak gerekir. Başka zaman bırakma: arada basılan tuş kaybolur
+ const odak=yeni=>{if(!acik||!yerlesti||!cerceve)return;if(yeni===true)cerceve.blur();else if(document.activeElement===cerceve)return;cerceve.focus({preventScroll:true})}
  kat.addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(k==='kalk')ctx.don();else if(k==='cikar'){ctx.don();kapat()}else odak()})
- addEventListener('focus',()=>setTimeout(odak,0))
+ addEventListener('focus',()=>setTimeout(odak,0)) // boşluğa tık ya da sekmeye dönüş
  function yukle(){
   if(cerceve)return
   const f=cerceve=document.createElement('iframe');f.title=kaset.ad
   f.sandbox='allow-scripts allow-same-origin allow-forms allow-popups allow-pointer-lock';f.allow='autoplay; gamepad; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin'
   clearTimeout(yukT);yukT=setTimeout(()=>{if(cerceve===f)notify(kaset.ad+' yanıt vermiyor.',4000)},20000)
-  f.onload=()=>{clearTimeout(yukT);odak()};f.src=kaset.adres;yuva.append(f)
+  f.onload=()=>{clearTimeout(yukT);odak(true)};f.src=kaset.adres;yuva.append(f)
  }
  function kapat(){clearTimeout(yukT);cerceve?.remove();cerceve=null;tazele()}
  function kutu(){ // panelin ekrandaki yeri: kamera panele dik baktığı için düz dikdörtgen

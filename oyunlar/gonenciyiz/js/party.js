@@ -221,7 +221,7 @@ export function party($,hooks){
    q.actor.shade.visible=false
    if(!a.visible)continue
    a.scale.setScalar(B[24]||1);q.vis=true
-   a.position.set(lerp(0),B[8]||q.x?.dv||q.x?.kn?lerp(1):Math.max(0,lerp(1)),lerp(2));if(X.sb){const s=hooks.sepet?.();if(s)a.position.set(s.x,s.y-.62,s.z)}const DL=X.dl&&hooks.koltuk?.(X.dl[0]);if(DL)a.position.set(DL.x,DL.y,DL.z)
+   a.position.set(lerp(0),B[8]||q.x?.dv||q.x?.kn?lerp(1):Math.max(0,lerp(1)),lerp(2));const DL=X.dl&&hooks.koltuk?.(X.dl[0]);if(DL)a.position.set(DL.x,DL.y,DL.z)
    if(a.position.distanceTo(cam.position)<.6){a.visible=false;continue}
    q.actor.shade.visible=true
    q.actor.shade.position.set(a.position.x,(hooks.gnd?.(a.position.x,a.position.z)||0)+.012,a.position.z)

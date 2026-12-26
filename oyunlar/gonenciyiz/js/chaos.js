@@ -57,9 +57,6 @@ export const BADGES=[
  ['bulut','Bulutun İçinden','Kanatla buluttan geçip Gönen’e çık.','wind',150],
  ['kanatEv','Eve Dönüş','Kanatla terasa in.','house',120],
  ['dede','Kırk Yıl Sonra','Denizdeki sesi sustur.','trophy',300],
- ['gul','Apartmanın Gülü','Sepetle üç komşunun isteğini götür.','heart',150],
- ['raf','Raf Tamam','Sürpriz yumurtadan 12 figürü bul.','trophy',400],
- ['bungee','Bungee','Sepette birini 34. kattan serbest bırak.','zap',100],
  ['saksi','Saksı Sanatçısı','Saklambaçta turu eşya olarak bitir.','eye',150],
  ['akbilsiz','Akbilsiz','Vapurun güvertesine in.','trophy',150],
  ['dodge','Matrix','Canavar Alice’in halkasının üstünden atla.','person-standing',60]
