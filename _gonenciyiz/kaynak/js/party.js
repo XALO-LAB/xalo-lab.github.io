@@ -250,6 +250,7 @@ export function party($,hooks){
   status.textContent='';hooks.change({...hooks.outfit(),coat:data.coat});sample(players,data.now)
   if(!body.solo)history.replaceState(null,'','#oda='+data.code)
   fill();sync()
+  if(body.action==='create'&&!body.solo)window.GONENCIYIZ_HESAP?.davet?.(data.code).then(m=>{if(m&&lobby?.code===data.code){status.textContent=m;hooks.notify(m,3200)}})
  }
  $('meet').onsubmit=async e=>{
   e.preventDefault()
