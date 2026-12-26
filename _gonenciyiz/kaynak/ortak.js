@@ -285,7 +285,7 @@
   function dokundu(b) { if (sus) return; b.benim = simdi(); b.sur = ''; }
   // a cismi b'ye çarptı: b'yi de a'yı süren sürer
   function bulas(a, b) { if (a.sur) { b.sur = a.sur; b.surT = simdi(); b.benim = 0; } else if (a.benim) dokundu(b); }
-  const satir = (b, d) => [b.no, yuv(b.pos.x), yuv(b.pos.y), yuv(b.pos.z), ...(d ? [0, 0, 0] : [yuv(b.vel.x, 10), yuv(b.vel.y, 10), yuv(b.vel.z, 10)]), Math.round(min(9999, simdi() - (b.benim || 0))), d ? 1 : 0, ...(d ? b.mesh.quaternion.toArray().map((v) => yuv(v, 1000)) : [])];
+  const satir = (b, d) => [b.no, yuv(b.pos.x), yuv(b.pos.y), yuv(b.pos.z), ...(d ? [0, 0, 0] : [yuv(b.vel.x, 10), yuv(b.vel.y, 10), yuv(b.vel.z, 10)]), Math.round(min(9999, simdi() - (b.benim || 0))), d ? 1 : 0, ...(d || b.kati ? b.mesh.quaternion.toArray().map((v) => yuv(v, 1000)) : []), ...(!d && b.kati ? b.ang.toArray().map((v) => yuv(v, 10)) : [])];
   function cisimAl(l, pid) {
     if (!O.chaos.env !== !bahce()) return;
     for (const [no, x, y, z, vx, vy, vz, yas, dur, ...q] of l) {
@@ -303,6 +303,7 @@
         b.duzelt = null;
       } else {
         b.sleep = false; b.restT = 0; b.vel.set(vx, vy, vz); b.age = max(b.age, 0.3);
+        if (b.kati && q.length === 7) { b.mesh.quaternion.slerp(new O.T.Quaternion().fromArray(q), 0.6).normalize(); b.ang.set(q[4], q[5], q[6]); }
         if (hypot(vx, vz) > 3 && !b.thrown) b.fetch = 8;
         if (uzak > 3) { b.pos.set(x, y, z); b.duzelt = null; } else b.duzelt = [x - b.pos.x, y - b.pos.y, z - b.pos.z];
       }
@@ -347,6 +348,7 @@
   function alindi(b) { if (odada() && b.no) net.yakin('cisimal', b.no); }
   // Haritaya giren, eşyaların son yerini haritanın sahibinden ister.
   function dokum() {
+    numarala();
     return { v: O.chaos.bodies.filter((b) => EKSILEN.has(b.kind) && !b.match).map((b) => b.no),
       l: O.chaos.bodies.filter((b) => !ANLIK.has(b.kind) && !macta(b) && (b.no.includes('.') || b.pos.distanceTo(b.home) > 0.04)).map((b) => [b.toy || b.kind, ...satir(b, 1)]).slice(0, 120) };
   }
@@ -434,7 +436,7 @@
   let futbolBekler = false;
   function kare(dt) {
     if (!O) return;
-    net.mesgul(!!((O.pvp.on || O.raid.on) && net.host) || !!O.G.foot?.match?.icinde);
+    net.mesgul(!!((O.pvp.on || O.raid.on || O.sak.on) && net.host) || !!O.G.foot?.match?.icinde);
     girisler(dt); cisimler(dt);
     if (!odada()) { koku = null; return; }
     aliceYolla(dt); hayvanYolla(dt); yerliler(dt); geceIsigi(dt); salterler(dt); kokular(dt); lekeYolla(dt);
@@ -484,7 +486,7 @@
     });
     gelen('koku', (m) => { koku ??= { ...O.smell }; for (const k in m) if (k in O.smell) { O.smell[k] = max(0, min(100, O.smell[k] + m[k])); koku[k] = O.smell[k]; } });
     gelen('kristal', (i) => { if (O.zone() === 'magara') O.G.kristalCal?.(i); });
-    net.on('futbolcu', (d, pid) => { if (!O.pvp.on && !O.raid.on) O.notify(adi(pid) + ' futbol maçı için rakip arıyor. Gönen’deki sahada katılabilirsin.', 4200); });
+    net.on('futbolcu', (d, pid) => { if (!O.pvp.on && !O.raid.on && !O.sak.on) O.notify(adi(pid) + ' futbol maçı için rakip arıyor. Gönen’deki sahada katılabilirsin.', 4200); });
     net.on('_katildi', () => { hSon.clear(); aTam = 0; ySon = ''; });
     net.on('_bitti', () => { AH = null; ilk = true; koku = null; lekeT = {}; futbolBekler = false; for (const b of [...O.chaos.bodies]) b.sur = ''; for (const ad in lekeler) { lekeAliyor = true; try { lekeler[ad].ver(null); } finally { lekeAliyor = false; } } });
     let once = '';
@@ -494,7 +496,7 @@
   function futbol(bekliyor) { if (bekliyor && !futbolBekler && odada()) net.send('futbolcu', 1); futbolBekler = bekliyor; }
 
   // Bir maçın ya da seferin içinde miyim
-  const oyunda = () => !!O && !!(O.pvp.on || O.raid.on || O.bm.on || O.G.foot?.match?.icinde);
+  const oyunda = () => !!O && !!(O.pvp.on || O.raid.on || O.sak.on || O.bm.on || O.G.foot?.match?.icinde);
 
   window.GONENCIYIZ_ORTAK = {
     oyunda, urkuten,

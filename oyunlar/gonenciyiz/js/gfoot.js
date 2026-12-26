@@ -1,6 +1,7 @@
 
 import * as T from './three.js'
-import {makeMatch,loft} from './gmatch.js'
+import {makeMatch,loft,TEAMS} from './gmatch.js'
+import {kaleciModel,kaleciKare,makeSaha} from './gkaleci.js'
 // ═══════════════ v16 futbol: çift mini kale ═══════════════
 // Topa yakınken koş: top ayakta kalır. Tek tık (ya da H) pas, çift tık sert şut, basılı tut bırak güçlü şut. A/D ile bırakırsan falso.
 // Güç arttıkça top yükselir: orta güç üst köşe, tam güç üstten aut. Sağ tık havadan aşırtma. Havadaki topa tık: göğüs üstünde kafa, altında vole.
@@ -34,16 +35,18 @@ export function football(ctx,{W,H,B,O}){
   // file arkasından geçiş yok
   H.rects.push([min(x+s*.12,bx),max(x+s*.12,bx),CZ-GW-.03,CZ-GW+.03,-1,1.2,'ag'],[min(x+s*.12,bx),max(x+s*.12,bx),CZ+GW-.03,CZ+GW+.03,-1,1.2,'ag'],[bx-.03,bx+.03,CZ-GW,CZ+GW,-1,.95,'ag'])}
  for(const s of [-1,1]){b.tube([CX+s*.98,0,13.06],[CX+s*.98,3,13.06],.04,M.steel);H.rects.push([CX+s*.98-.06,CX+s*.98+.06,13,13.12,-1,3,'direk'])}b.box(CX,2.2,13.07,2.0,1.5,.03,M.black)
+ {const x=CX+3.04;b.tube([x,0,13.06],[x,3,13.06],.04,M.steel);H.rects.push([x-.06,x+.06,13,13.12,-1,3,'direk']);b.box(CX+2.02,2.2,13.07,2.0,1.5,.03,M.black)}
  b.flush()
  // robot kaleciler (ray üstünde kayan manken)
- const keepers=nets.map(n=>{const g=new T.Group(),k=H.builder(g);k.box(0,.07,0,.34,.14,.5,M.black,{b:.03});k.cyl(0,.55,0,.05,.05,.9,M.steel);k.box(0,1.12,0,.24,.62,.62,new T.MeshStandardMaterial({color:n.s>0?'#d4ff1e':'#ff7a1a',roughness:.6}),{b:.06});k.sph(0,1.62,0,.15,M.white);k.box(-n.s*.12,1.64,0,.06,.06,.2,M.black,{b:.01});const arms=new T.Group();arms.position.y=1.28;const a=H.builder(arms);for(const q of [-1,1]){a.box(0,0,q*.5,.1,.1,.46,M.white,{b:.03});a.box(-n.s*.02,.02,q*.8,.12,.26,.24,M.black,{b:.04})}a.flush();g.add(arms);k.flush();g.position.set(n.x-n.s*.35,0,CZ);B.add(g);const rail=new T.Mesh(new T.BoxGeometry(.06,.03,GW*2),M.steel);rail.position.set(n.x-n.s*.35,.015,CZ);B.add(rail);return {n,g,arms,z:0,v:0,lean:0,hit:0}})
+ const keepers=nets.map(n=>{const g=new T.Group(),k=H.builder(g);k.box(0,.07,0,.34,.14,.5,M.black,{b:.03});k.cyl(0,.55,0,.05,.05,.9,M.steel);k.box(0,1.12,0,.24,.62,.62,new T.MeshStandardMaterial({color:n.s>0?'#d4ff1e':'#ff7a1a',roughness:.6}),{b:.06});k.sph(0,1.62,0,.15,M.white);k.box(-n.s*.12,1.64,0,.06,.06,.2,M.black,{b:.01});const arms=new T.Group();arms.position.y=1.28;const a=H.builder(arms);for(const q of [-1,1]){a.box(0,0,q*.5,.1,.1,.46,M.white,{b:.03});a.box(-n.s*.02,.02,q*.8,.12,.26,.24,M.black,{b:.04})}a.flush();g.add(arms);k.flush();g.position.set(n.x-n.s*.35,0,CZ);B.add(g);const rail=new T.Mesh(new T.BoxGeometry(.06,.03,GW*2),M.steel);rail.position.set(n.x-n.s*.35,.015,CZ);B.add(rail);const K={n,g,arms,z:0,v:0,lean:0,hit:0};kaleciModel(K);return K})
  const spawnBall=()=>{const m=ballMesh();m.position.set(O.x+CX,BR,O.z+CZ);const q=chaos.body(m,{r:BR,mass:.43,bounce:.62,friction:.62,kind:'ball'});q.soccer=true;q.onHit=(b2,w,v)=>chaos.clack(v,'ball');q.home.set(O.x+CX,BR,O.z+CZ);return q}
+ const saha=makeSaha(B,{CX,CZ,HL,HW,TEAMS})
  // gösterge
  const hud=document.createElement('div');hud.id='footHud';hud.innerHTML='<div class="fs"></div><div class="ft"></div><i><u></u></i>';document.body.append(hud);const [hs,ht,hb]=hud.children
  const place=(q,x,z)=>{q.pos.set(O.x+x,BR,O.z+z);q.vel.set(0,0,0);q.ang.set(0,0,0);q.sleep=true;q.curl=0;q.age=1;q.scored=false}
  const inPitch=(x,z)=>abs(x-CX)<HL+2.2&&abs(z-CZ)<HW+1.6
  function goal(n,q){
-  q.scored=true;if(match.on&&match.goal(n)===false){n.U.hit.value.set(q.pos.x-O.x,q.pos.y,q.pos.z-O.z,.6);n.t=0;bank.play('net',{vol:.5});return}n.U.hit.value.set(q.pos.x-O.x,q.pos.y,q.pos.z-O.z,min(1.6,hypot(q.vel.x,q.vel.z)*.09));n.t=0;bank.play('net',{vol:.9});bank.play('crowd',{vol:.55});setTimeout(()=>bank.play('whistle1',{vol:.35,jitter:0}),260)
+  for(const k of keepers)if(k.n===n)k.uzgun=1.4;else k.sevinc=1.5;q.scored=true;if(match.on&&match.goal(n)===false){n.U.hit.value.set(q.pos.x-O.x,q.pos.y,q.pos.z-O.z,.6);n.t=0;bank.play('net',{vol:.5});return}n.U.hit.value.set(q.pos.x-O.x,q.pos.y,q.pos.z-O.z,min(1.6,hypot(q.vel.x,q.vel.z)*.09));n.t=0;bank.play('net',{vol:.9});bank.play('crowd',{vol:.55});setTimeout(()=>bank.play('whistle1',{vol:.35,jitter:0}),260)
   if(!match.on){state.score++;state.reset=1.9}const p=q.pos;for(let i=0;i<70;i++)chaos.bits.emit(p.x,1.2,p.z,(rnd()-.5)*7,3+rnd()*5,(rnd()-.5)*7,{color:['#d4ff1e','#ff7a1a','#fff','#19c8ff'][i%4],s:.06,life:1.6,g:5,d:1,flutter:3})
   chaos.floatText(state.byMe&&!match.on?'GOL! '+scores.me():'GOL!',p.x,2.6,p.z,true);if(!match.on)chaos.event('goal',120,p);shake(.35);slow(.09);if(match.on){}else if(state.run)state.run.goals++;else if(state.byMe)scores.stat('goal')
  }
@@ -51,13 +54,13 @@ export function football(ctx,{W,H,B,O}){
   if(!q.soccer&&q.kind!=='ball'&&q.kind!=='beach')return;q.thru=max(0,(q.thru||0)-dt);if(q.knuck>0){q.knuck-=dt;const t=performance.now()*.013;q.vel.z+=sin(t+q.kp)*dt*7;q.vel.y+=cos(t*1.3+q.kp)*dt*3}const x=q.pos.x-O.x,z=q.pos.z-O.z,y=q.pos.y;if(!inPitch(x,z))return
   for(const n of nets){
    // üst direk
-   const dx=x-n.x,dy=y-GH,l=hypot(dx,dy);if(l<q.r+PR&&abs(z-CZ)<GW+PR&&l>1e-4){const a=dx/l,c=dy/l,vn=q.vel.x*a+q.vel.y*c;q.pos.x+=a*(q.r+PR-l);q.pos.y+=c*(q.r+PR-l);if(vn<0){q.vel.x-=1.7*vn*a;q.vel.y-=1.7*vn*c;if(-vn>2)bank.play('rim',{vol:min(.9,-vn*.07)})}}
+   const dx=x-n.x,dy=y-GH,l=hypot(dx,dy);if(l<q.r+PR&&abs(z-CZ)<GW+PR&&l>1e-4){const a=dx/l,c=dy/l,vn=q.vel.x*a+q.vel.y*c;q.pos.x+=a*(q.r+PR-l);q.pos.y+=c*(q.r+PR-l);if(vn<0){q.vel.x-=1.7*vn*a;q.vel.y-=1.7*vn*c;if(-vn>2)bank.play('rim',{vol:min(.9,-vn*.07),rate:min(1.5,.75-vn*.035)})}}
    const u=(x-n.x)*n.s;if(u>0&&u<GD+.2&&abs(z-CZ)<GW+.1){const top=GH+(.9-GH)*u/GD
     if(!q.scored&&u>q.r&&u<GD&&y<top+.05&&abs(z-CZ)<GW){if(q.soccer)goal(n,q);q.vel.multiplyScalar(.5)}
     if(u>GD-.12-q.r){q.pos.x=n.x+O.x+n.s*(GD-.12-q.r);if(q.vel.x*n.s>0){if(hypot(q.vel.x,q.vel.z)>2){n.U.hit.value.set(x,y,z,min(1.3,abs(q.vel.x)*.08));n.t=0;bank.play('net',{vol:.4})}q.vel.x*=-.08;q.vel.z*=.4;q.vel.y*=.5}}
     if(y>top-q.r&&u>.1){q.pos.y=min(q.pos.y,top-q.r);if(q.vel.y>0)q.vel.y*=-.1;q.vel.x*=.96}
    }}
-  for(const k of keepers){const kx=k.g.position.x,kz=k.g.position.z,dx=x-kx,dz=z-kz;if(abs(dx)<.16+q.r&&y<1.85){const arm=y>1&&y<1.7?.92:.33;if(abs(dz)<arm+q.r&&q.vel.x*k.n.s>-.5&&!(q.thru>0)){const hard=hypot(q.vel.x,q.vel.z);if(hard>21.5&&rnd()<.34){q.thru=.3;q.vel.multiplyScalar(.55);k.hit=1;bank.play('impact_soft_heavy',{vol:.9});return}q.pos.x=O.x+kx-k.n.s*(.17+q.r);const v=abs(q.vel.x);q.vel.x=-k.n.s*v*.45;q.vel.z=q.vel.z*.5+(dz/(arm+.1))*v*.35+k.v*.3;q.vel.y=max(q.vel.y*.5,1.2);if(v>3){k.hit=1;bank.play('impact_soft_heavy',{vol:min(.9,v*.06)});if(state.run)state.run.saves++;chaos.floatText('Kurtardı!',O.x+kx,2.3,O.z+kz);if(match.on)match.saved(k)}}}}
+  for(const k of keepers){const kx=k.g.position.x,kz=k.g.position.z,dx=x-kx,dz=z-kz;if(abs(dx)<.16+q.r&&y<1.85){const arm=y>1&&y<1.7?.92:.33;if(abs(dz)<arm+q.r&&q.vel.x*k.n.s>-.5&&!(q.thru>0)){const hard=hypot(q.vel.x,q.vel.z);if(hard>21.5&&rnd()<.34){q.thru=.3;q.vel.multiplyScalar(.55);k.hit=1;bank.play('impact_soft_heavy',{vol:.9});return}q.pos.x=O.x+kx-k.n.s*(.17+q.r);const v=abs(q.vel.x);q.vel.x=-k.n.s*v*.45;q.vel.z=q.vel.z*.5+(dz/(arm+.1))*v*.35+k.v*.3;q.vel.y=max(q.vel.y*.5,1.2);if(v>3){k.hit=1;k.svy=-6;k.sal=.5;bank.play('impact_soft_heavy',{vol:min(.9,v*.06)});if(state.run)state.run.saves++;chaos.floatText('Kurtardı!',O.x+kx,2.3,O.z+kz);if(match.on)match.saved(k)}}}}
  }
  W.extras=W.extras||[];W.extras.push(extra)
  function start(){state.run={t:60,goals:0,saves:0};state.score=0;place(state.ball,CX,CZ);bank.play('whistle2',{vol:.5,jitter:0});notify('60 saniye. İki kale de senin.',1600);if(state.ball)state.byMe=true}
@@ -98,16 +101,20 @@ place:()=>place(state.ball,CX,CZ),
    state.lock=max(0,(state.lock||0)-dt)
    // ayakta tutma: hareket yönünde kısa dokunuşlar
    const dx=q.pos.x-P.x,dz=q.pos.z-P.z,d=hypot(dx,dz),low=q.pos.y-BR<.35&&hypot(q.vel.x,q.vel.z)<14
-   state.ctrl=!state.lock&&!state.reset&&low&&d<(match.on?1.05:1.25)&&c.pace>.5&&c.page==='play'&&!q.scored&&(!match.on||match.may()&&match.free())
+   state.ctrl=!state.lock&&!state.reset&&low&&d<(state.ctrl?1.5:match.on?1.05:1.25)&&c.pace>.5&&c.page==='play'&&!q.scored&&(!match.on||match.may()&&match.free())
    if(match.on&&(state.ctrl||(state.charging||state.tap)&&d<1.4&&low)&&match.may()&&match.free())match.touched()
-   if(state.ctrl||state.charging&&d<1.5){const f=hero.rotation.y,ahead=.62+min(.55,c.pace*.085)+.16*sin(performance.now()*.009),tx=P.x-sin(f)*ahead-cos(f)*.1,tz=P.z-cos(f)*ahead+sin(f)*.1,k=min(1,dt*11);q.sleep=false;q.vel.x+=((tx-q.pos.x)*7.5-q.vel.x)*k;q.vel.z+=((tz-q.pos.z)*7.5-q.vel.z)*k;q.ang.set(q.vel.z/BR,0,-q.vel.x/BR);state.touch+=dt*c.pace;state.byMe=true;if(state.touch>2.1){state.touch=0;bank.play('kick',{vol:.16,rate:1.5})}}
+   // sert gelen topu yumuşatma: ilk dokunuşta top ayaktan hafif açılır
+   if(state.ctrl&&!state.vardi){const s=hypot(q.vel.x,q.vel.z);if(s>6.5){q.vel.multiplyScalar(.3);q.vel.y=min(1.4,s*.1);bank.play('impact_soft_medium',{vol:min(.6,s*.04),rate:1.3})}}state.vardi=state.ctrl
+   if(match.on&&(state.ctrl||state.charging&&d<1.5)){match.sur(dt,c);state.byMe=true}
+   else if(state.ctrl||state.charging&&d<1.5){const f=hero.rotation.y,ahead=.62+min(.55,c.pace*.085)+.16*sin(performance.now()*.009),tx=P.x-sin(f)*ahead-cos(f)*.1,tz=P.z-cos(f)*ahead+sin(f)*.1,k=min(1,dt*11);q.sleep=false;q.vel.x+=((tx-q.pos.x)*7.5-q.vel.x)*k;q.vel.z+=((tz-q.pos.z)*7.5-q.vel.z)*k;q.ang.set(q.vel.z/BR,0,-q.vel.x/BR);state.touch+=dt*c.pace;state.byMe=true;if(state.touch>2.1){state.touch=0;bank.play('kick',{vol:.16,rate:1.5})}}
    if(state.charging){state.charge=min(1.15,state.charge+dt*1.05)}
    // kaleciler
-   const run=state.run,lv=match.on?match.gk:run?min(1,run.goals/9):.12;for(const k of keepers){const bx=(q.pos.x-O.x-k.n.x)*k.n.s,coming=q.vel.x*k.n.s>1.5;let t=max(-GW+.25,min(GW-.25,(q.pos.z-O.z-CZ)*(coming?1:.55)));if(coming&&bx<-.4){const tt=min(1.1,-bx/max(1,q.vel.x*k.n.s));t=max(-GW+.2,min(GW-.2,q.pos.z-O.z-CZ+q.vel.z*tt*(.45+.4*lv)))}if(bx<-10)t=sin(performance.now()*.0011)*.5;const vm=1.7+lv*2.3,dv=max(-vm,min(vm,(t-k.z)*5.5));k.v+=(dv-k.v)*min(1,dt*(5+lv*5));k.z+=k.v*dt;k.g.position.z=CZ+k.z;k.lean+=((-k.v*.1)-k.lean)*min(1,dt*8);k.hit=max(0,k.hit-dt*2);k.g.rotation.x=k.lean;k.arms.rotation.x=k.v*.12+sin(performance.now()*.004)*.05;k.arms.scale.z=1+k.hit*.12}
+   const run=state.run,lv=match.on?match.gk:run?min(1,run.goals/9):.12;for(const k of keepers){const bx=(q.pos.x-O.x-k.n.x)*k.n.s,coming=q.vel.x*k.n.s>1.5;let t=max(-GW+.25,min(GW-.25,(q.pos.z-O.z-CZ)*(coming?1:.55)));if(coming&&bx<-.4){const tt=min(1.1,-bx/max(1,q.vel.x*k.n.s));t=max(-GW+.2,min(GW-.2,q.pos.z-O.z-CZ+q.vel.z*tt*(.45+.4*lv)))}if(bx<-10)t=sin(performance.now()*.0011)*.5;const vm=1.7+lv*2.3,dv=max(-vm,min(vm,(t-k.z)*5.5));k.v+=(dv-k.v)*min(1,dt*(5+lv*5));k.z+=k.v*dt;k.g.position.z=CZ+k.z;{const hd=coming&&abs(q.vel.x)>8;k.lv=(k.lv||0)+(((hd?Math.sign(t-k.z)*min(.5,abs(t-k.z)*.9+.12):-k.v*.1)-k.lean)*130-(k.lv||0)*13)*min(.05,dt);k.lean=max(-.62,min(.62,k.lean+k.lv*min(.05,dt)));kaleciKare(k,min(.05,dt),{bx,bz:q.pos.z-O.z-k.g.position.z,uz:hypot(bx,q.pos.z-O.z-k.g.position.z),gelen:coming?abs(q.vel.x):0,fark:t-k.z,guc:state.charging&&(!match.on||match.M.pl.find(p=>p.me)?.team===(k.n.s>0?0:1))})};k.hit=max(0,k.hit-dt*2);k.g.rotation.x=k.lean;k.arms.rotation.x=k.v*.12+sin(performance.now()*.004)*.05;k.arms.scale.z=1+k.hit*.12}
    for(const n of nets){n.t+=dt;n.U.tt.value=n.t}
+   saha.kare(min(.05,dt),match.M,match.kosuyor,[[c.x,c.z,.45,c.pace>.5?4:0],[q.pos.x-O.x,q.pos.z-O.z,.3,min(9,hypot(q.vel.x,q.vel.z))]])
    const g=W.grass.userData.U.uB.value;g.set(q.pos.x-O.x,q.pos.z-O.z,q.pos.y<.3?1:0,0)
    if(run){run.t-=dt;if(run.t<=0)stop()}
-   const show=c.page==='play'&&(match.on?state.charging:on&&(run||d<3||state.reset));hud.className=(show?'on':'')+(state.charging?' ch':'')+(state.charge>.98?' max':'')
+   const show=c.page==='play'&&(match.on?false:on&&(run||d<3||state.reset));hud.className=(show?'on':'')+(state.charging?' ch':'')+(state.charge>.98?' max':'')
    if(show){const s=run&&!match.on?String(run.goals):'';if(hs.textContent!==s)hs.textContent=s;const t=match.on?'':run?Math.ceil(run.t)+' sn':state.reset?'':near(P)&&/^(fist|gear)$/.test(bag.heldEntry().kind)?'Tık pas · çift tık şut · basılı tut: güç arttıkça yükselir · sağ tık aşırtma':'';if(ht.textContent!==t)ht.textContent=t;hb.firstChild.style.width=min(100,state.charge*100)+'%'}
   }}
 }

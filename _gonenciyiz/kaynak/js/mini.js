@@ -5,37 +5,44 @@
 // pompa  : W/S ile pompala, aşırı hızda su taşar
 // dus    : A/D batarya, sıcaklık gecikmeli tepki verir; fareyle kirleri ov
 // Fare imleç kilidindeyken sanal imleç kullanılır (oyun duraklamaz).
+import {miniResim,KIR} from './miniresim.js'
 const W=760,H=460,LIME='#d4ff1e',CREAM='#f4ead2',INK='#141416',RED='#ff3d5a',BROWN='#6b4423'
 const rnd=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2
-export function makeMini({sfx,tone}={}){
+export function makeMini({sfx,tone,sakin}={}){
  const el=document.createElement('div');el.id='mini';el.hidden=true
  el.innerHTML=`<div class="miCard"><div class="miTop"><b class="miTitle"></b><span class="miStep"></span></div><canvas width="${W*2}" height="${H*2}"></canvas><div class="miHint"></div></div>`
  document.body.append(el)
  const cv=el.querySelector('canvas'),c=cv.getContext('2d'),$t=el.querySelector('.miTitle'),$s=el.querySelector('.miStep'),$h=el.querySelector('.miHint')
  c.scale(2,2)
- let g=null,cb=null,raf=0,last=0
+ const R=miniResim(c,'assets/mini/',{sakin})
+ let son=null // bitiş karesi: {r:sonuç,t:kalan süre}
+ let gercek=.016 // kırpılmamış kare süresi: yavaş bilgisayarda çekiş hızı şişmesin
+ let g=null,tur='',cb=null,raf=0,last=0
  const cur={x:W/2,y:H/2,down:false},keys={}
  const play=(n,o)=>{try{sfx?.play(n,o)}catch{}}
  const beep=(f,d=.06,v=.06,type='triangle')=>{try{tone?.({f,dur:d,vol:v,type})}catch{}}
  // ── giriş
  function toCanvas(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
- addEventListener('mousemove',e=>{if(!g)return;e.stopImmediatePropagation();if(document.pointerLockElement){const r=cv.getBoundingClientRect();cur.x=clamp(cur.x+e.movementX*W/r.width,0,W);cur.y=clamp(cur.y+e.movementY*H/r.height,0,H)}else{const p=toCanvas(e);cur.x=p.x;cur.y=p.y}},true)
- const down=e=>{if(!g)return;e.stopImmediatePropagation();e.preventDefault();if(e.button!==0)return;cur.down=true;g.mouse?.('down')}
- const up=e=>{if(!g)return;if(cur.down){cur.down=false;g.mouse?.('up')}}
+ // pointerdown iptal edilince tarayıcı basılıyken mousemove göndermez: sürükleme pointermove ile izlenir
+ addEventListener('mousemove',e=>{if(g)e.stopImmediatePropagation()},true)
+ addEventListener('pointermove',e=>{if(!g)return;e.stopImmediatePropagation();if(document.pointerLockElement){const r=cv.getBoundingClientRect();cur.x=clamp(cur.x+e.movementX*W/r.width,0,W);cur.y=clamp(cur.y+e.movementY*H/r.height,0,H)}else{const p=toCanvas(e);cur.x=p.x;cur.y=p.y}},true)
+ const down=e=>{if(!g)return;e.stopImmediatePropagation();e.preventDefault();if(e.button!==0)return;cur.down=true;if(!son)g.mouse?.('down')}
+ const up=e=>{if(!g)return;if(cur.down){cur.down=false;if(!son)g.mouse?.('up')}}
  addEventListener('pointerdown',down,true);addEventListener('mousedown',e=>{if(g){e.stopImmediatePropagation();e.preventDefault()}},true);addEventListener('pointerup',up,true)
  addEventListener('keydown',e=>{if(!g)return;e.stopImmediatePropagation();e.preventDefault();if(e.repeat)return
+  if(son){if(son.t<.55)end(son.r);return}
   if(e.code==='Escape'||e.code==='KeyB'){end({ok:false,reason:'Vazgeçtin',cancel:true});return}
   keys[e.code]=true;g.key?.(e.code,true)},true)
- addEventListener('keyup',e=>{if(!g)return;keys[e.code]=false;g.key?.(e.code,false)},true)
+ addEventListener('keyup',e=>{if(!g)return;keys[e.code]=false;if(!son)g.key?.(e.code,false)},true)
  // ── çizim yardımcıları
  const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect(x,y,w,h,r)}
- const txt=(s,x,y,size=20,col=CREAM,align='center',font='Outfit')=>{c.font=`${font==='Marker'?400:800} ${size}px ${font==='Marker'?'Marker, Outfit':'Outfit'}, sans-serif`;c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';c.fillText(s,x,y)}
+ const txt=(s,x,y,size=20,col=CREAM,align='center',font='Outfit',kontur=0)=>{c.font=`${font==='Marker'?400:800} ${size}px ${font==='Marker'?'Marker, Outfit':'Outfit'}, sans-serif`;c.fillStyle=col;c.textAlign=align;c.textBaseline='middle';if(kontur){c.lineJoin='round';c.strokeStyle=INK;c.lineWidth=size*.2;c.strokeText(s,x,y);c.fillStyle=col}c.fillText(s,x,y)}
  const bar=(x,y,w,h,v,lo,hi,label)=>{rr(x,y,w,h,h/2);c.fillStyle='#232227';c.fill();if(lo!=null){c.fillStyle='#d4ff1e44';c.fillRect(x+w*lo,y,w*(hi-lo),h)}rr(x,y,Math.max(h,w*clamp(v,0,1)),h,h/2);c.fillStyle=lo!=null&&(v<lo||v>hi)?RED:LIME;c.fill();if(label)txt(label,x,y-12,12,'#a8a39a','left')}
  const vbar=(x,y,w,h,v,lo,hi,label)=>{rr(x,y,w,h,8);c.fillStyle='#232227';c.fill();c.fillStyle='#d4ff1e40';c.fillRect(x,y+h*(1-hi),w,h*(hi-lo));const fh=h*clamp(v,0,1);rr(x,y+h-fh,w,fh,8);c.fillStyle=v<lo?'#7c7a84':v>hi?RED:LIME;c.fill();if(label)txt(label,x+w/2,y+h+16,12,'#a8a39a')}
  const keycap=(k,x,y,s=1,hot=false)=>{rr(x-22*s,y-22*s,44*s,44*s,9*s);c.fillStyle=hot?LIME:CREAM;c.fill();c.lineWidth=3;c.strokeStyle=INK;c.stroke();txt(k,x,y+1,22*s,INK)}
  const cursor=()=>{c.save();c.translate(cur.x,cur.y);c.beginPath();c.moveTo(0,0);c.lineTo(0,18);c.lineTo(5,13);c.lineTo(12,13);c.closePath();c.fillStyle=cur.down?LIME:CREAM;c.fill();c.strokeStyle=INK;c.lineWidth=2;c.stroke();c.restore()}
  const pop=[]
- const say=(s,x,y,col=LIME)=>pop.push({s,x,y,col,t:0})
+ const say=(s,x,y,col=LIME)=>(pop.length=0,pop.push({s,x,y,col,t:0}))
  // ═══════════ SARMA ═══════════
  function gSarma(o){
   const stages=['Kağıdı çek','Tütünü diz','Filtreyi koy','Kıvır','Yala, yapıştır']
@@ -67,7 +74,7 @@ export function makeMini({sfx,tone}={}){
    update(dt){
     t+=dt
     if(st===0){
-     if(grab){const dy=lastY-cur.y;lastY=cur.y;speed=speed*.8+dy/dt*.2;if(dy>0)pull+=dy
+     if(grab){const dy=lastY-cur.y;lastY=cur.y;speed=speed*.8+dy/gercek*.2;if(dy>0)pull+=dy
       if(speed>900){torn++;miss++;grab=false;pull=0;speed=0;play('rpg_cloth3',{vol:.5,rate:.6});say('Yırtıldı!',W/2,180,RED);if(torn>=2)return fail('İki kağıt yırttın')}}
      if(pull>=150)return next(1-torn*.3)
      if(t>7)return fail('Kağıdı çekemedin')
@@ -89,6 +96,7 @@ export function makeMini({sfx,tone}={}){
     if(st===4){tongue+=tongueDir*dt*(.9+t*.08);if(tongue>1){tongue=1;tongueDir=-1}if(tongue<0){tongue=0;tongueDir=1}}
    },
    draw(){
+    if(R.hazir('sarma'))return R.sarma({st,pull,grab,speed,seg,tip,roll,tight,lastKey,tongue,gum,tries,cur,P})
     // masa
     c.fillStyle='#3a2a1e';c.fillRect(0,0,W,H);c.fillStyle='#4a3626';for(let i=0;i<12;i++)c.fillRect(0,i*40+((i*13)%7),W,2)
     if(st===0){
@@ -152,6 +160,7 @@ export function makeMini({sfx,tone}={}){
     if(t>22)return {ok:hits>0,hits,misses,reason:'Süre doldu'}
    },
    draw(){
+    if(R.hazir('ikinma'))return R.ikinma({strain,hits,misses,prompt,ad:prompt&&label(prompt.k),son:sonuc()})
     c.fillStyle='#d9e4e8';c.fillRect(0,0,W,H);for(let x=0;x<W;x+=46)for(let y=0;y<H;y+=46){c.strokeStyle='#c5d2d8';c.strokeRect(x,y,46,46)}
     // klozet
     c.beginPath();c.ellipse(W/2,380,150,46,0,0,TAU);c.fillStyle='#fdfdfd';c.fill();c.strokeStyle='#b9c4c9';c.lineWidth=4;c.stroke()
@@ -184,6 +193,7 @@ export function makeMini({sfx,tone}={}){
     if(press>=1)return {ok:true}},
    update(dt){t+=dt;press=Math.max(0,press-dt*.035);water=Math.max(.15,water-dt*.05);if(water>=1)return {ok:false,reason:'Taştı'};if(t>8)return {ok:false,reason:'Açılmadı'}},
    draw(){
+    if(R.hazir('pompa'))return R.pompa({press,water,plY,lastK,son:sonuc()})
     c.fillStyle='#dfe8eb';c.fillRect(0,0,W,H)
     c.beginPath();c.ellipse(W/2,350,170,60,0,0,TAU);c.fillStyle='#fff';c.fill();c.strokeStyle='#b9c4c9';c.lineWidth=4;c.stroke()
     c.beginPath();c.ellipse(W/2,350-water*40,130,40,0,0,TAU);c.fillStyle='#8aa86a';c.fill()
@@ -194,7 +204,7 @@ export function makeMini({sfx,tone}={}){
  // ═══════════ DUŞ ═══════════
  function gDus(o){
   let mix=o.start??.5,temp=o.start??.5,t=0,comfort=0,dirt=[],lo=o.lo??.45,hi=o.hi??(lo+.18),drift=0,bad=0
-  for(let i=0;i<5;i++)dirt.push({x:300+rnd()*160,y:110+rnd()*260,a:1})
+  for(const [x,y] of [...KIR].sort(()=>rnd()-.5).slice(0,5))dirt.push({x,y,a:1})
   return {title:'Duş',steps:['•'],get step(){return 0},
    probe:()=>({mix,temp,lo,hi,comfort,dirt,t}),
    hint(){return 'A soğuk · D sıcak (su geç tepki verir). Fareyle kirleri ov. Konforda kal.'},
@@ -210,6 +220,7 @@ export function makeMini({sfx,tone}={}){
     if(t>14)return {ok:false,reason:comfort<3.2?'Su ayarlanamadı':'Kirli kaldın'}
    },
    draw(){
+    if(R.hazir('dus'))return R.dus({mix,temp,lo,hi,comfort:Math.min(1,comfort/3.2),dirt,cur,son:sonuc()})
     c.fillStyle='#cfe3ea';c.fillRect(0,0,W,H)
     for(let i=0;i<60;i++){c.fillStyle='#ffffff88';c.fillRect((i*97+t*300)%W,(i*53+t*600)%H,2,10)}
     // gövde silueti
@@ -225,20 +236,24 @@ export function makeMini({sfx,tone}={}){
  const GAMES={sarma:gSarma,ikinma:gIkinma,pompa:gPompa,dus:gDus}
  function frame(now){
   if(!g)return;raf=requestAnimationFrame(frame)
-  const dt=Math.min(.05,(now-(last||now))/1000);last=now
-  const r=g.update(dt);if(r)return end(r)
+  gercek=Math.max(.008,(now-(last||now))/1000);const dt=Math.min(.05,gercek);last=now
+  if(son){son.t-=dt;if(son.t<=0)return end(son.r)}else{const r=g.update(dt);if(r)bitti(r)}
   c.clearRect(0,0,W,H);g.draw()
-  for(const p of pop){p.t+=dt;c.globalAlpha=Math.max(0,1-p.t/1.1);txt(p.s,p.x,p.y-p.t*30,26,p.col,'center','Marker');c.globalAlpha=1}
+  for(const p of pop){p.t+=dt;c.globalAlpha=clamp((1.1-p.t)*4,0,1);txt(p.s,p.x,p.y-p.t*30,30,p.col,'center','Marker',1);c.globalAlpha=1}
   while(pop.length&&pop[0].t>1.1)pop.shift()
-  cursor()
-  $s.innerHTML=g.steps.map((s,i)=>`<i class="${i<g.step?'on':i===g.step?'cur':''}">${s}</i>`).join('');$h.textContent=g.hint()
+  if(!son)cursor()
+  $s.innerHTML=g.steps.map((s,i)=>`<i class="${i<g.step?'on':i===g.step?'cur':''}">${s}</i>`).join('');$h.textContent=son?'':g.hint()||''
  }
- const wrap=fn=>{const o={...fn};for(const k of ['mouse','key'])if(o[k]){const f=o[k];o[k]=(...a)=>{const r=f(...a);if(r)end(r)}}return o}
- function end(r){if(!g)return;const f=cb;g=null;cb=null;cancelAnimationFrame(raf);el.hidden=true;for(const k in keys)keys[k]=false;cur.down=false;pop.length=0
-  if(!r.cancel)play(r.ok?'ui_confirmation_001':'ui_error_004',{vol:.5});f?.(r)}
+ // step ve active canlı okunur: kopyalamak yerine üstüne yazılır
+ const wrap=fn=>{const o=Object.create(fn);for(const k of ['mouse','key'])if(o[k]){const f=o[k];o[k]=(...a)=>{const r=f(...a);if(r)bitti(r)}}return o}
+ const sonuc=()=>son&&(son.r.ok?'ok':'kotu')
+ // sonuç belli olunca kare bir saniyeye yakın açık kalır: ne olduğu ve neden görünür
+ function bitti(r){if(son)return;if(!R.hazir(tur))return end(r);son={r,t:r.ok?.95:1.25};cur.down=false;for(const k in keys)keys[k]=false;play(r.ok?'ui_confirmation_001':'ui_error_004',{vol:.5});if(!r.ok){pop.length=0;say(r.reason||'Olmadı',W/2,96,RED);el.firstChild.classList.add('kotu')}}
+ function end(r){if(!g)return;const f=cb,bitmis=son;g=null;son=null;el.firstChild.classList.remove('kotu');cb=null;cancelAnimationFrame(raf);el.hidden=true;for(const k in keys)keys[k]=false;cur.down=false;pop.length=0
+  if(!r.cancel&&!bitmis)play(r.ok?'ui_confirmation_001':'ui_error_004',{vol:.5});f?.(r)}
  return {
-  start(kind,opts={},done){if(g)end({ok:false,cancel:true});g=wrap(GAMES[kind](opts));cb=done;$t.textContent=g.title;el.hidden=false;cur.x=W/2;cur.y=H/2;last=0;raf=requestAnimationFrame(frame)},
-  cancel(){if(!g)return;const f=cb;cb=null;end({ok:false,cancel:true})},
+  start(kind,opts={},done){if(g)end({ok:false,cancel:true});tur=kind;R.basla();R.yukle(kind).catch(()=>{});g=wrap(GAMES[kind](opts));cb=done;$t.textContent=g.title;el.hidden=false;cur.x=W/2;cur.y=H/2;last=0;raf=requestAnimationFrame(frame)},
+  cancel(){if(!g)return;if(son)return end(son.r);const f=cb;cb=null;end({ok:false,cancel:true})},
   get active(){return !!g},get kind(){return g?.title||''},get step(){return g?.step},probe:()=>g?.probe?.()
  }
 }

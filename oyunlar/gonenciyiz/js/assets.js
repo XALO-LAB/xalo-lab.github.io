@@ -77,3 +77,8 @@ export function loadEnv(renderer,name){
  }).catch(e=>{console.warn('hdri',name,e);return null})
 }
 
+
+// Tuvale yazan tabelalar için: yazı tipleri yüklenince f çağrılır. document.fonts.load burada yetmez: yüzler yüklendikten sonra
+// eklendiği için (settings.js) beklemeden döner ve tabela tırnaklı yazıyla kalır.
+let yaziVar;const yaziSoz=new Promise(r=>yaziVar=r)
+export const yaziGelince=f=>{yaziSoz.then(f)},yazilarGeldi=()=>yaziVar()

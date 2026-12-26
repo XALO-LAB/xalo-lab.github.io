@@ -9,6 +9,203 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "59"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Bakkal sepeti geldi. Kartal terasındaki makaradan sepeti sarkıt, 34 kat aşağıda havuzdaki Nuri Bakkal doldursun, geri çek. Jeton artık burada harcanıyor."
+    - "Yol üstünde komşular istek veriyor: notu al, bakkaldan getir, dönüşte ver. Rüzgârı A ve D ile dengele, zil Boşluk."
+    - "Odadaki bir arkadaşın sepete binebilir. En üstteyken Shift sepeti serbest bırakır."
+    - "Sürpriz yumurtadan 12 figür çıkıyor, bulunanlar salondaki rafa diziliyor."
+    - "Eşya saklambacı: ev sahibi artık kapının önünde bekliyor ve eve bakarak başlıyor. Tur sonundaki çubuk hatası düzeldi, Gönen'de küçük harita oyun sürerken gizli."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "58"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Yeni oyun: Eşya saklambacı. Kiracılar saksı, sandalye, buzdolabı gibi 16 eşyadan birine dönüşüp saklanır, ev sahibi terlikle arar. Yürüyen eşyanın gözleri ve ayakkabıları çıkar, duran eşya kıpırdamaz. Oyunlar menüsünde, Kartal'da ya da Gönen'de, 1–8 kişi, botlu ya da odayla."
+    - "Saklambaçta her 30 saniyede eşyalar ses çıkarır. Q ile kendin ötersen, ev sahibi yakınken puan alırsın. F bir kez sahte eşya bırakır, R döndürür, Shift duvara yaslar."
+    - "Ev sahibinin sabrı çay bardağında görünür. Boş eşyaya vurdukça azalır, bitince oturup çay içer. Son 25 saniyede kapı açılır, kaçan kiracının puanı ikiye katlanır."
+    - "Onuncu Kat apartmanı ve sakinleri büyüdü, dolu katın kenarı oyuncunun renginde yanıyor, kat değişince kat numarası büyük yazıyor."
+    - "Kıyafet çizimi çok hızlandı: odaya biri girince ya da botlar gelince oyun daha az takılır."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "57"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Yiyecekler ve iksir elde yumruğun içinde kaybolmuyor, artık parmakların ucunda görünüyor."
+    - "Masa oyunlarında oyuncu kutuları olay listesinin ve düğmelerin üstüne binmiyor."
+    - "Masa oyunu seçilince resimleri ve taşları inmeye başlıyor. Oyun eski görünümle açılıp sonradan değişmiyor."
+    - "Bowling tabelasının yazısı temizlendi, strike olunca parlıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "56"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Denizdeki şeyin hikâyesi tamamlandı. Sonunu görmek için kanat gerekiyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "55"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Denizdeki şey artık uzaktan bakmakla yetinmiyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "54"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Onuncu Kat'ın masasında artık gerçek bir apartman var. Kapıları, balkonları, çatısı ve altı farklı sakini bulunuyor. Oyuncunun olduğu katın ışığı yanıyor."
+    - "Kat çıkan kapıdan girip asansörle yukarı çıkıyor, düşen kat kat aşağı sekiyor."
+    - "Bütün masa oyunlarında kamera ayarlandı: düğmeler ve rakibin kutusu taşların, kartların üstüne binmiyor."
+    - "Bir oyunda yakınlaştırınca sonraki oyun da yakın açılıyordu, düzeltildi."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "53"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Denizde bir şey var."
+    - "Aynı odadaki oyuncuların saati birbirinden saniyelerce kayabiliyordu, düzeltildi. Masadaki süreler artık herkeste aynı."
+    - "Dart köşesinin lambası yanıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "52"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Gönen'deki basket sahası boyandı. Top alınca dışına çıkılacak çizgi parlıyor, attığın yerde kaç sayılık olduğu yazıyor, son 5 saniyede panyanın kenarı kırmızı yanıp sönüyor."
+    - "Kalelerde yeni robot kaleciler var. Başıyla topu izliyor, sen güç doldururken eldivenini çırpıyor, şut gelince o yana yatıyor."
+    - "Futbol sahasına köşe bayrakları ve canlı skor tabelası geldi. Golü atanın adı tabelada görünüyor."
+    - "Yeni dart köşesi: ok çıkınca kamera tahtaya yaklaşıyor, vurduğun bölme parlıyor. Arkadaşının okları da tahtada, kendi renginde."
+    - "Bowling tabelasının yazı tipi düzeltildi."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "51"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Futbolda ve basketbolda kimin topu kimden kaptığı herkese yazıyor, kapılan yerde kıvılcım çıkıyor."
+    - "Futbolda şut gücü ayağının dibinde yay olarak doluyor. Kırmızıysa top savrulur."
+    - "Pasın gideceği arkadaşının altında halka var."
+    - "Hızlı koşarken top ayaktan daha çok açılıyor: kapmak o anda kolay."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "50"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Ciguranzi sarma, ıkınma, tıkaç açma ve duş baştan çizildi. Bitişte ne olduğu ekranda görünür."
+    - "Sarma ve duşta fare basılıyken imleç donuyordu, düzeldi."
+    - "Masada oyunlar artık kapak resimleriyle seçiliyor."
+    - "Onuncu Kat'ın 126 kart resmi yenilendi."
+    - "Satrançta siyah taşlar kendi tarafından da net seçiliyor. Tek'te yerdeki kart büyüdü."
+    - "Pokerde kendi fişlerin kartların altında kalmıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "49"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Kartal terasındaki bowling baştan yapıldı: gerçek pist, oluklar, skor tabelası ve top sehpası."
+    - "Nişan alırken A ve D topa falso verir."
+    - "Kamera topu lobutlara kadar izler. Yürüyünce bırakır."
+    - "Devrilenleri süpürge toplar. İkinci top kalan lobutlara atılır: hepsi devrilirse yedek."
+    - "Tabela kimin attığını, iki topu ve toplamı herkese aynı gösterir."
+    - "Poker fişlerinin renkleri düzeltildi."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "48"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Satranç, Amiral Battı, iskambil, poker fişi ve Tek kartları baştan yapıldı."
+    - "Satrançta siyah taşlar artık birbirinden seçiliyor, at at gibi duruyor."
+    - "Amiral Battı'da deniz ekrana daha büyük oturuyor. İsabet alev alır, ıska şamandıra bırakır."
+    - "Onuncu Kat'ta eldeki kartın altında ne işe yaradığı büyük yazıyor. Açılan kapı ve kavga masanın ortasında."
+    - "Kurallar kutusu sıra yazısını ve düğmesini kapatmıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "47"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Yedi yeni silah: alev püskürteci, buz püskürteci, döner namlu, yay, şimşek tabancası, çekim eldiveni, motorlu testere. Q, Bombalar, Özel silahlar."
+    - "Alev alan üç saniye daha yanar, suya girince söner. Buz kalıbına dönen iki saniye kalır, vuran kırar."
+    - "Buz püskürtecini göle tutarsan üstünde yürürsün."
+    - "Çekim eldiveni gelen bombayı ve roketi geri yollar."
+    - "PvP'ye Sıcak bomba geldi: bomba kimdeyse o patlar. Dokunarak ya da fırlatarak başkasına ver, son kalan kazanır."
+    - "PvP'de Çılgın silah takımı. Silah yarışına yay, döner namlu ve testere girdi."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "46"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Onuncu Kat'ın 126 kartının her birinin artık kendi resmi var."
+    - "Kapı gerçekten menteşesinden açılıyor. Işığın rengi ne çıktığını önceden belli ediyor: kırmızı bela, mor tebligat, mavi meslek ve huy."
+    - "Savaşta ortada güç çubuğu duruyor. Solda savaşan, sağda bela. Oynanan kartın artısı kendi tarafına uçuyor."
+    - "Araya girme, yardım isteme ve tebligat süreli kartla geliyor. Kartın ne yapacağı düğmenin üstünde yazıyor."
+    - "Yenilen bela yırtılıyor, koliler kazanana uçuyor, kat çıkınca binada yazıyor. Kaçış zarı masada yuvarlanıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "45"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Satranç: taşlar kalkıp eğilerek gidiyor, at zıplıyor, alınan taş devrilip kenara uçuyor. Taş farkı süre yanında yazıyor."
+    - "Satranç: şah çekilince tehdit eden taştan şaha kırmızı çizgi iniyor. Matta şah devriliyor, kaçamadığı kareler kırmızı."
+    - "Satranç: terfi ve beraberlik teklifi kartla soruluyor. Son 30 saniyede süre büyüyor."
+    - "Amiral Battı: gerçek deniz görüntüsü, sallanan gemiler. Mermi gemiden kalkıp hedefe uçuyor, sonuç inince belli oluyor."
+    - "Amiral Battı: ıskada su fışkırıyor, isabette patlama ve duman var, batan gemi yan yatıyor ve adı yazıyor."
+    - "Geniş ekranda tahta oyunlarının düğmeleri solda, tahtanın önü açık."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "44"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Tek: geçerli renk masada geniş halka. Kart atanın elinden döne döne geliyor, cezalar tek tek sayılıyor, atlanan ve yakalanan mühürle yazıyor."
+    - "Tek: renk seçme, +4 itirazı ve \"Yakala\" süreli kartla soruluyor."
+    - "Batak: söz çubuğu. Söz kadar yuva, aldığın el yuvaya giriyor. Söz tutunca yeşil, yetmeyecekse o anda \"Battı\" yazıyor."
+    - "Batak: eli kazanan kart yükseliyor, kartlar kazanana kayıyor. Kozların kenarı altın çizgili, \"Çaktı\" yazıyor."
+    - "Poker: kartlar tek tek açılıyor, fişler ortaya süpürülüyor, yan pot ayrı duruyor. Elini kuran kartlar yeşil çerçeveli."
+    - "Poker: açılışta kazanan beş kart yükseliyor, elin adı yazıyor. Artırırken ½ pot, Pot ve Hepsi düğmeleri var."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "43"
+  tarih: 26 Aralık 2026
+  notlar:
+    - Adalar'ın tahtası baştan yapıldı. 19 bölgenin 19'u ayrı 3B maket. Deniz, tekneler, fener, ahşap tepsi.
+    - Gelme olasılığı yüksek sayılar daha kırmızı ve daha büyük. Martının olduğu bölge kırmızı halkayla parlar.
+    - Zarlar gerçekten yuvarlanıyor, herkes aynı sonucu görüyor.
+    - Mallar çıktığı bölgeden sahibinin eline uçuyor. Takas, çalma, Tekel ve banka da öyle. Üstteki şerit ne olduğunu tek cümleyle yazar.
+    - Teklifler süreli kartla geliyor. Solda alacağın, sağda vereceğin, altında ne yapabileceğin. 1, 2, 3 tuşlarıyla cevapla.
+    - Bir adın üstüne gelince onun ev ve yolları parlar. T tuşu tahtayı sadeleştirir.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "42"
+  tarih: 26 Aralık 2026
+  notlar:
+    - Bowlingde lobutlar gerçekten devriliyor. Yan yatar, yuvarlanır, birbirini devirir. Strike şansla değil vuruşla çıkar.
+    - Kutu, teneke, huni ve atılan eşyalar köşesinden seker, sallanır, devrilir.
+    - Gönen potasında top çemberin içinden geçiyordu, düzeldi. Çember, pano kenarı ve bağlantı demiri artık her iki potada da topu sektirir.
+    - Basketbol topu geri dönüşle atılıyor, panyadan aşağı iner. File topun etrafında açılıyor, top çıkınca savruluyor.
+    - Dart oku tahtaya saplanınca titriyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "41"
+  tarih: 26 Aralık 2026
+  notlar:
+    - 12 bomba geldi. Q menüsünde Bombalar. El bombası, kara bomba, sakız, uzaktan kumandalı, zıpzıp mayını, molotof, duman, şimşek, osuruk, tavuk, kara delik, martı baskını.
+    - Sol tuşu basılı tut, düşeceği yeri ve etki alanını gör. Bırakınca atar. Sağ tuş yerden kısa yuvarlar.
+    - El bombası elinde de sayar. Kara bomba ve tavuk tekmelenir. Kumandalıyı koy, sağ tuşla patlat.
+    - Sana sakız bomba yapışırsa çömel ya da suya gir, düşer.
+    - Üç yeni silah var. Roketatar, üç kez seken bombaatar ve kanca. Kanca duvara tutunup seni uçurur, oyuncuyu ve eşyayı sana getirir.
+    - Bombalar iki haritada da çalışır, kendiliğinden dolar. Patlama odadaki herkeste aynı yerde ve aynı anda olur.
+    - PvP'ye Patlayıcı silah seti eklendi, silah yarışına roket girdi.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "40"
+  tarih: 26 Aralık 2026
+  notlar:
+    - Topun kimde olduğu belli. Topu taşıyanın altında halka, üstünde adı var, top ekran dışındaysa ok yönünü gösterir. Futbol ve basketbolda aynı.
+    - Halka beyaz yanıp sönüyorsa topu şimdi kapabilirsin. Futbolda gövdenin arkasındaki top kapılmaz, basketbolda topun olduğu yandan uzan.
+    - Futbolda top ayağa yapışık gitmiyor, dokunuşlarla sürülüyor. Hava topuna kafa vuruluyor, oyuncular birbirine çarpıyor.
+    - Masada tekerlekle ya da iki parmakla yakınlaş, sürükleyerek kaydır.
+    - Pasta ve tükürük artık ekranın ortasını kapatmıyor, kenarlardan süzülüp gidiyor.
+    - Bisiklette, yelken kanatta, tel hatta ve maden vagonunda eller tutulan yere oturuyor. Parmaklar eldeki eşyayı sarıyor.
+    - Masada boş yere tıklayınca fare kilitleniyordu, düzeldi.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "39"
   tarih: 26 Aralık 2026
   notlar:

@@ -123,7 +123,7 @@ function drawOuter(id,c1,c2,D){
  if(id==='blazer'){C.both(f=>C.mirror(s=>C.seam(f,[[s*.205,1.27],[s*.2,1.4],[s*.19,1.53]])));C.mirror(s=>{const p=[[s*open,1.06],[s*(open+.045),1.33],[s*(open+.075),1.40],[s*(open+.03),1.405],[s*(open+.06),1.54],[s*open,1.54]];C.poly(true,p,shade(c1,.07));C.line(true,p.slice(0,5),'rgba(0,0,0,.55)',.003);C.line(true,p.slice(0,5),'#333',.007,{ctx:C.k});C.line(true,[[s*.095,.99],[s*.165,.985]],'#0b0b0d',.007)});C.line(true,[[.095,1.30],[.145,1.31]],'#0b0b0d',.006);C.rect(true,.1,1.306,.14,1.33,'#f2f0ea');for(const y of [1.03,.95])C.draw(true,open+.014,y,g=>{g.fillStyle='#0d0d10';g.beginPath();g.arc(0,0,.008,0,7);g.fill()});C.line(false,[[0,.8],[0,.93]],'#2c2c2c',.006,{ctx:C.k})}
  C.wrinkles();C.shade();return C.textures()
 }
-function denim(C,c){const g=C.g;for(let i=0;i<42000;i++){const x=rnd()*C.W,y=rnd()*C.H,l=2+rnd()*9;g.fillStyle=rnd()<.5?'rgba(255,255,255,.07)':'rgba(8,18,40,.10)';g.fillRect(x,y,1,l)}for(let i=0;i<26000;i++){g.fillStyle='rgba(235,240,250,.05)';g.fillRect(rnd()*C.W,rnd()*C.H,3,1)}}
+function denim(C,c){C.karo('kot'+C.kind,42000,(g,x,y)=>{g.fillStyle=rnd()<.5?'rgba(255,255,255,.07)':'rgba(8,18,40,.10)';g.fillRect(x,y,1,2+rnd()*9)});C.karo('kot2'+C.kind,26000,(g,x,y)=>{g.fillStyle='rgba(235,240,250,.05)';g.fillRect(x,y,3,1)})}
 function drawBottom(id,c1,c2,D){
  const C=new Cloth('bottom',c1),jean=/kot|yirtik/.test(id),hem=D.hem,dark=shade(c1,-.3),lite=shade(c1,.2);C.grain(14000,.05)
  if(jean){denim(C,c1);if(id!=='dar_kot')C.both(f=>C.mirror(s=>{C.g.save();C.line(f,[[s*.105,.86],[s*.115,.45]],'rgba(255,255,255,.34)',.07,{blur:.028});C.line(f,[[s*.115,.40],[s*.115,.12]],'rgba(255,255,255,.14)',.05,{blur:.028});C.g.restore()}))}

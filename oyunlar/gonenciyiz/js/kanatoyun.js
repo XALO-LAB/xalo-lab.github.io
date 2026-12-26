@@ -28,7 +28,7 @@ export function makeKanatOyun(c){
  const vapurda=(x,z)=>{for(const b of c.gemiler())if(b.v>.5){const p=b.boat.position;if(abs(x-p.x)<23&&abs(z-p.z)<4.8)return b}return null},GUV=9.7
  // kıyının önünde yüksek yapı yok; ızgaraya düşen martı sayılmaz
  const yuk=(x,z)=>{const h=iz.at(x,z);return z<-20&&h>-60?-1e3:h}
- const zemin=(x,z)=>{if(c.garden())return c.basilan(x,z);if(teras(x,P.y,z)&&TERASTA(x,z))return 0;if(vapurda(x,z))return DENIZ+GUV;const h=iz?yuk(x,z):z>-95?-110:-1e3;return h<-500||h>P.y+3&&kn.S.t<1.4?DENIZ-1:h}
+ const zemin=(x,z)=>{if(c.garden())return c.basilan(x,z);if(teras(x,P.y,z)&&TERASTA(x,z))return 0;if(vapurda(x,z))return DENIZ+GUV;const dy=c.dede?.(x,z);if(dy!=null&&dy>DENIZ+2)return dy;const h=iz?yuk(x,z):z>-95?-110:-1e3;return h<-500||h>P.y+3&&kn.S.t<1.4?DENIZ-1:h}
  const engel=(x,y,z)=>{
   if(kn.S.t<1)return 0
   if(c.garden()){const s=G.F.nearSolid(x-O.x,z-O.z,.5);if(s&&s.h>8)return y<s.y+13?'agac':0;return G.solidAt(x,y+.5,z,.35)?'bina':0}
@@ -47,7 +47,7 @@ export function makeKanatOyun(c){
  // Gönen kanat alınınca yüklenmeye başlar, uçarken bekler, bitmediyse bulutta sürer
  const yuz=beyaz.querySelector('i');const yukle=()=>G.ready?Promise.resolve():G.load(p=>{yuz.style.transform='scaleX('+p+')'});G.bekle=()=>kn.on&&oy.st!=='bulut'
  function model(){oy.g||=kanatModeli();if(oy.g.g.parent!==hero)hero.add(oy.g.g);oy.g.g.visible=true}
- function birak(sessiz){if(!kn.on&&!kn.el)return;turBit(null);const u=kn.on;kn.dur();oy.st='';if(oy.g)oy.g.g.visible=false;if(!sessiz)bank.play('rpg_cloth1',{vol:.4,rate:.7});if(u){if(c.garden()){P.y=c.basilan(P.x,P.z);c.yere()}else c.warp(0,-7.6,pi)}}
+ function birak(sessiz){if(oy.st==='dede'){if(!oy.fade)eve();return}if(!kn.on&&!kn.el)return;turBit(null);const u=kn.on;kn.dur();oy.st='';if(oy.g)oy.g.g.visible=false;if(!sessiz)bank.play('rpg_cloth1',{vol:.4,rate:.7});if(u){if(c.garden()){P.y=c.basilan(P.x,P.z);c.yere()}else c.warp(0,-7.6,pi)}}
  // ── kalkış: kanat sırttayken kenardan atla. ix,iz itilen yön
  function dene(ix,iz){
   if(!kn.el||c.mesgul())return false;const l=hypot(ix,iz),h=l>.05?atan2(-ix,-iz):c.yaw(),dx=-sin(h),dz=-cos(h)
@@ -62,6 +62,7 @@ export function makeKanatOyun(c){
   const S=kn.S,v=S.v,h=S.h,K=!c.garden();hero.rotation.y=h
   if(oy.st==='bulut')return
   if(K&&teras(P.x,P.y,P.z)){const l=hypot(P.x/8,P.z/9.6);if(l>.94){P.x*=.94/l;P.z*=.94/l}P.z=min(P.z,-1);P.y=0;kn.al();c.yere();turBit(null);bank.play('footstep_concrete',{vol:.6});if(v>15){canK(15);c.dus(4)}else c.kos(min(5,v*.4));chaos.event('kanatEv',60,P);return}
+  if(K&&c.dedeDost?.()&&c.dede(P.x,P.z)!=null){turBit(null);oy.st='dede';oy.t=0;bank.play('squelch',{vol:.6,rate:.6});notify('Dip Dede’nin başındasın. B ile dön.',3600);chaos.event('dedeBas',150,P);return}
   if(K){const g=vapurda(P.x,P.z);if(g&&n!=='su'&&n!=='bina'){turBit(null);oy.gemi=g;oy.gp=[P.x-g.boat.position.x,P.z-g.boat.position.z];oy.gx=[-17.6,1.7,17.8].map(x=>x*sign(cos(g.boat.rotation.y))).sort((a,b)=>abs(a-oy.gp[0])-abs(b-oy.gp[0]))[0];oy.st='vapur';oy.t=0;bank.play('impact_wood_heavy',{vol:.6});chaos.event('akbilsiz',150,P);notify('Akbilsiz bindin.',2600);return}
    oy.st='uyan';oy.t=0;turBit(null);if(n==='su'){c.sicra(min(1.2,v/14));bank.play('watersplash1',{vol:.7})}else{bank.play('impact_soft_heavy',{vol:.8});c.salla(.6)}return}
   turBit(null);kn.al()
@@ -106,16 +107,18 @@ export function makeKanatOyun(c){
   else if(d.t==='bitti'&&Number.isFinite(+d.v))notify(q.name+' kanat turunu '+fmt(+d.v)+' saniyede bitirdi.',2600)})
  const katil=()=>{const q=cagri;cagri=null;if(!q)return;const kal=(q.son-performance.now())/1000;if(kal<.6)return notify('Tur başladı.',1200);net.send('kanat',{t:'katil',k:q.k});turBas(q.k,kal,q.n)}
  // ── her karenin sürüşü. true: yürüme çalışmaz
+ const eve=()=>{oy.fade=true;c.karart(()=>{oy.fade=false;oy.st='';c.reset('terrace');kn.al();model()})}
  function step(dt,x,z,fr){
   if(oy.st==='bulut')return true
   if(oy.st==='uyan'){oy.t+=dt;if(oy.t<.25)return true;if(!oy.fade){oy.fade=true;c.karart(()=>{oy.fade=false;oy.st='';kn.al();c.reset('terrace');kn.al();model()})}return true}
+  if(oy.st==='dede'){oy.t+=dt;c.dedeTepe(P);if((oy.t>45||!c.dedeDost())&&!oy.fade)eve();return true}
   if(oy.st==='vapur'){const g=oy.gemi.boat,k=1-exp(-dt*4);oy.t+=dt;oy.gp[0]=yak(oy.gp[0],oy.gx,k);oy.gp[1]=yak(oy.gp[1],0,k);P.set(g.position.x+oy.gp[0],g.position.y+GUV+.02,g.position.z+oy.gp[1]);if(oy.t>4.2&&!oy.fade){oy.fade=true;c.karart(()=>{oy.fade=false;oy.st='';c.reset('terrace');kn.al();model()})}return true}
   if(oy.st==='say'){P.copy(oy.yer);P.y+=.06*sin(performance.now()/300);oy.t-=dt;const n=Math.ceil(oy.t);if(n!==oy.sn){oy.sn=n;if(n>0)bank.play('ui_click_002',{vol:.5,rate:1})}hud.className='on';hb.textContent=n>0?n:'';hs.textContent=TUR[oy.tur.k].ad;if(oy.t<=0){oy.st='';ucur(kn.S.h,15,P.y);oy.tur.on.copy(P);bank.play('whistle1',{vol:.4,jitter:0})}return true}
   if(!kn.on)return false
   // harita kenarı geri döndürür
   const S=kn.S,g=c.garden(),mx=g?P.x-O.x:P.x,mz=g?P.z-O.z:P.z,dis=g?mx<-446||mx>240||abs(mz)>232:abs(mx)>560||mz<-500||mz>430
   if(dis){const f=wrap(atan2(mx-(g?-100:0),mz)-S.h);x=abs(f)<.15?0:f>0?-1:1}
-  kn.step(dt,x,z,fr);if(!kn.on)return oy.st==='uyan'||oy.st==='vapur'
+  kn.step(dt,x,z,fr);if(!kn.on)return oy.st==='uyan'||oy.st==='vapur'||oy.st==='dede'
   hero.rotation.y=S.h
   const k=g?'G':'K',q=BULUT[k],qy=g?G.F.ground(q.x,q.z)+q.yk:q.y;if(S.t>1.5&&hypot(mx-q.x,mz-q.z)<q.r*.8&&abs(P.y-qy)<q.h){bulut(g?'K':'G');return true}
   if(oy.tur)turStep(dt)
@@ -124,10 +127,10 @@ export function makeKanatOyun(c){
  let scoresYol=0
  // ── kamera: arkadan, hızla açılır, yatışın üçte biri kadar eğilir
  const ck=new V(),bk=new V();let cr=0,cf=60,cd=7,cy=0
- const ucusta=()=>kn.on||oy.st==='say'||oy.st==='uyan'||oy.st==='vapur'||oy.st==='bulut'
+ const ucusta=()=>kn.on||oy.st==='say'||oy.st==='uyan'||oy.st==='vapur'||oy.st==='dede'||oy.st==='bulut'
  function kamera(cam,dt,yaw,pitch){
   if(!ucusta()){oy.kam=false;return false}const S=kn.S,ilk=!oy.kam;oy.kam=true;const e=ilk?1:1-exp(-dt*7),hz=min(1,max(0,(S.v-9)/20))
-  cr=yak(cr,S.r*.33,e);cf=yak(cf,60+22*hz,ilk?1:1-exp(-dt*3));cd=yak(cd,oy.st==='vapur'?16:6.6+hz*1.4,ilk?1:1-exp(-dt*3))
+  cr=yak(cr,S.r*.33,e);cf=yak(cf,60+22*hz,ilk?1:1-exp(-dt*3));cd=yak(cd,oy.st==='vapur'?16:oy.st==='dede'?8:6.6+hz*1.4,ilk?1:1-exp(-dt*3))
   ck.set(P.x,P.y+1.5,P.z);bk.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch));cam.position.copy(ck).addScaledVector(bk,cd)
   const y=c.garden()?G.y(cam.position.x,cam.position.z)+.5:teras(cam.position.x,cam.position.y,cam.position.z)?.4:DENIZ+1;if(cam.position.y<y)cam.position.y=y
   cam.rotation.set(-pitch,yaw,cr,'YXZ');if(c.sakin())cam.rotation.z=0;const f=cf+(oy.parla||0)*5;if(abs(cam.fov-f)>.02||cam.near!==.11){cam.fov=f;cam.near=.11;cam.updateProjectionMatrix()}hero.visible=true;return true}
@@ -161,8 +164,8 @@ export function makeKanatOyun(c){
   if(kn.on&&kn.S.kald>1&&rnd()<dt*14)chaos.bits.emit(P.x+(rnd()-.5)*12,P.y-3+rnd()*5,P.z+(rnd()-.5)*12,0,3+rnd()*2,0,{color:'#fff3c9',s:.05,life:1.4,g:0,fade:1})
   // yüksekten bakınca pus açılır
   G.pus=yak(G.pus??1,g&&ucusta()?1-.5*min(1,max(0,(P.y-G.y(P.x,P.z)-8)/24)):1,1-exp(-dt*2))}
- const poz=()=>ucusta()?{p:kn.S.p,r:kn.S.r,v:kn.S.v,f:oy.st==='uyan'?1:kn.S.fren,el:oy.st==='vapur'?1:0}:kn.el?{el:1}:null
+ const poz=()=>ucusta()?{p:kn.S.p,r:kn.S.r,v:kn.S.v,f:oy.st==='uyan'?1:kn.S.fren,el:oy.st==='vapur'||oy.st==='dede'?1:0}:kn.el?{el:1}:null
  // reset() ve savaş: bulut geçişi dışında uçuş biter
- function kes(){if(oy.gec)return;turBit(null);if(kn.on||oy.st&&oy.st!=='uyan'&&oy.st!=='vapur'){kn.dur();oy.st='';beyaz.className='';if(oy.g)oy.g.g.visible=false}}
+ function kes(){if(oy.gec)return;turBit(null);if(kn.on||oy.st&&oy.st!=='uyan'&&oy.st!=='vapur'&&oy.st!=='dede'){kn.dur();oy.st='';beyaz.className='';if(oy.g)oy.g.g.visible=false}}
  return {S:kn.S,oy,al,birak,dene,step,kamera,guncel,poz,kes,hazir,adaylar,menu,turBas,yaris,izKur,ucur,get iz(){return iz},get on(){return ucusta()},get el(){return kn.el},ruzgar:()=>ucusta()?min(.75,.1+(kn.S.v-8)*.028):0,get tur(){return oy.tur}}
 }

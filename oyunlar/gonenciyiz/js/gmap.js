@@ -52,7 +52,7 @@ export function map(ctx,{W,F,H,O}){
  const toggle=v=>{openB=v??!openB;big.classList.toggle('on',openB)}
  return {name:'harita',toggle,get open(){return openB},found,
   world(on){if(!on){el.classList.remove('on');toggle0()}},
-  update(dt,c){const on=c.page==='play'&&!ctx.photo?.()&&ctx.GS.map!==false;el.classList.toggle('on',on);if(c.page!=='play'&&openB)toggle0()
+  update(dt,c){if(document.body.classList.contains('sakli')){el.classList.remove('on','found');if(openB)toggle0();return}const on=c.page==='play'&&!ctx.photo?.()&&ctx.GS.map!==false;el.classList.toggle('on',on);if(c.page!=='play'&&openB)toggle0()
    const i=floor((c.x-X0)/CS),j=floor((c.z-Z0)/CS),k=j*N+i;if(i>=0&&j>=0&&i<N&&j<NZ&&k!==lastC){lastC=k;let nw=false;for(let v=-6;v<=6;v++)for(let u=-6;u<=6;u++){const a=i+u,b=j+v;if(a<0||b<0||a>=N||b>=NZ||u*u+v*v>40)continue;const q=b*N+a;if(!seen[q]){seen[q]=1;nw=true}}if(nw){open(c.x,c.z,26);dirtyFog=dirtyFog||6}}
    if(dirtyFog>0){dirtyFog-=dt;if(dirtyFog<=0){dirtyFog=0;saveFog()}}
    for(const [n,p] of Object.entries(F.POI))if(!found.has(n)&&hypot(p.x-c.x,p.z-c.z)<(n==='gol'?34:n==='mera'?33:n==='koy'?46:n==='poligon'?13:15)&&c.page==='play'){found.add(n);store.d.poi=[...found];store.save();nm.textContent=p.n;sb.textContent='Keşfedildi · '+(found.size-2)+' / '+(Object.keys(F.POI).length-2);toastT=4.2;el.classList.add('found');bank.play('jingles_NES11',{vol:.28});try{ctx.account().coins(15)?.catch?.(()=>{})}catch{}}

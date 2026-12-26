@@ -32,11 +32,23 @@ export const GUNS={
  // v21 mahzen sınıf silahları: ok ve ışık; kovan, alev yok
  zarbalet:{name:'Avcı arbaleti',cat:'a',snd:'slingshot',mag:14,rpm:190,sp:.0025,dmg:30,kick:.55,zoom:1.9,auto:1,pel:1,soft:'ok',geo:{m:[.02,-.52],g:[0,0],z:[-.52,.12],top:.1,f:[-.03,-.2]}},
  zasa:{name:'Işık asası',cat:'t',snd:'sf_forceField',mag:30,rpm:170,sp:.004,dmg:16,kick:.3,zoom:1.5,auto:1,pel:1,soft:'isik',geo:{m:[.72,-.16],g:[0,0],z:[-.1,.1],top:.1}},
+ // v41: mermisini bomba.js uçurur
+ s_roket:{name:'Roketatar',cat:'a',snd:'boom',mag:1,rpm:60,sp:0,dmg:95,kick:2.2,omuz:1,zoom:1.6,auto:0,pel:1,ozel:1,dol:2.2,geo:{m:[.095,-.68],g:[0,0],z:[-.62,.38],top:.2,f:[-.02,-.27]}},
+ s_sekme:{name:'Sekmeli bombaatar',cat:'a',snd:'boom',mag:6,rpm:85,sp:0,dmg:70,kick:1.6,zoom:1.5,auto:0,pel:1,ozel:1,dol:2.4,geo:{m:[.06,-.46],g:[0,0],z:[-.46,.3],top:.12,f:[-.02,-.24]}},
+ s_kanca:{name:'Kanca',cat:'t',snd:'slingshot',mag:1,rpm:120,sp:0,dmg:0,kick:.5,zoom:1.5,auto:0,pel:1,ozel:1,dol:1.2,geo:{m:[.06,-.34],g:[0,0],z:[-.34,.06],top:.1}},
+ // v47: ozelsilah.js. sur: basılı tutulunca çalışır, şarjör yakıt yüzdesidir
+ s_alev:{name:'Alev püskürteci',cat:'a',snd:'sizzle',mag:100,rpm:600,sp:0,dmg:45,kick:.15,zoom:1.4,auto:1,pel:1,ozel:1,sur:1,dol:2.4,geo:{m:[.06,-.6],g:[0,0],z:[-.6,.27],top:.12,f:[0,-.27]}},
+ s_dondur:{name:'Buz püskürteci',cat:'a',snd:'sizzle',mag:100,rpm:600,sp:0,dmg:12,kick:.12,zoom:1.4,auto:1,pel:1,ozel:1,sur:1,dol:2.4,geo:{m:[.06,-.6],g:[0,0],z:[-.6,.27],top:.12,f:[0,-.27]}},
+ s_doner:{name:'Döner namlu',cat:'m',snd:'atk',mag:120,rpm:1200,sp:.013,dmg:12,kick:.32,zoom:1.35,auto:1,pel:1,dol:3.4,geo:{m:[.06,-.69],g:[0,0],z:[-.67,.17],top:.2,f:[.17,-.1]}},
+ s_yay:{name:'Yay',cat:'k',snd:'slingshot',mag:1,rpm:100,sp:0,dmg:110,kick:.2,zoom:2,auto:1,pel:1,ozel:1,sur:1,dol:.55,geo:{m:[.04,-1],g:[0,0],z:[-.4,0],top:.1,f:[.04,-.34]}},
+ s_simsek:{name:'Şimşek tabancası',cat:'t',snd:'sf_forceField',mag:5,rpm:75,sp:0,dmg:35,kick:1,zoom:1.6,auto:0,pel:1,ozel:1,dol:1.9,geo:{m:[.065,-.39],g:[0,0],z:[-.38,.07],top:.12}},
+ s_cekim:{name:'Çekim eldiveni',cat:'t',snd:'sf_forceField',mag:1,rpm:240,sp:0,dmg:0,kick:0,zoom:1.4,auto:0,pel:1,ozel:1,sur:1,geo:{m:[.04,-.12],g:[0,0],z:[-.1,.14],top:.1}},
+ s_testere:{name:'Motorlu testere',cat:'a',snd:'sizzle',mag:100,rpm:600,sp:0,dmg:90,kick:.05,zoom:1.15,auto:1,pel:1,ozel:1,sur:1,dol:2.6,geo:{m:[.04,-.56],g:[0,0],z:[-.55,.2],top:.22,f:[.2,-.1]}},
  tufek:{name:'Av tüfeği',cat:'s',snd:'rifle',mag:2,rpm:115,sp:.0018,dmg:60,kick:2,zoom:2.3,auto:0,pel:1,geo:{m:[.112,-.74],top:.17,g:[.05,.13],f:[.082,-.22]}}
 }
 export const CATS=[['t','Tabancalar'],['r','Altıpatlarlar'],['m','Hafif makineliler'],['a','Taarruz tüfekleri'],['s','Av tüfekleri'],['k','Nişancı tüfekleri']]
 export const isGun=k=>!!GUNS[k],gunIDs=Object.keys(GUNS).filter(k=>k.startsWith('g_'))
-export const reloadTime=k=>{const G=GUNS[k];return G.cat==='r'?1.9:k==='tufek'||k==='g_s5'?1.5:G.geo.p?.55+.34*Math.min(6,G.mag):G.cat==='k'?2:G.cat==='t'?1.15:1.6}
+export const reloadTime=k=>{const G=GUNS[k];return G.dol||(G.cat==='r'?1.9:k==='tufek'||k==='g_s5'?1.5:G.geo.p?.55+.34*Math.min(6,G.mag):G.cat==='k'?2:G.cat==='t'?1.15:1.6)}
 let lib=null
 export const gunsReady=loadModel('Guns').then(m=>{if(!m)return;lib={};m.scene.updateMatrixWorld(true)
  for(const g of [...m.scene.children]){if(!GUNS[g.name])continue;g.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;n.geometry.userData.ortak=true;n.material.envMapIntensity=.9;n.material.vertexColors=true}});lib[g.name]=g}})
