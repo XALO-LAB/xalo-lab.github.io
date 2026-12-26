@@ -3,17 +3,19 @@ import {loadModel} from './assets.js'
 import {net} from './net.js'
 import {SEA,KUS} from './marmara.js'
 import {makeDede,dinlen,KOK} from './dede.js'
+import {makeKavga} from './dipkavga.js'
 // ═══════════════ v53 Dip Dede ═══════════════
 // Kartal'ın büyük olayı. Her kare olayın başlangıcından beri geçen saniyeden (t) hesaplanır: odadaki herkes aynı şeyi aynı anda görür,
 // sonradan gelen de doğru yerden katılır. Ağda yalnız {id,t0} durur (kv 'dip'), irkilme net.yakin('dip',['urk']) ile gider.
+// ev 0: bu dosyadaki saatli sahne, ACIK'a dek. ev 1 ve 2: dipkavga.js. ev 3: ACIK'tan SON'a (denizde görünür, dalar)
 // 0 belirtiler · GOZ göz · CIK çekilir · ACIK denizde görünür · SON biter
 const {sin,cos,min,max,hypot,PI:pi,exp,abs}=Math,yum=(a,b,v)=>{const t=min(1,max(0,(v-a)/(b-a)));return t*t*(3-2*t)}
 export const EVRE={GOZ:38,CIK:60,ACIK:70,SON:142}
 const {GOZ,CIK,ACIK,SON}=EVRE
 const BOY=1.6,YER={x:-12.5,y:-20.4,z:-42.5},ACIKTA={x:10,z:-190},DUDUK=[-5.62,0,-7.55]
-export function makeDipDede({scene,cam,P,bank,chaos,notify,r,GS,saveGS,salla,ac,lambalar,setLight,digerleri,mesgul,sakin,puf,ortam,cam34}){
+export function makeDipDede({scene,cam,P,bank,chaos,notify,r,GS,saveGS,salla,ac,lambalar,setLight,digerleri,mesgul,sakin,puf,ortam,cam34,oyuncu}){
  const S={ev:null,kar:0,urk:-9,sure:0,olan:'',son:-1,ses:new Set(),sus:1,karart:0,hazir:false,yuk:null};let d=null
- const C0=cam34.opacity,saat=()=>net.odada?net.saat():Date.now(),t_=()=>S.ev?(saat()-S.ev.t0)/1000:-1
+ const C0=cam34.opacity,saat=()=>net.odada?net.saat():Date.now(),t_=()=>S.ev?S.ev.ev===3?ACIK+(saat()-S.ev.te)/1000:(saat()-S.ev.t0)/1000:-1
  // ── model: ilk belirtide yüklenir
  function yukle(){return S.yuk??=(async()=>{const L=new T.TextureLoader(),dk=n=>L.loadAsync('assets/dede/'+n+'.webp'),[bas,kol,vapur,goz,basSicak,kolSicak,deri,deriSicak]=await Promise.all([loadModel('dede/dede_bas'),loadModel('dede/dede_kol'),loadModel('dede/dede_vapur'),dk('dede_goz'),dk('dede_bas_sicak'),dk('dede_kol_sicak'),dk('dede_deri'),dk('dede_deri_sicak')])
   if(!bas||!kol||!vapur)return;d=makeDede(T,{bas:bas.scene,kol:kol.scene,vapur:vapur.scene,goz,basSicak,kolSicak,deri,deriSicak},{kolSayisi:6});d.kollar.forEach(k=>k.m.visible=false);d.g.visible=false;ortam(d.g);scene.add(d.g);try{d.g.visible=true;await r.compileAsync?.(d.g,cam,scene)}catch{}d.g.visible=false;S.hazir=true})().catch(e=>{console.warn('dede',e);S.yuk=null})}
@@ -31,27 +33,31 @@ export function makeDipDede({scene,cam,P,bank,chaos,notify,r,GS,saveGS,salla,ac,
   e(new T.TorusGeometry(.045,.007,8,24),pr,0,.95,.05)}
  D.position.set(...DUDUK);D.rotation.y=.62;D.visible=false;ortam(D);scene.add(D)
  // ── sesler
- function duduk(guc,uzak){const A=ac();if(!A)return;const n=A.currentTime,s=uzak?3.6:4.4,o=A.createGain(),f=A.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(90,n);f.frequency.linearRampToValueAtTime(uzak?260:1500,n+.7);f.Q.value=.8;o.gain.setValueAtTime(0,n);o.gain.linearRampToValueAtTime(guc*(GS.sfx??1),n+.35);o.gain.setValueAtTime(guc*(GS.sfx??1),n+s-1);o.gain.exponentialRampToValueAtTime(.0005,n+s+.6)
+ function duduk(guc,uzak,sure){const A=ac();if(!A)return;const n=A.currentTime,s=max(1.5,sure||(uzak?3.6:4.4)),o=A.createGain(),f=A.createBiquadFilter();f.type='lowpass';f.frequency.setValueAtTime(90,n);f.frequency.linearRampToValueAtTime(uzak?260:1500,n+.7);f.Q.value=.8;o.gain.setValueAtTime(0,n);o.gain.linearRampToValueAtTime(guc*(GS.sfx??1),n+.35);o.gain.setValueAtTime(guc*(GS.sfx??1),n+s-1);o.gain.exponentialRampToValueAtTime(.0005,n+s+.6)
   for(const [h,v] of [[110,.5],[146.8,.42],[110.7,.3],[55,.35]]){const q=A.createOscillator(),g=A.createGain();q.type='sawtooth';q.frequency.setValueAtTime(h*.94,n);q.frequency.linearRampToValueAtTime(h,n+.4);q.frequency.setValueAtTime(h,n+s-.7);q.frequency.linearRampToValueAtTime(h*.9,n+s+.4);g.gain.value=v;q.connect(g).connect(f);q.start(n);q.stop(n+s+.7)}
   f.connect(o).connect(A.destination);if(!uzak||1){const y=A.createDelay(2),g=A.createGain();y.delayTime.value=.62;g.gain.value=.42;o.connect(y);y.connect(g);g.connect(y);g.connect(A.destination)}}
+ const kav=makeKavga({scene,P,bank,chaos,notify,puf,salla,duduk,sakin,ortam,digerleri,...oyuncu,yay(x){const v={...S.ev,...x};S.ev=v;if(net.odada)net.koy('dip',v)}})
  // bir kez çalınacaklar: sonradan gelen, 2 saniyeden eski sesleri duymaz
  const bir=(ad,t,an,f)=>{if(t<an||S.ses.has(ad))return;S.ses.add(ad);if(t-an<2)f()}
  const buhar=()=>{const v=new T.Vector3(1.5,57,-9.5);d.g.localToWorld(v);for(let i=0;i<14;i++)puf?.at(v.x+(Math.random()-.5)*3,v.y+Math.random()*2,v.z,1+Math.random()*2,9+Math.random()*5,0,{renk:'#f4f6f8',s0:1.5,s1:8,a:.7,L:3.4,s:.6,up:1})}
  function basla(){if(S.ev)return false;const v={id:net.pid+'-'+Math.floor(saat()),t0:saat()+300};if(net.odada)net.koy('dip',v);kur(v);return true}
- function kur(v){if(S.olan===v.id)return;S.ev=v;S.olan=v.id;S.ses.clear();S.urk=-9;yukle()}
+ function kur(v){if(S.ev?.id===v.id){if(S.ev!==v){S.ev=v;kav.al(v)}return}kav.kapat();S.ev=v;S.olan=v.id;S.ses.clear();S.urk=-9;yukle();kav.al(v)}
  net.on('kv:dip',v=>{if(v)kur(v)});net.on('dip',m=>{if(m?.[0]==='urk')irkil(false)})
  function irkil(yay=true){const t=t_();if(t<GOZ+6.4||t>CIK||t-S.urk<2.2)return;S.urk=t;bank.play('squelch',{vol:.5,rate:.5});if(yay&&net.odada)net.yakin('dip',['urk'])}
- function bitir(){const v=S.ev;S.ev=null;S.kar=0;S.sus=1;KUS.kac=0;cam34.opacity=C0;for(const k of kopuk)k.visible=false;if(d)d.g.visible=false;bugu.visible=false;kararti(0);salin(0);if(net.odada&&net.yurutur('k')&&net.kv.get('dip')?.id===v.id)net.koy('dip',null);GS.dip=1;saveGS()}
+ // saati henüz oturmamış tarayıcı olayı erken bitirmesin: geçerliyse yeniden katılır
+ const gecerli=v=>{const n=saat();return v.ev===3?n-v.te<(SON-ACIK)*1000:v.ev?n-v.te<24e4:n-v.t0>-5e3&&n-v.t0<(ACIK+25)*1000}
+ function bitir(){const v=S.ev;kav.kapat();S.ev=null;S.kar=0;S.sus=1;KUS.kac=0;cam34.opacity=C0;for(const k of kopuk)k.visible=false;if(d)d.g.visible=false;bugu.visible=false;kararti(0);salin(0);if(net.odada&&net.yurutur('k')&&net.kv.get('dip')?.id===v.id)net.koy('dip',null);GS.dip=1;saveGS()}
  function kararti(k){if(!k&&!S.karart)return;S.karart=k;for(const q of lambalar)if(k){q.lamp.intensity=q.on?7*(1-k):0;q.glow.color.set(q.on?0xffebbb:0x939399).lerp(KARA,k)}else setLight(q,q.on)}
  const KARA=new T.Color(0x24211f),salin=(g,t=0)=>{for(const [i,q] of lambalar.entries()){q.lamp.parent.rotation.z=g*sin(t*3.1+i);q.lamp.parent.rotation.x=g*.6*sin(t*2.6+i*2)}}
  const hedef=new T.Vector3(),onceki=new T.Vector3();let bebek=1.8,hiz=0
  function enYakin(){let b=null,e=1e9;for(const p of [P,...digerleri()]){const m=hypot(p.x-2,p.z+13);if(m<e){e=m;b=p}}return b||P}
  function kare(dt,{garden,page}){
   D.visible=!garden&&!!GS.dip
-  if(!S.ev){const v=net.odada&&net.kv.get('dip');if(v&&v.id!==S.olan&&(saat()-v.t0)/1000<SON)kur(v)
+  if(!S.ev){const v=net.odada&&net.kv.get('dip');if(v&&gecerli(v))kur(v)
    if(!GS.dip&&!garden&&page==='play'&&net.yurutur('k')){S.sure+=dt;if(S.sure>300&&!mesgul())basla();else if(S.sure>255)yukle()}return}
-  const t=t_();if(t>SON||t<-5){bitir();return}
-  if(garden){S.sus=1;KUS.kac=0;if(d)d.g.visible=false;bugu.visible=false;bir('haber',t,GOZ,()=>notify('Kartal’da bir şey oluyor.',4000));return}
+  if(!S.ev.ev&&t_()>CIK+8.5&&t_()<ACIK+25&&S.hazir&&net.yurutur('k'))kav.evre(1)
+  if(!gecerli(S.ev)){if(t_()<-5)return;bitir();return}const t=kav.suruyor?ACIK:t_()
+  if(garden){kav.temizle();kav.hud(false);S.sus=1;KUS.kac=0;if(d)d.g.visible=false;bugu.visible=false;bir('haber',t,GOZ,()=>notify('Kartal’da bir şey oluyor.',4000));return}
   // ── belirtiler
   KUS.kac=yum(3,14,t)*(1-yum(CIK+4,CIK+16,t));S.sus=1-yum(2,8,t)*.75-yum(GOZ-3,GOZ,t)*.25;if(t>CIK)S.sus=yum(CIK+6,CIK+14,t)
   const tit=[9,17,25,32].reduce((a,b)=>a+(t>b&&t<b+3?exp(-(t-b)*1.3):0),0),buyuk=t>GOZ-2.4&&t<GOZ+4?1:0
@@ -61,7 +67,9 @@ export function makeDipDede({scene,cam,P,bank,chaos,notify,r,GS,saveGS,salla,ac,
   kararti(t>GOZ-2&&t<CIK+7?(t<GOZ-1?(sin(t*47)>.1?1:.2):t>CIK+5?1-yum(CIK+5,CIK+7,t):1):0)
   S.kar=yum(GOZ-2,GOZ+2.5,t)*(1-yum(CIK+4,CIK+10,t))
   cam34.opacity=C0*(1-.75*S.kar)
-  if(!d||!S.hazir)return
+  kav.hud(kav.suruyor&&page==='play');if(!d||!S.hazir)return
+  if(kav.suruyor){bugu.visible=false;for(const k of kopuk)k.visible=false;hedef.set(0,1.4,0);{const h=enYakin();hedef.set(h.x,(h.y||0)+1.2,h.z)}kav.kare(dt,d);d.kare((saat()-S.ev.t0)/1000);d.bak(hedef,min(1,dt*3));return}
+  if(!S.ev.ev&&t>CIK+6){d.g.visible=false;return}if(S.ev.ev===3)kav.temizle();d.g.rotation.x=d.g.rotation.z=0
   const g=d.g;g.visible=t>GOZ-.4&&!(t>CIK+6&&t<ACIK);d.kare(t);if(!g.visible){bugu.visible=false;return}
   if(t<ACIK){ // ── camın önünde
    const cik=1-(1-min(1,max(0,(t-GOZ)/3.4)))**3,in_=yum(CIK+1.6,CIK+6,t),u=t-S.urk,geri=u<2.4?yum(0,.12,u)*(1-yum(.9,2.4,u)):0
@@ -82,7 +90,7 @@ export function makeDipDede({scene,cam,P,bank,chaos,notify,r,GS,saveGS,salla,ac,
   for(let i=0;i<6;i++)bir('od'+i,t,ACIK+7+i*9.5,()=>{duduk(.13,false);buhar()})
   if(c<1&&Math.random()<dt*20)chaos.burst(ACIKTA.x-22+Math.random()*44,SEA+1,ACIKTA.z+18,2,{color:'#eef7f8',s:1.6,life:1.6,g:6},9,4)
  }
- return {S,kare,basla,irkil,yukle,get model(){return d},t:t_,
+ return {S,kare,basla,irkil,yukle,kav,get model(){return d},t:t_,
   // ortam seslerinin çarpanı (0 sessiz)
   get sus(){return S.sus},get kar(){return S.kar},get var_(){return !!S.ev},
   candidates(){if(!D.visible||S.ev)return [];const m=hypot(P.x-DUDUK[0],P.z-DUDUK[2]);if(m>1.7)return [];return [{key:'dipdudk',label:'Vapur düdüğünü çal',d:m-1.1,ic:'megaphone',at:[DUDUK[0],1.1,DUDUK[2]],act:()=>{duduk(.3,false);const g=new Date().toDateString();if(mesgul()||GS.dipGun===g)return notify('Ses denizde kayboldu.',1800);GS.dipGun=g;saveGS();setTimeout(basla,2600)}}]}}}

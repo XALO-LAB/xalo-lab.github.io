@@ -1231,6 +1231,10 @@ body.boss #toast:not(:empty){top:19%}
 #zoneMap.on,#zoneHud.on{display:block}
 body:has(#helpCard:not([hidden])) #zoneMap,body:has(dialog[open]) #zoneMap,body:has(#loot:not([hidden])) #zoneMap,body:has(#loot:not([hidden])) #zoneHud,body:has(dialog[open]) #zoneHud{visibility:hidden}
 @media(pointer:coarse),(max-width:860px),(max-height:560px){#zoneMap{width:118px;height:118px;right:12px;top:calc(var(--top) + 46px);bottom:auto}#zoneHud{width:118px;right:12px;top:calc(var(--top) + 168px);bottom:auto}}
+.dipBar{position:fixed;left:50%;top:22px;width:min(620px,72vw);transform:translateX(-50%);z-index:32;display:none;text-align:center;color:#fff;font-family:Outfit,system-ui,sans-serif;pointer-events:none}.dipBar.on{display:block}
+.dipBar b{display:block;font-size:22px;font-weight:900;text-shadow:0 2px 6px #000c}.dipBar i{display:flex;gap:6px;margin-top:6px}
+.dipBar u{flex:1;height:15px;background:#0b0b0dd9;border:2px solid #f3ecd8;overflow:hidden;text-decoration:none}.dipBar em{display:block;height:100%;background:#a93a86;transform-origin:left}.dipBar u.bitti{opacity:.35}
+.dipBar span{display:block;margin-top:6px;font-size:16px;font-weight:700;text-shadow:0 1px 5px #000}
 .bossBar{position:fixed;left:50%;top:26px;width:min(560px,70vw);transform:translateX(-50%);z-index:32;display:none;text-align:center;color:#fff;font-family:Outfit,system-ui,sans-serif;pointer-events:none}.bossBar.on{display:block}
 .bossBar b{display:block;font-size:22px;font-weight:900;text-shadow:0 2px 6px #000c}.bossBar i{position:relative;display:block;height:15px;margin-top:6px;background:#0b0b0dd9;border:2px solid #f3ecd8;overflow:hidden}
 .bossBar u,.bossBar s{position:absolute;inset:0;transform-origin:left;text-decoration:none}.bossBar s{background:#f3ecd8;z-index:0}.bossBar u{background:#d9a21c;z-index:1}

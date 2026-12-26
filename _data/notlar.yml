@@ -9,6 +9,12 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "55"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Denizdeki şey artık uzaktan bakmakla yetinmiyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "54"
   tarih: 26 Aralık 2026
   notlar:
