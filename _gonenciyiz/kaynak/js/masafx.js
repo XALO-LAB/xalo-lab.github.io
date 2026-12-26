@@ -12,6 +12,7 @@ export function masaFx(root,ses){
  const bitir=e=>{const i=L.indexOf(e);if(i>=0)L.splice(i,1);e.o.removeFromParent();for(const m of [e.o.material].flat())if(m){if(m.userData.sil)m.map?.dispose();m.dispose()}e.son?.()}
  const F={
   // a → b yay çizerek uçan resim. s: boy (m)
+  ses(n,o){ses(n,o)},
   uc(tex,a,b,{t=.5,dl=0,yay=.09,s=.05,son,rate=1,sesi='kartkay',oran=1}={}){const m=new T.Sprite(new T.SpriteMaterial({map:tex,transparent:true,depthTest:false,depthWrite:false,toneMapped:false}));m.renderOrder=30;const yavas=az();koy(m,yavas?.25:t,k=>{const e=k<.5?2*k*k:1-(2-2*k)**2/2;yavas?m.position.set(b.x,b.y,b.z):m.position.set(a.x+(b.x-a.x)*e,a.y+(b.y-a.y)*e+sin(pi*k)*yay,a.z+(b.z-a.z)*e);const q=s*(k<.15?.4+k*4:k>.85?1-(k-.85)*2.6:1);m.scale.set(q*oran,q,1);m.material.opacity=yavas?sin(pi*k):1},{dl,son,ses:sesi&&(()=>ses(sesi,{vol:.35,rate}))});return m},
   halka(x,y,z,renk='#fff27a',{r0=.02,r1=.09,t=.45,dl=0,o=.9}={}){const m=new T.Mesh(halkaG,bez(renk));m.renderOrder=6;return koy(m,t,k=>{m.position.set(x,y,z);m.scale.setScalar(r0+(r1-r0)*hizli(k));m.material.opacity=o*(1-k)},{dl})},
   // konma tozu
