@@ -55,7 +55,7 @@ export function map(ctx,{W,F,H,O}){
   for(const a of W.wild?.all||[]){const d=hypot(a.x-c.x,a.z-c.z);if(d>62||a===W.riding||a.st==='dead')continue;const w=a.k==='Wolf';if(w&&W.wild.pack.st!=='hunt'&&d>24)continue;const [u,v]=pr(a.x,a.z);if(hypot(u-R,v-R)>rim)continue;g.fillStyle=w?'#ff3b5c':a.S.tame?'#ffe2a8':'#ffffffc0';g.beginPath();g.arc(u,v,(w?3.4:2.2)*D,0,7);g.fill()}
   for(const q of isaretler()){let [a,b]=pr(q.x,q.z);const d=hypot(a-R,b-R);if(d>rim){a=R+(a-R)/d*rim;b=R+(b-R)/d*rim}igne(g,a,b+6*D,7*D,q.col)}
   for(const q of kis())if(q.burada)put(q.x,q.z,'user',renk(q),true,8);if(W.sahte)put(W.sahte[0],W.sahte[1],'user',LIME,true,8)
-  if(hypot(c.x-12,c.z)>40)put(-3,-6,'house',LIME,true,10);if(W.dolmusYer&&hypot(c.x-W.dolmusYer[0],c.z-W.dolmusYer[1])>5)put(...W.dolmusYer,'gamepad-2',CREAM,true,9)
+  if(hypot(c.x-12,c.z)>40)put(-3,-6,'house',LIME,true,10);if(W.dolmusYer&&hypot(c.x-W.dolmusYer[0],c.z-W.dolmusYer[1])>5)put(...W.dolmusYer,'gamepad-2',CREAM,true,9);if(W.bowlingYer)put(...W.bowlingYer,'circle-dot',CREAM,true,9)
   arrow(g,R,R*1.12,W.riding?W.wild.R.hd*-1+pi+yaw:yaw-(ctx.hero.rotation.y),8*D)
   g.lineWidth=3*D;g.strokeStyle='#0b0b0dd0';g.beginPath();g.arc(R,R,R-2*D,0,7);g.stroke();g.lineWidth=1.4*D;g.strokeStyle='#f3ecd855';g.beginPath();g.arc(R,R,R-4*D,0,7);g.stroke()
   g.font='900 '+12*D+'px Outfit,sans-serif';g.textAlign='center';g.textBaseline='middle';for(const [t,a] of [['K',0],['D',pi/2],['G',pi],['B',-pi/2]]){const q=a+yaw,x=R+sin(q)*(R-11*D),y=R-cos(q)*(R-11*D);g.lineWidth=3.5*D;g.strokeStyle='#0b0b0dcc';g.strokeText(t,x,y);g.fillStyle=t==='K'?LIME:CREAM;g.fillText(t,x,y)}

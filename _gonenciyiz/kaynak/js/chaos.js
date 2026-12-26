@@ -1,7 +1,7 @@
 
 import {toyBall,BALLR} from './items.js'
 import * as T from './three.js'
-import {PIST} from './bowling.js'
+import {PIST,pistte} from './bowling.js'
 // ═══════════════════════════════════════════════════════════════════════════════
 //  KAOS MOTORU · v6
 //  - Hafif rijit cisim fiziği (küre/kutu, uyku, alt adımlar, yığın, yuvarlanma)
@@ -81,8 +81,11 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   return [x,z]
  }
  // Bir noktadaki zemin yüksekliği: yürünebilir → 0; bina içi duvar → engel; korkuluk dışı → boşluk
- const pistte=(x,z)=>x>3.6&&x<10.45&&abs(z-PIST.z)<.85
- const floorAt=(x,z)=>env?env.y(x,z):pistte(x,z)?abs(z-PIST.z)<PIST.yari?PIST.ust:0:walk(x,z)||inBuilding(x,z)?0:-120
+ // Gönen'de bowling pisti (v69) düz ve kaygan: zemin yüksekliği, sekme ve sürtünme araziden değil pistten gelir
+ const pist=(x,z)=>pistte(x,z)&&!env.zone
+ const zem=(x,z)=>pist(x,z)?env.y(x,z)+(abs(z-PIST.z)<PIST.yari?PIST.ust:0):env.y(x,z)
+ const soft=(x,z)=>pist(x,z)?1:env.soft?.(x,z)??1
+ const floorAt=(x,z)=>env?zem(x,z):walk(x,z)||inBuilding(x,z)?0:-120
  // ─────────────────────── Malzemeler ve kanvas dokular
  const canvasTex=(w,h,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;return t}
  const cardboard=canvasTex(256,256,(g,w,h)=>{
@@ -201,10 +204,12 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   for(let i=0;i<b.kati.length;i++){const r=kR[i].copy(b.kati[i]).applyQuaternion(b.mesh.quaternion),d=h+r.dot(n);if(d<.002){kD.push(r);pen=max(pen,-d)}}
   if(!kD.length)return 0
   for(let t=0;t<5;t++)for(const r of kD){const vn=kb.crossVectors(b.ang,r).add(v).dot(n);if(!t)sert=max(sert,-vn);if(vn>=0)continue
-   const e=!t&&-vn>.9?b.bounce*(env?.soft?.(p.x,p.z)??1):0,j=-(1+e)*vn/etkin(b,r,n);itme(b,r,n,j)
+   const e=!t&&-vn>.9?b.bounce*(env?soft(p.x,p.z):1):0,j=-(1+e)*vn/etkin(b,r,n);itme(b,r,n,j)
    kb.crossVectors(b.ang,r).add(v);kc.copy(kb).addScaledVector(n,-kb.dot(n));const s=kc.length();if(s>1e-4){kc.divideScalar(s);itme(b,r,kc,-min(s/etkin(b,r,kc),b.mu*j))}}
   p.y+=max(0,pen-.0004)*.7/max(.5,n.y);const f=Math.exp(-dt*(kD.length>2?1.5:b.ang.lengthSq()<9?2.6:.5));b.ang.multiplyScalar(f);v.x*=Math.exp(-dt*.5);v.z*=Math.exp(-dt*.5);return sert}
- const katiDurdu=b=>b.vel.lengthSq()<.012&&b.ang.lengthSq()<.16
+ // yatan lobut iki noktası üstünde titreyip hiç uyumuyordu (v69): bir saniye yerinde sayan lobut durmuş sayılır
+ const lobY=v3(),yatti=(b,dt)=>{if(b.kind!=='pin')return false;b.cap||=v3();if(b.cap.distanceToSquared(b.pos)>.006){b.cap.copy(b.pos);b.capT=0;return false}b.capT=(b.capT||0)+dt;return b.capT>1&&b.airborne<.05&&abs(lobY.set(0,1,0).applyQuaternion(b.mesh.quaternion).y)<.97}
+ const katiDurdu=(b,dt)=>b.vel.lengthSq()<.012&&b.ang.lengthSq()<.16||yatti(b,dt)
  // iki cisim, en az biri katı: en derin küre çiftinden itme, dönmeyle birlikte
  function katiCarp(a,c){
   if(a.pos.distanceToSquared(c.pos)>((a.kure?.2:a.r)+(c.kure?.2:c.r)+.02)**2)return
@@ -257,18 +262,18 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    b.x0=b.pos.x;b.y0=b.pos.y;b.z0=b.pos.z;b.age+=dt;const p=b.pos,v=b.vel;v.y-=G*dt;if(!b.thrown||b.age>4){const f=Math.exp(-.08*dt);v.x*=f;v.z*=f}if(b.curl){const k=b.curl*dt;const x=v.x;v.x+=v.z*k;v.z-=x*k;b.curl*=Math.exp(-dt*1.2)}
    const px=p.x,pz=p.z;p.x+=v.x*dt;p.z+=v.z*dt;p.y+=v.y*dt
    for(let k=0;k<2;k++){const n=env.collide(p.x,p.y,p.z,b.r);if(!n)break;p.x+=n.x*n.d;p.z+=n.z*n.d;const vn=v.x*n.x+v.z*n.z;if(vn<0){if(-vn>2.5)b.onHit?.(b,'wall',-vn);v.x-=(1+b.bounce)*vn*n.x;v.z-=(1+b.bounce)*vn*n.z;b.ang.multiplyScalar(.7);env.onHit?.(b,n,-vn)}}
-   env.extra?.(b,dt);pota(b,dt)
+   env.extra?.(b,dt);pota(b,dt);hooks.pist?.(b,dt)
    const ce=env.ceil(p.x,p.z);if(p.y+b.h>ce&&p.y<ce){p.y=ce-b.h;if(v.y>0){b.onHit?.(b,'ceiling',v.y);v.y*=-b.bounce}}
-   if(b.kati)b.h=katiAlt(b);const f=env.y(p.x,p.z),w=env.water(p.x,p.z);b.airborne=p.y-b.h>f+.06?b.airborne+dt:0
+   if(b.kati)b.h=katiAlt(b);const f=zem(p.x,p.z),pi_=pist(p.x,p.z),w=env.water(p.x,p.z);b.airborne=p.y-b.h>f+.06?b.airborne+dt:0
    if(w&&p.y<w.w+b.r*.4){if(!b.wet){b.wet=true;burst(p.x,w.w+.03,p.z,10,{color:'#e8fbff',s:.04,life:.6,g:9},1.4,2);splash();b.onHit?.(b,'floor',Math.min(4,-v.y))}const fl=b.mass<.6?1:.2;v.y+=(G*1.25*fl*min(1,(w.w-p.y+b.r)/b.r*.6))*dt;v.multiplyScalar(Math.exp(-dt*2.4))}else b.wet=false
-   if(p.y-b.h<f+(b.kati?.002:0)){const e=.25;nG.set(env.y(p.x-e,p.z)-env.y(p.x+e,p.z),2*e,env.y(p.x,p.z-e)-env.y(p.x,p.z+e)).normalize();if(nG.y<.6)nG.set(0,1,0);if(b.kati){const q=katiZemin(b,f,nG,dt);if(q>1.4)b.onHit?.(b,'floor',q)}else{const vn=v.dot(nG);p.y=f+b.h;if(vn<0){if(-vn>3.2)b.onHit?.(b,'floor',-vn);v.addScaledVector(nG,-(1+(-vn>1.1?b.bounce*(env.soft?.(p.x,p.z)??1):0))*vn)}
-    const fr=Math.exp(-b.friction*(env.drag?.(p.x,p.z,b)??1)*dt*(b.shape==='box'?3:1));v.x*=fr;v.z*=fr;if(b.roll){v.x+=nG.x*G*.6*dt;v.z+=nG.z*G*.6*dt}
-    if(b.roll&&b.shape==='sphere'&&-vn>1.1&&!b.match&&!b.soccer)surt(b,nG,-(1+b.bounce)*vn,.5);else if(b.roll&&b.shape==='sphere')b.ang.set(v.z/b.r,0,-v.x/b.r);else b.ang.multiplyScalar(Math.exp(-dt*6))
+   if(p.y-b.h<f+(b.kati?.002:0)){const e=.25;if(pi_)nG.set(0,1,0);else nG.set(env.y(p.x-e,p.z)-env.y(p.x+e,p.z),2*e,env.y(p.x,p.z-e)-env.y(p.x,p.z+e)).normalize();if(nG.y<.6)nG.set(0,1,0);if(b.kati){const q=katiZemin(b,f,nG,dt);if(q>1.4)b.onHit?.(b,'floor',q)}else{const vn=v.dot(nG);p.y=f+b.h;if(vn<0){if(-vn>3.2)b.onHit?.(b,'floor',-vn);v.addScaledVector(nG,-(1+(-vn>1.1?b.bounce*soft(p.x,p.z):0))*vn)}
+    const fr=Math.exp(-b.friction*(pi_?1:env.drag?.(p.x,p.z,b)??1)*dt*(b.shape==='box'?3:1));v.x*=fr;v.z*=fr;if(b.roll){v.x+=nG.x*G*.6*dt;v.z+=nG.z*G*.6*dt}
+    if(b.roll&&b.shape==='sphere'&&-vn>1.1&&!b.match&&!b.soccer)surt(b,nG,-(1+b.bounce)*vn,pi_&&b.kind==='bowling'?.12:.5);else if(b.roll&&b.shape==='sphere')b.ang.set(v.z/b.r,0,-v.x/b.r);else b.ang.multiplyScalar(Math.exp(-dt*6))
     if(b.shape!=='sphere'&&-vn<1.1){const e=new T.Euler().setFromQuaternion(b.mesh.quaternion,'YXZ');e.x=lerp(e.x,Math.round(e.x/(pi/2))*(pi/2),min(1,dt*8));e.z=lerp(e.z,Math.round(e.z/(pi/2))*(pi/2),min(1,dt*8));b.mesh.quaternion.setFromEuler(e)}}}
    if(guard.on&&P&&b.age>.1){const dx=p.x-P.x,dz=p.z-P.z,d=hypot(dx,dz),fx=-sin(guard.yaw),fz=-cos(guard.yaw),sp=v.length();if(d<b.r+.62&&p.y>P.y+.5&&p.y<P.y+2.1&&sp>3&&dx*fx+dz*fz>d*.35&&v.x*fx+v.z*fz<0){const n=ax.set(fx,.12,fz).normalize(),vn=v.dot(n);v.addScaledVector(n,-(1+(guard.perfect?1.05:.55))*vn);b.age=.12;guard.hit?.(b,sp);continue}}
    if(P&&!(env.noKick?.(b))){const c=closest(p.x,p.z),dx=p.x-c.x,dz=p.z-c.z,d=hypot(dx,dz),R=b.r+.36;if(d<R&&p.y-b.h<P.y+1.75&&p.y+b.h>P.y&&b.age>.25){const nx_=dx/(d||1),nz_=dz/(d||1),sp=hypot(pv.x,pv.z);p.x=c.x+nx_*R;p.z=c.z+nz_*R;const al=pv.x*nx_+pv.z*nz_;if(al>.4){const k=(1.25+sp*.2)/max(.3,b.mass)*.8;v.x=pv.x*k+nx_*sp*.4;v.z=pv.z*k+nz_*sp*.4;v.y=max(v.y,sp*(b.kind==='ball'?.35:.3));onKick(b,sp*k)}}}
    const w2=b.ang.length();if(w2>1e-4){ax.copy(b.ang).divideScalar(w2);tmpQ.setFromAxisAngle(ax,w2*dt);b.mesh.quaternion.premultiply(tmpQ).normalize()}
-   b.onStep?.(b,dt);const s2=v.lengthSq();if((b.kati?katiDurdu(b):s2<.02)&&p.y-b.h<=f+.006){b.restT=(b.restT||0)+dt;if(b.restT>.5){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
+   b.onStep?.(b,dt);const s2=v.lengthSq();if((b.kati?katiDurdu(b,dt):s2<.02)&&p.y-b.h<=f+(b.capT>1?.02:.006)){b.restT=(b.restT||0)+dt;if(b.restT>.5){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
    if(p.y<f-6)kill(b)}
   pairs()
  }
@@ -289,7 +294,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    const here=floorAt(p.x,p.z)
    const over=inBuilding(p.x,p.z);if(!over)b.roof=false
    // bina: çatı seviyesinin altında cephe ve duvar çarpar, üstünde top çatıya konar ve terasa geri yuvarlanır
-   const blocks=(x,z)=>{if(pistte(x,z))return false;const inn=inBuilding(x,z);if(z>5.4&&p.z<=5.4&&p.y>ROOF-.2)return true; // çatıdan yükselen kule
+   const blocks=(x,z)=>{const inn=inBuilding(x,z);if(z>5.4&&p.z<=5.4&&p.y>ROOF-.2)return true; // çatıdan yükselen kule
     if(b.roof&&inn)return false;if(inn&&!over){if(p.y-b.h>=ROOF-.05)return false;return !walk(x,z)||p.y>2.7}return !walk(x,z)&&(inn?true:!b.roof&&here===0&&p.y<RAIL)}
    if(blocks(nx,p.z)){if(abs(v.x)>2.5)b.onHit?.(b,'wall',abs(v.x));v.x*=-b.bounce;b.ang.multiplyScalar(.7)}else p.x=nx
    if(blocks(p.x,nz)){if(abs(v.z)>2.5)b.onHit?.(b,'wall',abs(v.z));v.z*=-b.bounce;b.ang.multiplyScalar(.7)}else p.z=nz
@@ -314,7 +319,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
      e.x=lerp(e.x,Math.round(e.x/(pi/2))*(pi/2),min(1,dt*8));e.z=lerp(e.z,Math.round(e.z/(pi/2))*(pi/2),min(1,dt*8));b.mesh.quaternion.setFromEuler(e)
     }
    }else if(!b.thrown||b.age>4){v.x*=Math.exp(-.08*dt);v.z*=Math.exp(-.08*dt)}
-   pota(b,dt);hooks.pist?.(b,dt)
+   pota(b,dt)
    // savunma: önden gelen cisim silahtan seker
    if(guard.on&&P&&!b.sleep&&b.age>.1){const dx=p.x-P.x,dz=p.z-P.z,d=hypot(dx,dz),fx=-sin(guard.yaw),fz=-cos(guard.yaw),sp=v.length();if(d<b.r+.62&&p.y>P.y+.5&&p.y<P.y+2.1&&sp>3&&(dx*fx+dz*fz)>d*.35&&v.x*fx+v.z*fz<0){const n=ax.set(fx,.12,fz).normalize(),vn=v.dot(n);v.addScaledVector(n,-(1+(guard.perfect?1.05:.55))*vn);if(guard.perfect){v.multiplyScalar(1.15);b.thrown=true}b.fetch=9;b.age=.12;guard.hit?.(b,sp);continue}}
    // oyuncu: tekme / itme
@@ -332,7 +337,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    b.onStep?.(b,dt)
    // uyku
    const sp2=v.lengthSq()
-   if((b.kati?katiDurdu(b):sp2<.02)&&p.y-b.h<=floorY+(b.kati?.006:.001)&&!b.roof){b.restT=(b.restT||0)+dt;if(b.restT>.6){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
+   if((b.kati?katiDurdu(b,dt):sp2<.02)&&p.y-b.h<=floorY+(b.capT>1?.02:b.kati?.006:.001)&&!b.roof){b.restT=(b.restT||0)+dt;if(b.restT>.6){b.sleep=true;v.set(0,0,0);b.ang.set(0,0,0);b.onRest?.(b)}}else b.restT=0
    if(p.y<-60){if(!b.lost){b.lost=true;b.onLost?.(b)}kill(b)}
   }
   pairs()
@@ -640,7 +645,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  }
  // hareketli eşya da alınır; elden yeni çıkan şey yarım saniye beklemede
  const araba={pos:new T.Vector3(PIST.donus[0],.5,PIST.donus[1]),kind:'bowling',pickup:'bowling',sleep:true,age:9,sanal:1}
- function nearestPickup(P,fx=0,fz=0){let best=null,bs=9,bd=0;for(const b of env?bodies:[...bodies,araba]){if(!b.pickup||b.dead||b.falling||b.age<.45&&!b.sleep||b.pos.y>P.y+2.2)continue;const dx=b.pos.x-P.x,dz=b.pos.z-P.z,d=hypot(dx,dz),front=d>.01?(dx*fx+dz*fz)/d:1,reach=1.35+(b.sleep?0:.45)+(front>.6?.35:0);if(d>reach)continue;const sc=d-front*.3;if(sc<bs){bs=sc;bd=d;best=b}}return best?{b:best,d:bd,kind:best.pickup}:null}
+ function nearestPickup(P,fx=0,fz=0){let best=null,bs=9,bd=0;for(const b of env&&!env.zone?[...bodies,araba]:bodies){if(!b.pickup||b.dead||b.falling||b.age<.45&&!b.sleep||b.pos.y>P.y+2.2)continue;const dx=b.pos.x-P.x,dz=b.pos.z-P.z,d=hypot(dx,dz),front=d>.01?(dx*fx+dz*fz)/d:1,reach=1.35+(b.sleep?0:.45)+(front>.6?.35:0);if(d>reach)continue;const sc=d-front*.3;if(sc<bs){bs=sc;bd=d;best=b}}return best?{b:best,d:bd,kind:best.pickup}:null}
  function take(b){if(b.sanal)return;GONENCIYIZ_ORTAK.alindi(b);kill(b)}
  // ─────────────────────── Yeniden kur
  function reset(){
@@ -654,7 +659,7 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
   const got=BADGES.filter(b=>store.badges[b[0]]).length
   panel.innerHTML=`<div class="bpCard"><div class="bpHead"><div><small>KAOS</small><h2>Rozetler</h2></div><div class="bpStats"><span><b>${got}</b>/${BADGES.length}</span><span><b>${(store.best||0).toLocaleString('tr-TR')}</b>en iyi kaos</span><span><b>${(store.stats.chaos||0).toLocaleString('tr-TR')}</b>toplam</span></div><button class="bpX" aria-label="Kapat">${icon('x')}</button></div>
   <div class="bpGrid">${BADGES.map(b=>{const on=!!store.badges[b[0]];return `<div class="bp ${on?'on':''}"><div class="bpI">${icon(on?b[3]:'lock')}</div><b>${b[1]}</b><span>${b[2]}</span><em>+${b[4]}</em></div>`}).join('')}</div>
-  <div class="bpFoot"><kbd>F2</kbd> kapat · Teras: bowling, basket, oyuncak sandığı · <kbd>.</kbd> kendini at<br><small style="letter-spacing:0;color:#6c7891">Modeller: Yarelon “Dog”, James.Harness “Skateboard”, afurokn “Basketball” (CC BY 4.0, düzenlendi) · Quaternius, Kenney, Poly Haven (CC0) · Sesler: Kenney, Freesound ve OpenGameArt CC0 kayıtları, Moodist/Pixabay, Ian Nuttall (MIT)</small></div></div>`
+  <div class="bpFoot"><kbd>F2</kbd> kapat · Teras: basket, oyuncak sandığı · Gönen otoparkı: bowling · <kbd>.</kbd> kendini at<br><small style="letter-spacing:0;color:#6c7891">Modeller: Yarelon “Dog”, James.Harness “Skateboard”, afurokn “Basketball” (CC BY 4.0, düzenlendi) · Quaternius, Kenney, Poly Haven (CC0) · Sesler: Kenney, Freesound ve OpenGameArt CC0 kayıtları, Moodist/Pixabay, Ian Nuttall (MIT)</small></div></div>`
   panel.querySelector('.bpX').onclick=()=>toggle(false)
  }
  function toggle(v=panel.hidden){panel.hidden=!v;if(v)renderPanel();return v}
@@ -686,6 +691,6 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
  }
  // v41: patlama ışığı; sabit=1 yanan ateş için, söndürmeden ayarlar
  function flas(p,renk,guc,mesafe,sabit){if(sabit&&fwI>guc*1.5)return;fw.position.copy(p);fw.color.set(renk);fwI=guc;fw.distance=mesafe}
- return Object.defineProperties(api,Object.getOwnPropertyDescriptors({flas,floorAt,push,targets,nudge,rayBodies,shoot,spark,setWorld,kok:rootK,strike(){event('pyramid',300,{x:PIST.x,y:.3,z:PIST.z})},get lobutlar(){return props.cans},diz(m){for(const b of [...bodies])if(b.kind==='pin'&&b.sira!==undefined)kill(b);props.cans=[];built=true;pins(m)},get env(){return env},kill,set onReset(f){onReset=f},hooks,guard,solve,BIAS,rings,ROOF,get bowling(){return PIST},G,throwSpeed,get panelOpen(){return !panel.hidden},update,event,unlock,throwItem,squirt,punch,blast,player,nearestPickup,take,reset,toggle,burst,decal,sparks,bits,body,wake,bodies,statics,planes,spot,terrace,tb,M,tone,noiseBurst,clack,floatText,swish,get score(){return score},store,splashFx:splash,slapFx:slap}))
+ return Object.defineProperties(api,Object.getOwnPropertyDescriptors({flas,floorAt,push,targets,nudge,rayBodies,shoot,spark,setWorld,kok:rootK,kokG:rootG,strike(){event('pyramid',300,{x:PIST.x,y:.3,z:PIST.z})},get lobutlar(){return props.cans},diz(m){for(const b of [...bodies])if(b.kind==='pin'&&b.sira!==undefined)kill(b);props.cans=[];built=true;pins(m)},get env(){return env},kill,set onReset(f){onReset=f},hooks,guard,solve,BIAS,rings,ROOF,get bowling(){return PIST},G,throwSpeed,get panelOpen(){return !panel.hidden},update,event,unlock,throwItem,squirt,punch,blast,player,nearestPickup,take,reset,toggle,burst,decal,sparks,bits,body,wake,bodies,statics,planes,spot,terrace,tb,M,tone,noiseBurst,clack,floatText,swish,get score(){return score},store,splashFx:splash,slapFx:slap}))
 }
 
