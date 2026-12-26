@@ -24,7 +24,7 @@ footer span{gap:4px;white-space:nowrap;text-shadow:0 2px 6px #11172a88;font-weig
 #hud,#cinema,#pad,.touch{display:none}#hud{pointer-events:none}#hud>*:not(#toast){pointer-events:auto}
 #pad{position:absolute;bottom:8%;left:6%;width:112px;height:112px;border-radius:100%;border:1px solid #fffa;background:#191d2938}#pad i{position:absolute;inset:34px;border-radius:100%;background:#fff9}
 #context,#toast{position:absolute;left:50%;transform:translateX(-50%);gap:10px;bottom:6%;white-space:nowrap}#toast:not(:empty){top:15%;bottom:auto;border-radius:18px;padding:9px 15px;background:#161927ad;font-size:14px}
-[data-page=play] main,[data-page=play] footer,[data-page=play] .brand,[data-page=tv] header,[data-page=tv] main,[data-page=tv] footer,[data-page=tv] #vignette{display:none}
+[data-page=play] main,[data-page=play] footer,[data-page=play] .brand,[data-page=tv] header,[data-page=tv] main,[data-page=tv] footer,[data-page=tv] #vignette,[data-page=konsol] header,[data-page=konsol] main,[data-page=konsol] footer,[data-page=konsol] #vignette{display:none}
 [data-page=play] .location,[data-page=pause] .shortcuts{display:flex}[data-page=play] #hud,[data-page=tv] #cinema{display:block}[data-page=play] #vignette{opacity:.19}
 [data-page=pause] #vignette{background:linear-gradient(90deg,#191525bd,transparent 74%),#1715284f}
 [data-page=pause] h1{font-size:clamp(72px,9vw,155px)}
@@ -136,6 +136,11 @@ body:not([data-page=play]) #names{display:none}
 @media(max-height:520px){#friends,#start{min-height:39px}.tourAction{margin-top:2px}.shortcuts{margin-top:3px}#introFlight{min-height:30px}}
 #videoStatus[data-shared=no]:empty:before{content:"Tek kişilik oturum. Paylaşmak için Birlikte oyna seçeneğini kullan."}
 #videoPlane{z-index:0;pointer-events:none}
+/* Konsol: kapalıyken çerçeve ekran dışında ama boyu aynı kalır (oyun 0 piksele düşmesin), tarayıcı ona kare vermez */
+#konsolEkran{position:fixed;z-index:30;background:#0a1626;overflow:hidden;transform:translateX(-400vw);opacity:0}#konsolEkran.acik{transform:none;opacity:1;transition:opacity .25s}
+#konsolEkran iframe{display:block;width:100%;height:100%;border:0}
+#konsol{position:fixed;inset:0;z-index:29}.kSerit{position:absolute;left:0;right:0;bottom:max(1.2vh,6px);display:flex;justify-content:center;align-items:center;gap:10px;font-size:14px}.kSerit span{padding:0 8px;text-shadow:0 1px 4px #000}.kSerit button{min-height:34px;padding:0 16px}
+#konsolAc{width:100%;min-height:40px;margin-bottom:10px;justify-content:center}
 body>canvas{z-index:0}
 #remote{bottom:2vh;top:auto;max-height:76dvh;overflow:auto}
 #cinema{background:none;pointer-events:none}
@@ -1503,6 +1508,7 @@ body.masada #birak{display:none}#msPanel .mp{width:min(920px,95vw)}#msPanel h2{m
  <button id="back">Geri dön</button>
  <div id="remote">
   <div class="station"><div><strong id="deviceName">Ekran bağlantısı</strong><span id="stateText"></span></div><span id="roomTime"></span></div>
+  <button id="konsolAc" type="button" hidden>Konsol · Break Point</button>
   <form id="tvForm" autocomplete="off">
    <div class="inputbox"><svg><use href="#monitor"/></svg><input id="videoURL" aria-label="YouTube bağlantısı" placeholder="YouTube bağlantısını yapıştır" inputmode="url" spellcheck="false"><button id="broadcast" type="submit">Yayınla</button></div>
   </form>

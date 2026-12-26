@@ -43,6 +43,7 @@ import {S as GS,loadTheme,makeSettings,applyBody} from './settings.js'
 import {studio} from './studio.js'
 import {media} from './cast.js'
 import {television} from './television.js'
+import {makeKonsol} from './konsol.js'
 import * as T from './three.js'
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js'
 import {mergeGeometries} from './BufferGeometryUtils.js'
@@ -779,7 +780,7 @@ function makeShade(){
 }
 const shade=makeShade(),P=hero.position,canvas=r.domElement
 const coarse=matchMedia('(pointer: coarse)').matches
-let pvp=null,raid=null,dalis=null,sak=null,bk=null,dol=null
+let pvp=null,raid=null,dalis=null,sak=null,bk=null,dol=null,konsol=null
 let page='intro',garden=false,yaw=0,pitch=.16,zoom=3.52,keys={},joy=[0,0],drag=null,view=false,first=false,freeLook=false
 const jump=new Jump()
 let vx=0,vz=0,vy=0,air=false,queued=0,land=0,turn=0,wave=0,smoothedDistance=3.52,pace=0,stepDist=0,zoomLift=0,sprinting=false
@@ -1310,6 +1311,7 @@ function candidates(){
  const dist=(x,z)=>Math.hypot(P.x-x,P.z-z)
  const dev=tv.closest(P)
  if(dev)list.push({key:'tv',label:dev.name,d:dev.audio?-.1:dist(dev.point[0],dev.point[2])-1.2,act:openTV,ic:dev.audio?'music':'monitor'})
+ if(!garden&&!seat&&konsol.yakin(P))list.push({key:'konsol',label:'Konsol · Break Point',d:dist(konsol.yer.x,konsol.yer.z)-.9,act:openKonsol,ic:'gamepad-2'})
  if(!garden&&!seat&&icebox.distance(P)<1.45)list.push({key:'fridge',label:icebox.open?'Buzdolabını kapat':'Buzdolabını aç',d:icebox.distance(P)-.6,act:toggleFridge,ic:'refrigerator'})
  // elde yenilir/içilir varken: yakınında daha acil bir şey yoksa E onu kullanır
  {const h=bag.heldEntry();if(/drink|food|smoke/.test(h.type))list.push({key:'use',label:(h.type==='drink'?'Yudumla':h.type==='food'?'Ye':h.lit?'Çek':'Yak ve çek')+' · '+(kinds[h.kind]?.name||''),d:seat?-10:.55,act:useHeld,ic:kinds[h.kind]?.icon||'hand'})}
@@ -1358,6 +1360,7 @@ function posOf(c){
  const gy=garden?gndAt(P.x,P.z):0,nr=L=>L.reduce((a,b)=>Math.hypot(P.x-a.x,P.z-a.z)<Math.hypot(P.x-b.x,P.z-b.z)?a:b)
  if(Array.isArray(c.at))return h(c.at[0]+1000,c.at[1],c.at[2]+1000,c.ar||.5)
  switch(c.key){
+  case 'konsol':return konsol.yer
   case 'tv':{const d=tv.closest(P);if(d?.audio){const q=d.spots.reduce((a,b)=>Math.hypot(P.x-a[0],P.z-a[2])<Math.hypot(P.x-b[0],P.z-b[2])?a:b);return h(q[0],q[1],q[2],.45)}return d&&h(d.point[0],d.point[1],d.point[2],d.width*.42)}
   case 'fridge':return h((B[0]+B[1])/2,1.1,(B[2]+B[3])/2,.75);case 'roll':return garden?h(995.6,gy+.8,995.75,.6):h(2.4,.85,1.26,.6);case 'gate':return garden?h(1033,1.6,1014.6,1):h(-1.25,1.4,11.05,.9)
   case 'lamp':{const q=nearestSwitch();return q&&h(q.sx,1.2,q.sz,.16)}
@@ -1625,6 +1628,7 @@ const team=party($,{
   return false
  }
 })
+konsol=makeKonsol({A,box,group,mesh,batch,cam,notify,sakin:()=>GS.reduceMotion,don:()=>{if(page==='konsol')start()},ses:k=>ac?.master?.gain.setTargetAtTime(GS.master*k,ac.currentTime,.12)})
 const tv=media(cam,$,{headers:team.headers,shared:team.active,refresh:()=>{force=true},notify,done:closeTV})
 // The browser renders one official iframe behind the scene. Punch out only
 // fragments of its actual screen plane that win the scene depth test.
@@ -1734,7 +1738,7 @@ function mute(){loud=!loud;$('soundState').textContent=loud?'Açık':'Kapalı';i
 function clearInput(){punchQueue=0;eT=0;keys={};joy=[0,0];drag=null;queued=0;$('pad').firstElementChild.style.transform=''}
 function setPage(next){
  if(next!=='play'){if(charging){charging=false;chargeEl.hidden=true}setAim(false);guardOff();if(skate.on&&next!=='pause')skate.stop(true);if(bmx.on&&next!=='pause')bmx.stop(true);if(mini.active){mini.cancel();if(task)endTask(true)}else if(task===1)endTask(true)}
- dial.close();clearInput();page=next;mainPage.page=page;force=true;tv.page(page)
+ dial.close();clearInput();page=next;mainPage.page=page;force=true;tv.page(page);if(page!=='konsol')konsol.birak()
  if(page!=='play'&&page!=='flight')unlock()
  $('introFlight').hidden=garden;{const b=document.getElementById('pauseTour');if(b)b.hidden=garden}
  if(page==='pause'){
@@ -1833,9 +1837,15 @@ $('flight').onclick=fly;$('introFlight').onclick=fly;$('endFilm').onclick=endFli
 document.querySelectorAll('#film button[data-index]').forEach((button,i)=>button.onclick=()=>{excursion=i*9})
 function openTV(){
  if(page!=='play'||!tv.open(P))return
- previous=page;setPage('tv')
+ previous=page;setPage('tv');$('konsolAc').hidden=garden||!konsol.yakin(P)
  $('videoURL').focus({preventScroll:true})
 }
+function openKonsol(){
+ if(page!=='play'&&page!=='tv'||garden||!konsol.yakin(P)||!fight.hp)return
+ if(coarse)return notify('Break Point klavye ya da oyun kolu istiyor.',3200)
+ setPage('konsol');konsol.otur()
+}
+$('konsolAc').onclick=openKonsol
 function closeTV(){
  tv.close();$('videoURL').blur()
  if(previous==='play')start();else setPage(previous)
@@ -1978,7 +1988,8 @@ onkeydown=e=>{
  if(page==='play'&&skate.on&&(/^Numpad\d$/.test(e.code)||e.code==='Space')){e.preventDefault();if(!e.repeat)skate.key(e.code);return}
  let k=e.code
  if(page==='flight'&&!e.repeat&&['Escape','Space','Enter'].includes(k)){e.preventDefault();endFlight();return}
- if(k==='Escape'&&!e.repeat){if(menuDef){closeMenu();return}if(page==='tv')closeTV();return}
+ if(k==='Escape'&&!e.repeat){if(menuDef){closeMenu();return}if(page==='tv')closeTV();else if(page==='konsol')start();return}
+ if(page==='konsol')return
  if(page==='tv'){if(e.repeat&&k==='KeyE'&&!$('videoURL').value)e.preventDefault();return}
  if(/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&(e.ctrlKey||/^Control/.test(k)))return
  if(/^Control/.test(k)){if(page==='play'&&!e.repeat){e.preventDefault();egilBas(k)}return}
@@ -2244,7 +2255,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v64';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v66';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2982,6 +2993,7 @@ function camera(dt){
  shade.visible=hero.visible=true
 
  if(page==='flight'){flyCamera(dt);return}
+ if(page==='konsol'&&konsol.kamera(cam,dt)){hero.visible=shade.visible=false;fovBase=cam.fov;return}
  if(page==='intro'){
   // Açılış: siyahtan açılan, denizden içeri süzülen yavaş pan; sonra el kamerası nefesi
   ilkBak()
@@ -3045,7 +3057,7 @@ function camera(dt){
  if(shake>0&&!calm.matches&&!GS.reduceMotion&&GS.shake>0){const a=shake*shake*.09*GS.shake;cam.position.x+=(Math.random()-.5)*a;cam.position.y+=(Math.random()-.5)*a;cam.position.z+=(Math.random()-.5)*a;cam.rotation.z+=(Math.random()-.5)*a*.6}
  shake=max(0,shake-dt*2.6)
 }
-onresize=()=>{resize();force=true}
+onresize=()=>{resize();konsol.boyut();force=true}
 let fovBase=58
 const portalVolume=new T.Frustum(),viewProjection=new T.Matrix4()
 const patioWindow=new T.Box3(new V(-9,0,-.15),new V(9,3.6,.15))
@@ -3102,6 +3114,7 @@ function frame(now){
  if(document.hidden){prev=now;return}
 
  const networked=team.active()&&net.mode!=='local' // botlarla tek kişilik maç duraklatılabilir
+ if(page==='konsol'){if(!fight.hp||garden)start();else if(konsol.dur()&&!networked){prev=now;return}} // TV'de başka oyun var: ekran kartı onun
  if(networked&&page==='pause'&&!force&&now-lastDraw<40)return
  if(!networked&&!force&&!(account.modal()&&(drunk+high>.02||gmState.disco))&&((account.modal()||page==='pause'||dialog.open)||(!gl&&page==='intro'&&now-lastDraw<96)))return
  const dt=min(.18,max(.0001,(now-prev)*.001));prev=lastDraw=now;force=false
@@ -3219,7 +3232,7 @@ function frame(now){
   sunWorld.copy(gun.v.ss>0?gun.v.sun:gun.v.moon).multiplyScalar(900).add(cam.position)
   const sunPower=gun.v.sp*(gun.v.ss>0?gun.v.ss:gun.v.ms)*(weather===0?1:weather===4?0:.15)
   const rm=GS.reduceMotion
-  if(!loot.open){const k=garden?0:dip.kar,h=hemi.intensity,g=sun.intensity;hemi.intensity*=1-.72*k;sun.intensity*=1-.8*k
+  if(!loot.open&&!konsol.dur()){const k=garden?0:dip.kar,h=hemi.intensity,g=sun.intensity;hemi.intensity*=1-.72*k;sun.intensity*=1-.8*k
  fx.render(scene,cam,{drunk:(page==='play'||page==='pause'?drunk:0)*(rm?.3:1),high:(page==='play'||page==='pause'?high:0)*(rm?.4:1),hit:GS.flash&&!rm?hitGlow:0,time:time.value,
    wet:GS.lens?lensWet:0,frost:GS.lens?lensFrost:0,bars:rm?0:bars,sun:sunWorld,sunPower:sunPower*GS.rays,night:mode===2?1:0,fade:page==='intro'&&!rm?Math.max(ilk.sondur(dt),1-(ilk.S.on?ilk.S.t:introT)/1.3):0,delik:aperture.visible?1:0,exposure:gun.v.ex*(garden?1:1-.3*dip.kar)*(1+(GS.flash?wflash:0)*1.6),bloom:(weather===0?gun.v.bl:weather===4?.2:.1)*GS.bloom,grain:GS.grain*(1+.35*(garden&&G.korku||0)),vignette:GS.vignette*(1+.35*(garden&&G.korku||0)),korku:garden&&G.korku||0,ca:rm?0:GS.ca,volume:volume()})
  hemi.intensity=h;sun.intensity=g}
@@ -3326,7 +3339,7 @@ function help(){$('helpCard').hidden=!$('helpCard').hidden}
 $('helpBtn').onclick=help;$('helpCard').onclick=e=>{if(e.target.closest('[data-close]'))help()}
 setTimeout(kat,5000)
 pencereler({bank,sakin:()=>GS.reduceMotion})
-window.__dbg={bk,dol,sak,dip,bowling,get ozel(){return ozel},bomba,bombaCtx,firlat,saka,ilk,islak,vurul:(...a)=>hurtPlayer(...a),evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
+window.__dbg={konsol,openKonsol,bk,dol,sak,dip,bowling,get ozel(){return ozel},bomba,bombaCtx,firlat,saka,ilk,islak,vurul:(...a)=>hurtPlayer(...a),evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
  fight,seats,reset,sit,stand,ok,free,kinds,mini,cam,toilets,beds,showers,GS,startTask,endTask,useHeld,gmState,page:()=>page,get pitch(){return pitch},set pitch(v){pitch=v},get swim(){return swim},get riding(){return G.riding},get menu(){return menuDef?.title||''},setPage,get aiming(){return aiming},setNeed(k,v){needs[k]=v},get fightNow(){return fight},
  state:()=>({task,seat,page,hits,weather,mode,garden,drunk,high,fallT,blackout,air,pace,hp:fight.hp,elapsed,sunI:sun.intensity,fog:scene.fog.density,drops:drops.visible,t:time.value})}
 
