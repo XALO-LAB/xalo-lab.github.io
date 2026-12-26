@@ -15,9 +15,12 @@ export function makeBowling({chaos,net,bank,P,yaw,ad,titre,puan,basili,elde,nisa
  const S={at:null,mesgul:0,dizi:null,falso:0,bos:0,env:false,top:new Map(),kam:0,kamT:0}
  const bekleyen=[...'0123456789'].map(()=>0)
  // ── modeller
- Promise.all([loadModel('mini/bowling_pist'),loadModel('mini/bowling_parca')]).then(([a,b])=>{if(!a||!b)return
+ const harfM=new T.MeshStandardMaterial({color:'#fff3dc',emissive:'#ffcf7a',emissiveIntensity:.55,roughness:.5})
+ Promise.all([loadModel('mini/bowling_pist'),loadModel('mini/bowling_parca'),loadModel('mini/bowling_yazi')]).then(([a,b,y])=>{if(!a||!b)return
   const M={pist:[.28,.7],kasa:[.45,.8],donus:[.4,.8]},al=(g,n)=>g.scene.getObjectByName(n)
   for(const [g,n] of [[a,'pist'],[b,'kasa'],[b,'donus']]){const o=al(g,n);if(!o)continue;o.material=o.material.clone();o.material.roughness=M[n][0];o.material.envMapIntensity=M[n][1];o.material.metalness=0;if(o.material.map)o.material.map.anisotropy=8;o.receiveShadow=true;o.castShadow=n!=='pist';if(n==='donus'){const G=new T.Group();G.add(o);G.position.set(-(PIST.donus[1]-PIST.z),0,PIST.donus[0]-PIST.x);kok.add(G)}else kok.add(o)}
+  // harfler ayrı durur, strike olunca parlar
+  if(y){y.scene.traverse(o=>{if(o.isMesh)o.material=harfM});kok.add(y.scene)}
   const l=al(b,'lobut'),t=al(b,'top');l.material=l.material.clone();Object.assign(l.material,{roughness:.2,metalness:0,emissiveMap:l.material.map,emissiveIntensity:.22});l.material.emissive.set('#ffffff');t.material=t.material.clone();Object.assign(t.material,{roughness:.12,metalness:0})
   t.geometry.computeBoundingBox();const ty=(t.geometry.boundingBox.min.y+t.geometry.boundingBox.max.y)/2
   chaos.bowlingModel={lobut:()=>{const g=new T.Group(),m=l.clone();m.position.set(0,-.19,0);m.castShadow=true;g.add(m);return g},top:()=>{const g=new T.Group(),m=t.clone();m.position.set(0,-ty,0);m.castShadow=true;g.add(m);return g}}
@@ -63,7 +66,7 @@ export function makeBowling({chaos,net,bank,P,yaw,ad,titre,puan,basili,elde,nisa
   if(D.in){const k=min(1,(t-1.1)/.5),y=k<.8?.62*(1-k/.8*.93):.62*.07*(1-(k-.8)/.2);for(const b of chaos.lobutlar)if(b.sleep)b.pos.y=b.home.y+y;if(k>=1){if(D.in===1)bank.play('impact_wood_medium',{vol:.3,rate:1.4});D.in=2}}
   if(t>1.12&&(!D.yeni||D.in===2)){for(const b of chaos.lobutlar)if(b.sleep)b.pos.y=b.home.y;levha.visible=false;S.dizi=null;S.mesgul=0}}
  function kare(dt){const e=!!chaos.env;if(e!==S.env){S.env=e;S.at=S.dizi=null;S.mesgul=0;S.kam=0;levha.visible=false;if(!e&&chaos.lobutlar.length)chaos.diz(1023)}if(e)return
-  if(ampT>0){ampT-=dt;for(let i=0;i<N;i++){const k=(i/N-(1.6-ampT)*1.7)%1;amp.setColorAt(i,renk.set((k+2)%1>.7?'#fff3c0':'#7a4a10'))}amp.instanceColor.needsUpdate=true;if(ampT<=0)amp.visible=false}
+  if(ampT>0){ampT-=dt;harfM.emissiveIntensity=.55+1.05*max(0,ampT-.4)/1.2;for(let i=0;i<N;i++){const k=(i/N-(1.6-ampT)*1.7)%1;amp.setColorAt(i,renk.set((k+2)%1>.7?'#fff3c0':'#7a4a10'))}amp.instanceColor.needsUpdate=true;if(ampT<=0)amp.visible=false}
   if(S.dizi)return diziAdim(dt)
   if(S.at){const q=S.at,b=q.b;q.t+=dt;if(!q.vur&&(b.dead||b.pos.x>8.75||q.t>1.2&&b.vel.lengthSq()<.15))q.vur=q.t;const say_=q.vur&&(q.t-q.vur>2.4||q.t-q.vur>.9&&(b.oluk||q.ilk===10&&!maske()));if(say_||q.t>9){
     const ay=maske(),kal=say(ay),n=max(0,q.ilk-kal),ilk=q.ilk===10,a=ilk?n:10-q.ilk,k=ilk?-1:n,st=ilk&&n===10;S.at=null;const top=(S.top.get('ben')||0)+(st?20:n);S.top.set('ben',top);puan(n,st);if(st){titre(.5);chaos.strike()}S.kamSon=.9;herkese([n,a,k,top,ay])}

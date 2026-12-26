@@ -116,6 +116,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(kind==='basketbol'){ballObj=new T.Group();const q=new T.Group();q.position.y=-.12;ballObj.add(q);holdModel(kind,q);ballObj.visible=false;(root.parent||group).add(ballObj);dribT=0}
   if(kind==='vileda'){mopObj=new T.Group();holdModel(kind,mopObj);(root.parent||group).add(mopObj);return}
   const g=new T.Group(),rot=new T.Group(),inner=new T.Group();g.add(rot);rot.add(inner);try{holdModel(kind,inner)}catch(e){console.warn('held',kind,e)}
+  if(type==='food'||kind==='iksir'){inner.updateMatrixWorld(true);const q=new T.Box3().setFromObject(inner).getSize(new V());inner.scale.setScalar(kind==='iksir'?1.35:Math.max(1.05,Math.min(1.7,.13/Math.max(q.x,q.y,q.z,.01))))}
   inner.updateMatrixWorld(true)
   const bb=new T.Box3().setFromObject(inner),c=bb.getCenter(new V()),h=bb.getSize(new V()).multiplyScalar(.5)
   scene.updateMatrixWorld(true);const ws=handR.getWorldScale(new V()).x||s
@@ -124,10 +125,12 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(GRIP[type]){rot.rotation.set(Math.PI/2,0,0);inner.position.y=type==='melee'?-.05:-.06;if(kind==='tufek'){const q=gunPoint(kind,[0,0]);inner.position.y+=q[1];inner.position.z+=q[2]}gunParts=null;if(GUNS[kind]){gunParts={inner};inner.traverse(o=>{const m=/^g_\w+?__(slide|mag|pump)/.exec(o.name||'');if(m&&!gunParts[m[1]])gunParts[m[1]]=o})}}
   else if(kind==='joint'){inner.position.y=-.022;r=-.012}
   else if(type==='throw'||type==='bball'||type==='bomba'){inner.position.set(-c.x,-c.y,-c.z);r=Math.min(h.x,h.y,h.z)}
-  else{heldGrip=Math.min(h.y,.075);inner.position.set(-c.x,-bb.min.y-heldGrip,-c.z);r=Math.min(h.x,h.z,.045)}
+  else{// yiyecek parmak ucunda, kısa şişe avcun üstünde durur: yumruğun içinde kaybolmasın
+   heldGrip=type==='food'?Math.min(h.y*.45,.03):h.y<.075?h.y*.5:.075;inner.position.set(-c.x,-bb.min.y-heldGrip,-c.z);r=Math.min(h.x,h.z,type==='food'&&h.y<.04?.12:.045)}
   heldK=kind==='joint'?.72:Math.max(.42,Math.min(.95,1.02-(type==='throw'||type==='bomba'?Math.min(.07,r):Math.max(.02,r))*9.5))
+  if(type==='food')heldK=Math.min(heldK,.6)
   heldTop=bb.max.y-bb.min.y-heldGrip
-  g.scale.setScalar(1/ws);g.position.set((-.028-r)/ws,(kind==='joint'?.115:type==='bball'||h.x>.07&&(type==='throw'||type==='bomba')?.1:.08)/ws,(kind==='joint'?.012:0)/ws)
+  g.scale.setScalar(1/ws);g.position.set((-.028-r)/ws,(kind==='joint'?.115:type==='bball'||h.x>.07&&(type==='throw'||type==='bomba')?.1:.08)/ws,(kind==='joint'?.012:type==='food'?.048:0)/ws)
   handR.add(g);heldObj=g;heldRot=rot
  }
   let shObj=null,gunParts=null,gunAds=0,headOff=false,gunRdy=0,gunShot=-9,gunK=0

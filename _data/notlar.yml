@@ -9,6 +9,15 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "57"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Yiyecekler ve iksir elde yumruğun içinde kaybolmuyor, artık parmakların ucunda görünüyor."
+    - "Masa oyunlarında oyuncu kutuları olay listesinin ve düğmelerin üstüne binmiyor."
+    - "Masa oyunu seçilince resimleri ve taşları inmeye başlıyor. Oyun eski görünümle açılıp sonradan değişmiyor."
+    - "Bowling tabelasının yazısı temizlendi, strike olunca parlıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "56"
   tarih: 26 Aralık 2026
   notlar:
