@@ -151,6 +151,23 @@ test('GM işlemleri yalnızca GM hesabına açık, odayı kurana değil', async 
   assert.equal(b.oda.effects.disco, 1);
 });
 
+test('GM eşya verir ve ışınlar; GM olmayan yollayamaz, taklit de edemez', async () => {
+  const [b, a] = await ikili();
+  const iste = { pid: b.pid, is: 'esya', v: { k: 'beer' } }, gelen = [];
+  b.ws.on('message', (h) => { const m = JSON.parse(h); if (m.k === 'e' && m.t === '_gm') gelen.push(m); });
+  assert.equal((await a.iste('gmyap', iste)).s, 403);
+  a.ws.send(JSON.stringify({ k: 'e', t: '_gm', d: { is: 'esya', v: { k: 'beer' } }, to: b.pid }));
+  await otur(b);
+  assert.equal(gelen.length, 0);
+  assert.equal((await a.iste('gm', { jeton: 'gm-jetonu' })).s, 200);
+  assert.equal((await a.iste('gmyap', iste)).s, 200);
+  assert.equal((await a.iste('gmyap', { pid: 'hepsi', is: 'isin', v: { x: 1, z: 2 } })).s, 200);
+  assert.equal((await a.iste('gmyap', { pid: 'yok', is: 'iyi' })).s, 404);
+  assert.equal((await a.iste('gmyap', { pid: b.pid, is: 'baska' })).s, 400);
+  await otur(b);
+  assert.deepEqual(gelen.map((m) => [m.d.is, m.f]), [['esya', a.pid], ['isin', a.pid]]);
+});
+
 test('GM jetonu: yalnızca Google imzalı, doğru projeye ait ve doğru e-postalı olan geçer', async () => {
   const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 }), baska = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
