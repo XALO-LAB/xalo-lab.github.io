@@ -71,7 +71,7 @@ export function makeGonen({B,renderer,cam,bank,chaos,notify,time,parts=[]}){
  // ── kapılar
  let motor=0
  const others=()=>W.others?.()||[]
- function doors(dt,P){const me={x:P.x-O.x,z:P.z-O.z},all=[me,...others().map(v=>({x:v[0]-O.x,z:v[2]-O.z})),...(W.walkers||[]),...(W.pet?[W.pet]:[])];let run=0
+ function doors(dt,P){const me={x:P.x-O.x,z:P.z-O.z},all=[me,...others().map(v=>({x:v[0]-O.x,z:v[2]-O.z})),...(W.walkers||[]),...(W.pet?[W.pet]:[]),...(W.dolmusKapi?[W.dolmusKapi]:[])];let run=0
   for(const d of W.est.doors){const near=d.kind==='hand'?d.open||all.slice(1).some(p=>!p.nogate&&d.pass(p)):all.some(p=>!(p.nogate&&d.kind==='gate')&&d.near(p));if(d.kind==='hand'&&d.open&&all.every(q=>hypot(d.x-q.x,d.z-q.z)>16))d.open=false;if(near)d.hold=d.kind==='gate'?2.6:.5;else d.hold=max(0,(d.hold||0)-dt);const want=near||d.hold>0?1:0,t=d.t;if(want!==t){const s=d.speed*dt;d.t=want>t?min(1,t+s):max(0,t-s);d.set(T.MathUtils.smootherstep(d.t,0,1));
     if(d.kind==='gate'){run=max(run,1-min(1,hypot(d.x-me.x,d.z-me.z)/34));if(t===0||t===1)bank.play('bell',{vol:.12,rate:1.6});if(d.t===0||d.t===1)bank.play('impact_metal_light',{vol:.5,rate:.55})}
     else if(t===0||d.t===0)bank.play('rpg_doorOpen',{vol:.28,rate:d.kind==='slide'?1.5:d.kind==='hand'?1.25:1})}

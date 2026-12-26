@@ -28,4 +28,4 @@ export function makeSepet(T,P,{enUzun=92.5}={}){
  return {g,S,adim,kare,sepet:as,kur(h,x,z,uz=1){S.th=h;S.tx=x;S.tz=z;S.uz=uz},vur(x,z){S.vx+=x;S.vz+=z;S.vur=.5},dunya(v=new T.Vector3()){return as.getWorldPosition(v)}}
 }
 // yükün sepete konması: i. parçanın sepet içindeki yeri (taban üstü, sepet yerel ekseninde)
-export const YUVA=[[0,.05,0],[.11,.06,.07],[-.11,.06,.06],[.02,.07,-.12],[.09,.17,-.05],[-.08,.17,-.04],[0,.18,.09],[0,.27,0]].map(([x,y,z])=>[x,y-.66,z])
+export const YUVA=[[0,.05,0],[.11,.06,.07],[-.11,.06,.06],[.02,.07,-.12],[.09,.17,-.05],[-.08,.17,-.04],[0,.18,.09],[0,.27,0]].map(([x,y,z])=>[x,y-.53,z])

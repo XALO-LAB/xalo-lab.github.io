@@ -375,7 +375,7 @@ export async function buildEstate(root){
  for(const [a,b,c,d,n] of [[-20.6,-19.6,1.5,6.5,14],[-15,-5,13.75,15.05,22],[8,15,13.75,15.05,18],[17.8,18.9,-10,-4.2,14],[17.8,18.9,1.6,8,16]])for(let i=0;i<n;i++){const X=b-a>d-c,back=i%2,u=(i+.5+(rnd()-.5)*.7)/n,v=back?.80+rnd()*.15:.12+rnd()*.28,x=X?a+u*(b-a):a<0?b-v*(b-a):a+v*(b-a),z=X?c+v*(d-c):c+u*(d-c);cactusSet(B,cm,x,z,back?(i%4===1?0:1):i%3===0?2:i%3===1?1:0,back?.8+rnd()*.45:.38+rnd()*.3)}
  // ── park yeri: bir bölümü boyalı beton, tek potalı saha
  {const C=COURT,cx=(C.x0+C.x1)/2,cz=(C.z0+C.z1)/2;B.box(cx,.0,cz,C.x1-C.x0,.08,C.z1-C.z0,M.asph);for(const [x,z,w,d] of [[cx,C.z1,C.x1-C.x0+.2,.14],[C.x0,cz,.14,C.z1-C.z0],[C.x1,cz,.14,C.z1-C.z0]])B.box(x,.02,z,w,.14,d,M.cop);platforms.push({x0:C.x0,x1:C.x1,z0:C.z0,z1:C.z1,y:()=>.04})}
- J.push(put('CoveredCar',42.4,-10.4,1.5,-pi/2+.08,{y:0,r:[2.25,.95]}));for(const [x,z] of [[20.3,-3.4],[20.3,8.6],[46.9,-1.2],[46.9,9.6]])J.push(put('StreetLamp',x,z,3.6,0,{y:0,r:[.13,.13]})),B.sph(x,3.17,z,.11,M.lamp,1,1.3,1,10)
+ for(const [x,z] of [[20.3,-3.4],[20.3,8.6],[46.9,-1.2],[46.9,9.6]])J.push(put('StreetLamp',x,z,3.6,0,{y:0,r:[.13,.13]})),B.sph(x,3.17,z,.11,M.lamp,1,1.3,1,10)
  out.lamps.push({x:22,y:3.2,z:-2.6,r:16,i:11})
  kameriye({B,M,J,put,out,platforms,solid,canvasTex,root})
  // tabela
@@ -398,7 +398,8 @@ export async function plantGarden(root){
  const row=(a,b,c,d,n,K)=>{sira++;const X=b-a>d-c;for(let i=0;i<n;i++){const bush=i%2,u=(i+.5+(rnd()-.5)*.5)/n,v=bush?.22+rnd()*.2:.66+rnd()*.22,in_=X?c<0:a<0,x=X?a+u*(b-a):in_?b-v*(b-a):a+v*(b-a),z=X?(in_?d-v*(d-c):c+v*(d-c)):c+u*(d-c),k=bush?'B':K[(i>>1)%K.length];add(k,x,z,{O:2.9,A:2.7,P:3.7,S:3.9,B:1.05}[k]*(.82+rnd()*.36))}}
  row(-20.7,-19.6,1.6,13.2,14,['O','A','P','O','S']);row(-19.4,-4.2,13.6,14.9,22,['A','O','P','S','O','A']);row(2.6,17.4,13.6,14.9,22,['O','P','A','O','S'])
  row(17.8,18.9,1.8,13.2,14,['O','A','P']);row(17.8,18.9,-14.6,-4.2,12,['P','O','S','A'])
- const mats=new Map(),mat=(q,k)=>{if(!mats.has(q.uuid))mats.set(q.uuid,leafy(q,/leaf/.test(q.name)?{tint:k==='S'?'#e9cf8a':k==='P'?'#93ab8c':'#d5e2bd',sway:2.2,ao:{O:.24,A:.2,P:.09,S:.13,B:.4}[k]}:{leaf:false,sway:2.2}));return mats.get(q.uuid)}
+ const n=v=>v.toFixed(2),duvar=`vWp.y<2.36&&(vWp.z>${n(O.z+PLOT.z1-.1)}||vWp.x<${n(O.x+PLOT.x0+.1)})||vWp.y<1.44&&vWp.x>${n(O.x+PLOT.x1-.13)}`
+ const mats=new Map(),mat=(q,k)=>{if(!mats.has(q.uuid))mats.set(q.uuid,leafy(q,/leaf/.test(q.name)?{duvar,tint:k==='S'?'#e9cf8a':k==='P'?'#93ab8c':'#d5e2bd',sway:2.2,ao:{O:.24,A:.2,P:.09,S:.13,B:.4}[k]}:{duvar,leaf:false,sway:2.2}));return mats.get(q.uuid)}
  // her sıra ayrı ağ: kameranın arkasında kalan sıra çizilmez
  for(let r=1;r<=sira;r++)for(const k of ['O','A','P','B','S']){const T1=L.filter(t=>t.k===k&&t.sira===r);if(!T1.length)continue;m.scene.getObjectByName(k+(k==='P'?'1':'0')).traverse(q=>{if(!q.isMesh)return;const o=new T.InstancedMesh(q.geometry,mat(q.material,k),T1.length);o.castShadow=o.receiveShadow=true;const M4=new T.Matrix4(),e=new T.Euler(),qt=new T.Quaternion();T1.forEach((t,i)=>o.setMatrixAt(i,M4.compose(new T.Vector3(t.x,.02,t.z),qt.setFromEuler(e.set(0,t.r,0)),new T.Vector3(t.s,t.s,t.s))));o.computeBoundingSphere();root.add(o)})}
  for(const t of L){gardenTrees.push(t);if(t.k!=='B')addSolid(t.x,t.z,.1+t.s*.015,3)}

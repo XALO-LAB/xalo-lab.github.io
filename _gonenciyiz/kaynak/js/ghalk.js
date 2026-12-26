@@ -45,7 +45,7 @@ export function makeHalk(ctx,{W,F,H,B,O,huts}){
     const d=hypot(p.x-c.x,p.z-c.z),near=d<3.1&&abs(c.P.y-p.y)<2;if(p.actor){p.actor.object.visible=d<58;const cs=d<20&&!!(p.yol||p.out);if(cs!==p.cs){p.cs=cs;p.actor.object.traverse(o=>{if(o.isMesh)o.castShadow=cs})}if(p.actor.shade)p.actor.shade.visible=d<34}
     if(near&&!p.near)p.wave=1.5;p.near=near?true:d<5?p.near:false;p.wave=max(0,p.wave-dt);p.talk=max(0,p.talk-dt)
     let sp=0,want=p.yaw0
-    if(p.yol){const stop=GONENCIYIZ_ORTAK.koylu(p,d<2.5&&abs(c.P.y-p.y)<2);sp=stop?0:p.hiz;p.v+=(sp-p.v)*min(1,dt*6);p.q+=p.v*dt*p.dir;if(p.q>p.s1){p.dir=-1}else if(p.q<p.s0)p.dir=1;const r=road(p.q),n=1.05*p.dir;const tx=r[0]-cos(r[2])*n,tz=r[1]+sin(r[2])*n;p.x+=(tx-p.x)*min(1,dt*3);p.z+=(tz-p.z)*min(1,dt*3);want=p.dir>0?r[2]:r[2]+pi;if(stop)want=atan2(c.x-p.x,c.z-p.z);want+=pi;p.y+=(H.floorY(p.x,p.z)-p.y)*min(1,dt*12)}
+    if(p.yol){const stop=GONENCIYIZ_ORTAK.koylu(p,d<2.5&&abs(c.P.y-p.y)<2);sp=stop?0:p.hiz;p.v+=(sp-p.v)*min(1,dt*6);p.q+=p.v*dt*p.dir;if(p.q>p.s1){p.dir=-1}else if(p.q<p.s0)p.dir=1;const r=road(p.q),dy=W.dolmusYer;p.kc=(p.kc||0)+((dy&&hypot(dy[0]-p.x,dy[1]-p.z)<13?2.5:0)-(p.kc||0))*min(1,dt*3);const n=(1.05+p.kc)*p.dir;const tx=r[0]-cos(r[2])*n,tz=r[1]+sin(r[2])*n;p.x+=(tx-p.x)*min(1,dt*3);p.z+=(tz-p.z)*min(1,dt*3);want=p.dir>0?r[2]:r[2]+pi;if(stop)want=atan2(c.x-p.x,c.z-p.z);want+=pi;p.y+=(H.floorY(p.x,p.z)-p.y)*min(1,dt*12)}
     else{want=p.yaw0+pi;if(p.near&&!p.seat)want=atan2(c.x-p.x,c.z-p.z)+pi}
     p.yaw+=wrap(want-p.yaw)*min(1,dt*(p.yol?6:4))
     if(!p.actor||d>58)continue

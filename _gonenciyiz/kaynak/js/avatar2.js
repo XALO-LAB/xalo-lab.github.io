@@ -204,7 +204,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   gunW+=((fight.gunAim!=null?1:0)-gunW)*(1-Math.exp(-dt*14));if(fight.gunAim!=null)gunP=fight.gunAim;if(gunW>.02){const {up,fwd}=frame_(),a=Math.max(-.7,Math.min(.8,gunP))*.5;for(const [p,c] of [['spine_02','spine_03'],['spine_03','neck_01']])aim(B(p),B(c),up.clone().multiplyScalar(Math.cos(a)).addScaledVector(fwd,Math.sin(a)+.04),gunW);scene.updateMatrixWorld(true)}
   if(poseW>.01)upperPose(set,rel,dart,poseW)
   gunK+=((heldObj&&GUNS[heldKind]&&!lock&&fight.hp!==0&&!fall&&!fight.roll&&!fight.dunk&&!(t_>=2)?1:0)-gunK)*(1-Math.exp(-dt*16));if(gunK>.03&&heldObj&&GUNS[heldKind])gunPose(dt,fight,speed,gunK)
-  {const off=!!fight.eye&&gunK>.03;if(off!==headOff){headOff=off;const h=B('Head');if(h)h.scale.setScalar(off?.0001:1)}}
+  {const off=!!fight.eye&&gunK>.03||!!fight.dl?.e;if(off!==headOff){headOff=off;const h=B('Head');if(h)h.scale.setScalar(off?.0001:1)}}
   // oturma: klip kalçası koltuk yüksekliğine ve öne hizalanır; takla ve kaykay duruşu kökü çevirir
   const bx=fight.bmx||null,sk=fight.sk||null,sy=fight.seat?(fight.sitH||.53)-.53:fight.cart?.1:fight.horse?.86+.05*Math.sin((fight.hoof||0)*(speed>5?2.1:3.3))*Math.min(1,speed*.35):fight.ride?-.03-.23*(sk?.crouch||0)+(sk?.by||0)*.35:bx?.19+.21*bx.ay-.13*bx.ck+.3*bx.sp:0,sz=fight.seat?(fight.sitZ??-.2):fight.horse?-.02:bx?.2-.06*bx.ay+.52*bx.sp:0,k=1-Math.exp(-dt*(fight.seat?14:10))
   offY+=(sy-offY)*k;offZ+=(sz-offZ)*k;rideW+=((fight.ride?1:0)-rideW)*k
@@ -225,6 +225,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   horseW+=((fight.horse?1:0)-horseW)*(1-Math.exp(-dt*12));if(horseW>.02&&!lock)horsePose(horseW,fight.cart?0:speed,fight.hoof||0,fight.cart)
   {const n=fight.kn&&!fight.kn.el?fight.kn:null;knW+=((n?1:0)-knW)*(1-Math.exp(-dt*(n?9:16)));if(n)knL=n;if(knW>.02&&knL&&!lock)kanatPose(knW,knL,time)}
   bmxW+=((bx?1:0)-bmxW)*(1-Math.exp(-dt*14));if(bx)bmxL=bx;if(bmxW>.02&&bmxL&&!lock)bmxPose(bmxW,bmxL)
+  {const n=fight.dl||null;dlW+=((n?1:0)-dlW)*(1-Math.exp(-dt*14));if(n)dlL=n;if(dlW>.02&&dlL&&!lock)dolmusPose(dlW,dlL)}
   zipW+=((fight.zip?1:0)-zipW)*(1-Math.exp(-dt*12));if(zipW>.02&&!lock){const {up,at,right,fwd}=frame_(),h=root.parent.getWorldPosition(new V());for(const [sd,s] of [['r',1],['l',-1]]){kavra(sd,at(h,1.955,0,s*.15),up,fwd,right.clone().multiplyScalar(s).addScaledVector(fwd,.3),zipW);leg(sd,at(wp('pelvis'),-.74,.16+.05*Math.sin(time*3+s),s*.11),fwd,zipW)}}
   blockKick=Math.max(0,blockKick-dt*5);blockW+=((fight.block&&!lock?1:0)-blockW)*(1-Math.exp(-dt*18));if(blockW>.01)blockPose(blockW)
   mopW+=((mopObj?1:0)-mopW)*(1-Math.exp(-dt*12));if(mopObj)mopPose(fight.mop?1:0,time,speed)
@@ -257,7 +258,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
  let poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
- let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
+ let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
  const hit={x:0,z:0,vx:0,vz:0,hx:0,hz:0,hvx:0,hvz:0}
@@ -473,6 +474,17 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   for(const [sd,s] of [['r',1],['l',-1]]){const f=o.clone().addScaledVector(right,s*.335).addScaledVector(up,-.62+.03*b).addScaledVector(fwd,.16-.16*run);if(vg)root.parent.getWorldPosition(f).addScaledVector(up,.45).addScaledVector(fwd,.5).addScaledVector(right,s*.16);leg(sd,f,vg?up.clone().addScaledVector(right,s*.3):fwd.clone().addScaledVector(right,s*.75),w)
    if(vg){kavra(sd,root.parent.getWorldPosition(new V()).addScaledVector(right,s*.625).addScaledVector(up,.925).addScaledVector(fwd,.1),fwd.clone().addScaledVector(right,s*.55),up.clone().multiplyScalar(-1),right.clone().multiplyScalar(s).addScaledVector(up,.2),w);continue}
    kavra(sd,o.clone().addScaledVector(fwd,.5+.12*run+.03*b).addScaledVector(up,.24+.05*b).addScaledVector(right,s*.085),fwd.clone().addScaledVector(up,.1),right.clone().multiplyScalar(-s).addScaledVector(up,-.45),up.clone().multiplyScalar(-1).addScaledVector(right,s*.5),w)}
+ }
+ // dolmuş: şoförün elleri direksiyonda, kapıda asılanınki sarı direkte, itenin avuçları arka tamponda
+ function dolmusPose(w,b){
+  const {up,right,fwd}=frame_(),o=root.parent.getWorldPosition(new V()),L=(x,y,f)=>o.clone().addScaledVector(right,x).addScaledVector(up,y).addScaledVector(fwd,f)
+  // araba tabanı koltuğa yakın: ayaklar tabana basar, tavanda bacaklar öne uzanır
+  if(b.s<8)for(const [sd,s] of [['r',1],['l',-1]])leg(sd,L(s*.12,.315,b.s?.36:.44),fwd.clone().addScaledVector(up,.8).addScaledVector(right,s*.15),w);else if(b.s<11&&b.s>8)for(const [sd,s] of [['r',1],['l',-1]])leg(sd,L(s*.15,.60,.62),up.clone().addScaledVector(right,s*.3),w)
+  if(b.s===0){const e=.95,ey=up.clone().multiplyScalar(Math.sin(e)).addScaledVector(fwd,Math.cos(e)*1),dn=(b.d||0)*2.4;aim(B('spine_01'),B('spine_02'),up.clone().addScaledVector(fwd,.12),w);scene.updateMatrixWorld(true)
+   for(const [sd,s] of [['r',1],['l',-1]]){const a=.75-s*dn,K=L(0,.71,.50).addScaledVector(right,s*.2*Math.cos(a)).addScaledVector(ey,.2*Math.sin(a));kavra(sd,K,fwd.clone().addScaledVector(up,.55),right.clone().multiplyScalar(-s*.35).addScaledVector(fwd,.35).addScaledVector(up,-.6),right.clone().multiplyScalar(s).addScaledVector(up,-.9),w)}}
+  else if(b.s===8){aim(B('spine_01'),B('spine_02'),up.clone().addScaledVector(fwd,-.12),w);kavra('l',L(-.40,1.08,.24),fwd,right.clone().addScaledVector(fwd,.1),right.clone().multiplyScalar(-1).addScaledVector(up,-.5),w)
+   ik('r',wp('spine_03').addScaledVector(right,.55).addScaledVector(up,.28).addScaledVector(fwd,-.1),right.clone().addScaledVector(up,-.3),w*.9)}
+  else if(b.s===12){for(const [p,c] of [['spine_01','spine_02'],['spine_02','spine_03'],['spine_03','neck_01']])aim(B(p),B(c),up.clone().addScaledVector(fwd,.55),w);scene.updateMatrixWorld(true);for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,L(s*.24,1.02,.40),right.clone().multiplyScalar(s).addScaledVector(up,-.5),w);palm(sd,up.clone().addScaledVector(fwd,.25),fwd,w)}}
  }
  // BMX: eller gidonda, ayaklar pedalda; superman'de gövde arkaya uzar, no hander'da eller açılır
  function bmxPose(w,b){

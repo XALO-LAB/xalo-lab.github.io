@@ -1293,7 +1293,20 @@ body.sakli :is(#belt,#quick,#goalCard,#vitals){display:none!important}
 #sbTus{left:50%;bottom:150px;transform:translateX(-50%);color:#fff;font:700 16px/1.9 Outfit,sans-serif;text-shadow:0 2px 6px #000;pointer-events:none;text-align:center;width:min(760px,94vw)}#sbTus kbd{font:800 14px/1 Outfit,sans-serif;background:#fff;color:#111;padding:4px 8px;margin-left:9px;text-shadow:none}
 #sbBig{left:50%;top:9%;transform:translateX(-50%);color:#fff;text-align:center;text-shadow:0 3px 14px #000c;pointer-events:none}#sbBig.on{display:block;animation:bkb .22s ease-out}#sbBig b{display:block;font:900 clamp(32px,4.4vw,60px)/1 Outfit,sans-serif}#sbBig span{font:700 20px/1.5 Outfit,sans-serif;color:#ffd23f}@keyframes bkb{from{transform:translateX(-50%) scale(.7);opacity:0}}
 @media(max-width:860px),(max-height:560px){#sbKagit{right:50%;transform:translate(50%,-50%);max-height:92vh;overflow:auto}#sbKagit button[data-i]{height:48px}#sbKagit .k{background:#fffdf4}#sbHud b{font-size:36px}#sbTus{bottom:120px}}
-body.sepette #sbTus{bottom:34px}body.sepette :is(#belt,#quick,#goalCard,#vitals,#reticle,#cross){display:none!important}
+@media(pointer:coarse){#sbTus{display:none!important}}
+@media(max-height:560px){#sbKagit{width:min(660px,94vw)}#sbKagit .k{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding-block:12px}#sbKagit :is(h2,p,.a){grid-column:1/-1}#sbKagit h2{font-size:22px}#sbKagit p{margin:6px 0}}
+/* v62 dolmuş */
+#dmTus{position:fixed;display:none;z-index:31;left:50%;bottom:34px;transform:translateX(-50%);color:#fff;font:700 16px/1.9 Outfit,sans-serif;text-shadow:0 2px 6px #000;pointer-events:none;text-align:center;width:min(820px,94vw)}#dmTus.on{display:block}#dmTus kbd{font:800 14px/1 Outfit,sans-serif;background:#fff;color:#111;padding:4px 8px;margin-left:9px;text-shadow:none}
+#dmTel{position:fixed;display:none;z-index:31;right:16px;bottom:22px;width:216px;grid-template-columns:1fr 1fr;gap:10px;touch-action:none}#dmTel button{height:58px;border:0;border-radius:4px;background:#15161acc;color:#fff;font:800 16px/1 Outfit,sans-serif}#dmTel button:active{background:#d4ff1e;color:#111}
+@media(pointer:coarse){#dmTus{display:none!important}body.sofor #dmTel{display:grid}body.dolmusta .touch{display:none!important}}
+@media(pointer:coarse) and (max-width:600px){#dmTel{bottom:118px;left:16px;right:16px;width:auto;grid-template-columns:repeat(4,1fr)}body.sofor #pad{bottom:190px}body.sofor #hud #context{bottom:200px}}
+@media(pointer:coarse) and (max-height:500px){body.dolmusta #birak{top:12px!important;bottom:auto!important;right:16px!important;transform:none!important}}
+#dmHat{position:fixed;left:50%;top:18px;z-index:30;transform:translate(-50%,-90px);transition:transform .35s;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;font-family:Outfit,sans-serif}#dmHat.on{transform:translate(-50%,0)}#dmHat b{background:#ffc93a;color:#15161a;font-size:20px;font-weight:800;padding:7px 16px;border-radius:4px;white-space:nowrap}#dmHat b:empty{display:none}#dmHat span{display:flex;gap:8px}#dmHat i{width:44px;height:44px;border-radius:50%;background:#2a2d33 center/cover;box-shadow:0 0 0 3px #7ed957}#dmHat i.boz{box-shadow:0 0 0 3px #ff4b3e;animation:dmSal .5s}@keyframes dmSal{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+@media(max-width:600px){#dmHat{left:16px;transform:translate(0,-110px);align-items:flex-start}#dmHat.on{transform:none}#dmHat i{width:36px;height:36px}}
+#dmBugu{position:fixed;inset:0;z-index:6;pointer-events:none;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at 50% 48%,#fff0 26%,#f6ead0e6 78%)}#dmBugu.on{opacity:1}
+.dmPara{position:fixed;left:62%;top:58%;z-index:31;pointer-events:none;font:800 34px/1 Outfit,sans-serif;color:#ffd23a;text-shadow:0 2px 0 #0009;animation:dmUc 1.25s ease-out forwards}@keyframes dmUc{to{transform:translate(-14vw,-20vh);opacity:0}}
+body.dolmusta :is(#belt,#quick,#goalCard,#reticle,#cross){display:none!important}
+body.sepette #sbTus{bottom:34px}body.sepette :is(#belt,#context,#quick,#goalCard,#vitals,#reticle,#cross){display:none!important}
 
 /* v21 mahzen seferi */
 body.sefer #belt,body.sefer #quick,body.sefer #goalCard{display:none!important}

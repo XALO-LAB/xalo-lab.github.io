@@ -15,7 +15,7 @@ export async function zemheri(ctx,{W,F,H,B,O}){
  const {bank,chaos,notify,fight,store,scores,cam,shake}=ctx,ORTAK=window.GONENCIYIZ_ORTAK,g0=F.ground,Pl=()=>ctx.P(),C=F.POI.cember,poi=W.poi
  const coins=n=>{try{ctx.account().coins(n)?.catch?.(()=>{})}catch{}},yurut=()=>ORTAK.yurut(),simdi=()=>performance.now()
  const isle={},yolla=(t,d,id)=>id?net.send(t,d,id):isle[t](d,''),sahibe=(t,d)=>yurut()?isle[t](d,''):net.send(t,d,net.sahip.g)
- for(const t of ['zsoru','zfener','zkurtar','zcevap','zates','zgur','zvur','zoy','zbitti','zsavur','zsoyle'])net.on(t,(d,p)=>W.ready&&isle[t](d,p))
+ for(const t of ['zsoru','zfener','zkurtar','zcevap','zates','zgur','zvur','zoy','zbitti','zsavur','zsoyle','zdam','zdamsor'])net.on(t,(d,p)=>W.ready&&isle[t](d,p))
  // ── ateş yerleri: kamp hazır; kulübenin önü ve çemberin dış kenarı yeni
  const AT=[{f:poi.fires.find(f=>f.id==='kamp'),x:F.POI.kamp.x,z:F.POI.kamp.z}]
  for(const [id,x,z] of [['zkulube',F.POI.kulube.x+.2,F.POI.kulube.z-6.4],['zcember',C.x+9.2,C.z+6.6]]){const y=g0(x,z);AT.push({f:poi.fire(id,x,y+.12,z,.95,{warm:4.2,light:26}),x,z});loadModel('FirePit').then(m=>{if(!m)return;const b=new T.Box3().setFromObject(m.scene),s=.36/(b.max.y-b.min.y),c=b.getCenter(new T.Vector3()),g=new T.Group();m.scene.position.set(-c.x,-b.min.y,-c.z);g.add(m.scene);g.scale.setScalar(s);g.position.set(x,y,z);m.scene.traverse(q=>{if(q.isMesh)q.castShadow=q.receiveShadow=true});B.add(g)});F.addSolid(x,z,.62,.4)
@@ -41,7 +41,7 @@ export async function zemheri(ctx,{W,F,H,B,O}){
  const atesli=(x,z,r=9)=>AT.some((a,i)=>Z?.at[i]&&hypot(a.x-x,a.z-z)<r)
  const oyunda=()=>ctx.busy()||W.riding||W.etk?.cur||W.fun?.run?.on||ctx.state().swim||ctx.state().seat
  // 0 oyun dışı · 1 av · 2 yaratığa fener tutuyor · 3 korku bölgesinde ama güvende
- W.zDurum=()=>{if(uyuyor()||!W.ready||W.zone||!ctx.state().garden||!/^(play|pause)$/.test(ctx.state().page)||!fight.hp||oyunda())return 0;const P=Pl(),x=P.x-O.x,z=P.z-O.z;if(!ormanda(x,z))return 0;if(atesli(x,z)||H.hutAt(x,z)||ben.kacti===Z.id||ben.yk||ben.soru||ctx.state().page!=='play'||P.y-g0(x,z)>5)return 3;return ben.goren?2:1}
+ W.zDurum=()=>{if(uyuyor()||!W.ready||W.zone||!ctx.state().garden||!/^(play|pause)$/.test(ctx.state().page)||!fight.hp||oyunda())return 0;const P=Pl(),x=P.x-O.x,z=P.z-O.z;if(!ormanda(x,z))return 0;if(W.dolmusta?.()&&!ben.soru||atesli(x,z)||H.hutAt(x,z)||ben.kacti===Z.id||ben.yk||ben.soru||ctx.state().page!=='play'||P.y-g0(x,z)>5)return 3;return ben.goren?2:1}
  W.zEk=()=>ben.yk?1:0
  const oyuncular=()=>{const L=[],P=Pl(),d=W.zDurum();if(d)L.push({id:'',x:P.x-O.x,z:P.z-O.z,pace:ctx.pace(),fe:fenerVar(),d});if(net.odada)for(const [id,q] of ctx.team()?.peers||[])if(!q.bot&&q.pose[8]&&q.x?.zd)L.push({id,x:q.pose[0]-O.x,z:q.pose[2]-O.z,pace:q.pose[4]||0,fe:!!q.x.fe,d:q.x.zd});return L}
  const fenerVar=()=>!!W.torchOn&&simdi()>(W.fenerYok||0)
@@ -66,7 +66,7 @@ export async function zemheri(ctx,{W,F,H,B,O}){
  function avla(dt,L){
   Y.t-=dt;const av=L.filter(p=>p.d===1||p.d===2),en=av.reduce((a,p)=>{const d=hypot(p.x-Y.x,p.z-Y.z)-(p.id===Y.kim?6:0);return !a||d<a.u?{...p,u:d}:a},null)
   if(Y.st==='yok'){if(Y.t<0&&Z.ev&&av.length){const p=av[floor(rnd()*av.length)],q=yerBul(p.x,p.z,Z.ev===3?26:28,Z.ev===3?34:38,rnd()*6.28);if(!q)return void(Y.t=2);const t=Z.ev===2&&!Y.takSon&&rnd()<.55;Y.takSon=t;[Y.x,Y.z]=q;Y.y=g0(...q);Y.a=atan2(p.x-Y.x,p.z-Y.z);const D=ctx.team()?.peers,ark=t&&net.odada?[...D].filter(([id,k])=>id!==p.id&&!k.bot&&k.pose[8]&&hypot(k.pose[0]-O.x-p.x,k.pose[2]-O.z-p.z)>60).map(k=>k[0]):[];if(t&&net.odada&&p.id&&hypot(Pl().x-O.x-p.x,Pl().z-O.z-p.z)>60)ark.push(net.pid);kay(Z.ev===3?'kov':t?'taklit':Z.ev===1?'goz':'iz',Z.ev===3?9:t?32:26+rnd()*16,{kim:p.id,k:t?ark[floor(rnd()*ark.length)]||p.id||net.pid||'ben':'',v:0})}return}
-  if(Y.st==='soru'||Y.st==='surukle'){const p=L.find(q=>q.id===Y.kim);if(!p||Y.t<0)return cekil(20);if(Y.st==='surukle'){Y.x=p.x+sin(Y.a)*1.3;Y.z=p.z+cos(Y.a)*1.3;Y.v=2.6}else{Y.v=0;Y.a+=wrap(atan2(p.x-Y.x,p.z-Y.z)-Y.a)*min(1,dt*6)}return}
+  if(Y.st==='soru'||Y.st==='surukle'){const p=L.find(q=>q.id===Y.kim);if(!p&&Y.st==='soru'&&Y.t>10.2)return;if(!p||Y.t<0)return cekil(20);if(Y.st==='surukle'){Y.x=p.x+sin(Y.a)*1.3;Y.z=p.z+cos(Y.a)*1.3;Y.v=2.6}else{Y.v=0;Y.a+=wrap(atan2(p.x-Y.x,p.z-Y.z)-Y.a)*min(1,dt*6)}return}
   if(!en)return cekil(6+rnd()*8)
   Y.kim=en.id;const dx=en.x-Y.x,dz=en.z-Y.z,d=hypot(dx,dz),bakan=L.find(p=>p.d===2&&hypot(p.x-Y.x,p.z-Y.z)<34);let hiz=0,x=en.x,z=en.z
   const G=W.etk?.ak;if(G&&G.st!=='yok'&&hypot(G.x-Y.x,G.z-Y.z)<25)return cekil(10)
@@ -85,6 +85,10 @@ export async function zemheri(ctx,{W,F,H,B,O}){
   Y.a+=clamp(wrap(want-Y.a)*4,-1,1)*dt*(v>4?4.5:3);Y.v+=((dur?0:v)-Y.v)*min(1,dt*4);if(dur&&!v)return
   const nx=Y.x+sin(Y.a)*Y.v*dt,nz=Y.z+cos(Y.a)*Y.v*dt,g=Y.gh>0;Y.gh=max(0,(Y.gh||0)-dt);if(g&&!atesli(nx,nz,10.5)||!engel(nx,nz,.38)){Y.x=nx;Y.z=nz;Y.sk=0}else if((Y.sk=(Y.sk||0)+dt)>.8){Y.gh=1;Y.sk=0;if(atesli(nx,nz,10.6)&&(Y.bek=(Y.bek||0)+1)>5){Y.bek=0;cekil(9)}}}
  function sor(p){const i=floor(rnd()*SORULAR.length),s=[0,1,2].sort(()=>rnd()-.5);kay('soru',12,{kim:p.id,v:0,k:''});yolla('zsoru',{i,s},p.id)}
+ // dolmuş: tavandayken ormandaki gövdesi çekilir; kapıyı açınca bilinen soruyu sorar
+ isle.zdam=t=>{if(!/^(soru|surukle|don|bagli)$/.test(Y.st))cekil(t,true)}
+ isle.zdamsor=([x,z],p)=>{if(/^(soru|surukle|don|bagli)$/.test(Y.st))return;Object.assign(Y,{x,z,y:g0(x,z)});sor({id:p||''})}
+ W.zemDam={Yr,id:()=>Z&&!Z.son?Z.id:0,orman:ormanda,uygun:()=>W.korkuGece&&/^(yok|iz|goz)$/.test(Y.st)&&!Z?.c,mesgul:()=>/^(goz|iz|kov|soru|surukle|don|bagli)$/.test(Y.st),gizle:()=>Yr.gizle(),cekil:t=>sahibe('zdam',t),sor:(x,z)=>sahibe('zdamsor',[m2(x),m2(z)])}
  isle.zcevap=(d,p)=>{if(Y.st!=='soru'||Y.kim!==p)return;if(d)cekil(75);else kay('surukle',16)}
  isle.zbitti=(d,p)=>{if(Y.kim===p&&/surukle|soru/.test(Y.st))cekil(d?25:18)}
  isle.zgur=([x,z,r])=>{Y.gur={x,z,r,t:simdi()};if(Y.st==='yok'&&Z?.ev)Y.t=min(Y.t,4)}

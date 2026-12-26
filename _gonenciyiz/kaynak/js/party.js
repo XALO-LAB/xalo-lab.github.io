@@ -221,15 +221,15 @@ export function party($,hooks){
    q.actor.shade.visible=false
    if(!a.visible)continue
    a.scale.setScalar(B[24]||1);q.vis=true
-   a.position.set(lerp(0),B[8]||q.x?.dv||q.x?.kn?lerp(1):Math.max(0,lerp(1)),lerp(2));if(X.sb){const s=hooks.sepet?.();if(s)a.position.set(s.x,s.y-.62,s.z)}
+   a.position.set(lerp(0),B[8]||q.x?.dv||q.x?.kn?lerp(1):Math.max(0,lerp(1)),lerp(2));if(X.sb){const s=hooks.sepet?.();if(s)a.position.set(s.x,s.y-.62,s.z)}const DL=X.dl&&hooks.koltuk?.(X.dl[0]);if(DL)a.position.set(DL.x,DL.y,DL.z)
    if(a.position.distanceTo(cam.position)<.6){a.visible=false;continue}
    q.actor.shade.visible=true
    q.actor.shade.position.set(a.position.x,(hooks.gnd?.(a.position.x,a.position.z)||0)+.012,a.position.z)
    q.actor.shade.scale.setScalar(1+Math.max(0,a.position.y-(hooks.gnd?.(a.position.x,a.position.z)||0))*.37)
    let r=B[3]-A[3]
-   a.rotation.y=A[3]+Math.atan2(Math.sin(r),Math.cos(r))*t
+   if(DL){a.rotation.set(DL.rx,DL.yaw,DL.rz,'YXZ');q.dl=1;q.actor.shade.visible=X.dl[0]===12}else{if(q.dl){q.dl=0;a.rotation.set(0,0,0)}a.rotation.y=A[3]+Math.atan2(Math.sin(r),Math.cos(r))*t}
    const phase=A[14]||0,end=B[14]||0,pn=performance.now();if(net.mode){const f=X.fo;if(f){if(q.fo?.id!==f[1])q.fo={id:f[1],k:f[0],t0:pn,d:f[2],p:f[3],s:f[4],hold:f[5]}}else if(q.fo?.hold)q.fo=null;const d=X.dk;if(d){if(q.dk?.id!==d[0])q.dk={id:d[0],t0:pn-d[1]*1000,kind:d[2],T0:d[3],hang:d[4],dir:d[5],rim:{x:d[6],y:d[7],z:d[8]},grip:{x:d[6],y:d[7],z:d[9]},s:1};q.dk.t=(pn-q.dk.t0)/1000}else q.dk=null}
-   const C=net.mode?{...q.combat,hp:X.h??100,strike:X.s,strikeAt:0,hurt:X.hu||q.combat.hurt,block:X.b,gunP:X.g,gunAim:X.ga?X.g:null,reload:X.rl?rl(q,X.rl):null,swim:X.sw,climb:X.cl,horse:X.hz,cart:X.ct,zip:X.zp,dive:X.dv?{st:X.dv[0],f:X.dv[1],t:X.dv[2],k:X.dv[3],p:X.dv[4],o:X.dv[5],net:1}:null,roll:X.ro,egil:X.eg,emote:X.em||'',foot:q.fo||null,dunk:q.dk||null,shotSet:X.ss||0,shotRel:X.sr||0,variant:X.va,puke:X.pu,gear:X.ge}:q.combat;const flip=phase||end?Math.min(1,phase+((end||1)-phase)*t):0
+   const C=net.mode?{...q.combat,hp:X.h??100,strike:X.s,strikeAt:0,hurt:X.hu||q.combat.hurt,block:X.b,gunP:X.g,gunAim:X.ga?X.g:null,reload:X.rl?rl(q,X.rl):null,swim:X.sw,climb:X.cl,horse:X.hz,dl:X.dl?{s:X.dl[0],d:X.dl[1],k:X.dl[2]}:null,cart:X.ct,zip:X.zp,dive:X.dv?{st:X.dv[0],f:X.dv[1],t:X.dv[2],k:X.dv[3],p:X.dv[4],o:X.dv[5],net:1}:null,roll:X.ro,egil:X.eg,emote:X.em||'',foot:q.fo||null,dunk:q.dk||null,shotSet:X.ss||0,shotRel:X.sr||0,variant:X.va,puke:X.pu,gear:X.ge}:q.combat;const flip=phase||end?Math.min(1,phase+((end||1)-phase)*t):0
    if(C.hurt&&C.hurt!==q.hurtAt){const first=q.hurtAt===undefined;q.hurtAt=C.hurt;if(!first){const me=hooks.pose(),dx=a.position.x-me[0],dz=a.position.z-me[2],d=Math.hypot(dx,dz);q.hitDir=d<3.4&&d>.01?{x:dx/d,z:dz/d}:null;q.hitPow=Math.min(1.8,.8+(q.hpWas-C.hp||10)/22)}}q.hpWas=C.hp
    q.actor.animate(dt,time,lerp(4),lerp(5),GONENCIYIZ_CANLI.havada(q,a.position.y),lerp(6),0,B[7],{...C,flip,hitDir:q.hitDir,hitPow:q.hitPow,seat:B[9],gesture:B[10],task:B[11],elapsed:A[11]===B[11]?lerp(12):B[12],held:unpackItem(B),passAngle:B[23],combo:B[18],dur:B[19],fall:B[20],lie:B[11]===7,gear:B[13]?0:C.gear,...GONENCIYIZ_CANLI.uygula(q,dt)});GONENCIYIZ_CANLI.arac(q,dt)
    const tg=hooks.tag?.(q,C);if(tg!==q.tcls){q.tcls=tg;q.tag.className='peerName '+(tg||'')}if(tg==='yok'||net.mode&&C.hp<=0||hooks.perde?.(q))continue

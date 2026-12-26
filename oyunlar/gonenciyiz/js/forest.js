@@ -135,7 +135,8 @@ const fieldGL=`float field(vec2 p,out float bd,out vec2 f,out float hs){vec2 q=v
 float inField(vec2 p){return smoothstep(54.,60.,p.x+(vnz(p*.09)-.5)*7.);}`
 const noiseGL='float h21(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}float vnz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+1.),f.x),f.y);}'
 // yaprak/kabuk: rüzgâr, renk çeşitliliği, arkadan ışık, kameraya giren yaprağı eritme
-export function leafy(m,{tint='#ffffff',sway=1,leaf=true,flutter=1,var_=.35,moss=false,ao=0,fade=null}={}){
+export function leafy(m,{tint='#ffffff',sway=1,leaf=true,flutter=1,var_=.35,moss=false,ao=0,fade=null,duvar=''}={}){
+ // duvar: bu GLSL koşulu doğruysa yaprak çizilmez (bahçe duvarının dışına taşan dallar)
  // fade {lo,hi}: bu biçimin göründüğü uzaklık aralığı (m). Komşu biçimle sınırda piksel piksel yer değiştirir, ani geçiş olmaz; yeni biçim tamamlanınca eskisi silinir, delik görünmez
  m=m.clone();m.color=new T.Color(tint);m.envMapIntensity=.35
  m.onBeforeCompile=s=>{s.uniforms.uT=time;s.uniforms.uW=windU;s.uniforms.uSun=sunU;s.uniforms.uSunC=sunC;s.uniforms.uEye=eyeU;s.uniforms.uSnow=snowU;if(fade){s.uniforms.uFd=fade.u;s.uniforms.uCl=camU}
@@ -154,13 +155,13 @@ export function leafy(m,{tint='#ffffff',sway=1,leaf=true,flutter=1,var_=.35,moss
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+(fade?'varying vec2 vFd;':'')+'varying float vTone;varying float vH;varying float vAo;varying vec3 vWp;uniform vec3 uSun,uSunC,uEye;uniform float uSnow;'+noiseGL)
    .replace('#include <map_fragment>',`#include <map_fragment>
    diffuseColor.rgb*=1.+(vTone-.5)*${var_.toFixed(2)};${leaf?'diffuseColor.rgb*=mix(vec3(.42,.46,.5),vec3(1.12,1.1,1.02),vAo);diffuseColor.rgb*=mix(vec3(1.),vec3(1.12,1.04,.78),vTone*vTone*.6);diffuseColor.rgb*=.72+.36*vnz(vWp.xz*.7+vWp.y*.5);':''}
-   ${moss?'{float mn=vnz(vWp.xz*3.+vWp.y*2.)*.6+vnz(vWp.xz*11.+vWp.y*7.)*.4;diffuseColor.rgb*=mix(.8,1.,smoothstep(-.05,.75,vH));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.062,.016)*(.5+mn),smoothstep(.55,.85,mn+.42-vH*.5)*.72);}':''}float cd=distance(vWp,cameraPosition),dz=h21(gl_FragCoord.xy);${fade?'if(dz>vFd.x||dz<=vFd.y)discard;':''}if(cd<${leaf?'3.6':'1.3'}&&dz>${leaf?'cd/2.9-.24':'(cd-.7)*2.2'})discard;{vec3 ea=uEye-cameraPosition,eb=vWp-cameraPosition;float el2=dot(ea,ea);if(el2<140.){float et=dot(eb,ea)/el2;if(et>0.&&et<${leaf?'1.02':'.93'}){float ep=length(eb-ea*et);if(ep<${leaf?'1.7':'1.05'}&&dz>smoothstep(${leaf?'.75,1.7':'.55,1.05'},ep))discard;}}}`)
+   ${moss?'{float mn=vnz(vWp.xz*3.+vWp.y*2.)*.6+vnz(vWp.xz*11.+vWp.y*7.)*.4;diffuseColor.rgb*=mix(.8,1.,smoothstep(-.05,.75,vH));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.040,.062,.016)*(.5+mn),smoothstep(.55,.85,mn+.42-vH*.5)*.72);}':''}float cd=distance(vWp,cameraPosition),dz=h21(gl_FragCoord.xy);${fade?'if(dz>vFd.x||dz<=vFd.y)discard;':''}${duvar?`if(${duvar})discard;`:''}if(cd<${leaf?'3.6':'1.3'}&&dz>${leaf?'cd/2.9-.24':'(cd-.7)*2.2'})discard;{vec3 ea=uEye-cameraPosition,eb=vWp-cameraPosition;float el2=dot(ea,ea);if(el2<140.){float et=dot(eb,ea)/el2;if(et>0.&&et<${leaf?'1.02':'.93'}){float ep=length(eb-ea*et);if(ep<${leaf?'1.7':'1.05'}&&dz>smoothstep(${leaf?'.75,1.7':'.55,1.05'},ep))discard;}}}`)
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
    if(uSnow>.01){float up=${leaf?'.35+.65*abs(':'('}inverseTransformDirection(vNormal,viewMatrix).y);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.90,.96),uSnow*smoothstep(.45,.85,up+(vnz(vWp.xz*3.)-.5)*.5)*${leaf?'.72':'.95'});}`)
    .replace('#include <lights_fragment_end>',leaf?'#include <lights_fragment_end>\nreflectedLight.directSpecular*=.12;reflectedLight.indirectSpecular*=.3;reflectedLight.indirectDiffuse*=1.25;':'#include <lights_fragment_end>\nreflectedLight.indirectDiffuse*=1.25;')
    .replace('#include <normal_fragment_begin>',leaf?'#include <normal_fragment_begin>\nnormal=normalize(vNormal);':'#include <normal_fragment_begin>')
    .replace('#include <opaque_fragment>',leaf?`{vec3 V=normalize(cameraPosition-vWp);float tr=pow(max(dot(-V,uSun),0.),3.);outgoingLight+=diffuseColor.rgb*vec3(1.05,1.1,.5)*uSunC*tr*.2*(.4+.6*vTone);}\n#include <opaque_fragment>`:'#include <opaque_fragment>')}
- m.customProgramCacheKey=()=>'leafy'+(fade?'F':'')+leaf+sway+flutter+var_+moss+ao
+ m.customProgramCacheKey=()=>'leafy'+(fade?'F':'')+leaf+sway+flutter+var_+moss+ao+duvar
  if(leaf){m.side=T.DoubleSide;m.alphaTest=.38;m.transparent=false}
  return m
 }
