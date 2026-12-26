@@ -625,6 +625,8 @@ export function makeChaos({scene,cam,free,inBuilding,notify,audio,reward,icon,ge
    if(f.t>1.4||proj.z>1){f.el.remove();floats.splice(i,1);continue}
    f.el.style.transform=`translate(${(proj.x*.5+.5)*innerWidth+f.dx*f.t}px,${(-proj.y*.5+.5)*innerHeight}px) translate(-50%,-50%) scale(${f.t<.15?f.t/.15*1.2:1.2-min(.2,(f.t-.15))})`;f.el.style.opacity=f.t>1?1-(f.t-1)/.4:1}
  }
- return {targets,nudge,rayBodies,shoot,spark,setWorld,get env(){return env},kill,set onReset(f){onReset=f},hooks,guard,solve,BIAS,rings,ROOF,rack,get bowling(){return props.cans[0]?.home},G,throwSpeed,get panelOpen(){return !panel.hidden},update,event,unlock,throwItem,squirt,punch,blast,player,nearestPickup,take,reset,toggle,burst,decal,sparks,bits,body,wake,bodies,statics,planes,spot,terrace,tb,M,tone,noiseBurst,clack,floatText,swish,get score(){return score},store,splashFx:splash,slapFx:slap}
+ // v41: patlama ışığı; sabit=1 yanan ateş için, söndürmeden ayarlar
+ function flas(p,renk,guc,mesafe,sabit){if(sabit&&fwI>guc*1.5)return;fw.position.copy(p);fw.color.set(renk);fwI=guc;fw.distance=mesafe}
+ return {flas,floorAt,push,targets,nudge,rayBodies,shoot,spark,setWorld,get env(){return env},kill,set onReset(f){onReset=f},hooks,guard,solve,BIAS,rings,ROOF,rack,get bowling(){return props.cans[0]?.home},G,throwSpeed,get panelOpen(){return !panel.hidden},update,event,unlock,throwItem,squirt,punch,blast,player,nearestPickup,take,reset,toggle,burst,decal,sparks,bits,body,wake,bodies,statics,planes,spot,terrace,tb,M,tone,noiseBurst,clack,floatText,swish,get score(){return score},store,splashFx:splash,slapFx:slap}
 }
 

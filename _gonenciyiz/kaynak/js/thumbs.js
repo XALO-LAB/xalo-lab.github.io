@@ -30,7 +30,7 @@ export function makeThumbs({itemModel}){
   const h=Math.max(size.y,size.x*H/W)*fit*.5,cam=new T.OrthographicCamera(-h*W/H,h*W/H,h,-h,.001,60);cam.position.set(center.x+Math.sin(yaw)*10,center.y,center.z+Math.cos(yaw)*10);cam.lookAt(center)
   rd.setPixelRatio(1);rd.setSize(W,H,false);rd.setClearColor(0,0);rd.render(s,cam);s.remove(o);return rd.domElement.toDataURL('image/png')
  }
- function itemObj(kind){const g=new T.Group(),q=new T.Group(),p=POSE[kind]||(/^g_/.test(kind)?/^g_[tr]/.test(kind)?POSE.beylik:POSE.tufek:[.18,.55,0]);q.add(g);itemModel(kind,g);const b=new T.Box3().setFromObject(g),c=b.getCenter(new V());g.position.sub(c);const w=new T.Group();w.rotation.set(p[0],Math.PI+p[1],0);w.add(q);const z=new T.Group();z.rotation.z=p[2];z.add(w);return z}
+ function itemObj(kind){const g=new T.Group(),q=new T.Group(),p=POSE[kind]||(/^[gs]_/.test(kind)?/^g_[tr]/.test(kind)?POSE.beylik:POSE.tufek:[.32,.6,0]);q.add(g);itemModel(kind,g);const b=new T.Box3().setFromObject(g),c=b.getCenter(new V());g.position.sub(c);const w=new T.Group();w.rotation.set(p[0],Math.PI+p[1],0);w.add(q);const z=new T.Group();z.rotation.z=p[2];z.add(w);return z}
  const FR={top:[1.22,.92,0],outer:[1.20,.96,0],bottom:[.56,1.14,0],shoes:[.13,.52,.7],hat:[1.70,.36,.45],eyes:[1.665,.25,.4],hair:[1.66,.42,.5],beard:[1.62,.26,.45],extras:[1.36,.9,.4],look:[.92,1.95,.32]}
  return {
   item(kind,cb){if(!kinds[kind]||kind==='fist')return;ask('i:'+kind,async()=>{await itemsReady;return shoot(itemObj(kind),192,192)},cb)},

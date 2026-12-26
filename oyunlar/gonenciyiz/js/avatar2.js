@@ -123,11 +123,11 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   let r=0
   if(GRIP[type]){rot.rotation.set(Math.PI/2,0,0);inner.position.y=type==='melee'?-.05:-.06;if(kind==='tufek'){const q=gunPoint(kind,[0,0]);inner.position.y+=q[1];inner.position.z+=q[2]}gunParts=null;if(GUNS[kind]){gunParts={inner};inner.traverse(o=>{const m=/^g_\w+?__(slide|mag|pump)/.exec(o.name||'');if(m&&!gunParts[m[1]])gunParts[m[1]]=o})}}
   else if(kind==='joint'){inner.position.y=-.022;r=-.012}
-  else if(type==='throw'||type==='bball'){inner.position.set(-c.x,-c.y,-c.z);r=Math.min(h.x,h.y,h.z)}
+  else if(type==='throw'||type==='bball'||type==='bomba'){inner.position.set(-c.x,-c.y,-c.z);r=Math.min(h.x,h.y,h.z)}
   else{heldGrip=Math.min(h.y,.075);inner.position.set(-c.x,-bb.min.y-heldGrip,-c.z);r=Math.min(h.x,h.z,.045)}
-  heldK=kind==='joint'?.72:Math.max(.42,Math.min(.95,1.02-(type==='throw'?Math.min(.07,r):Math.max(.02,r))*9.5))
+  heldK=kind==='joint'?.72:Math.max(.42,Math.min(.95,1.02-(type==='throw'||type==='bomba'?Math.min(.07,r):Math.max(.02,r))*9.5))
   heldTop=bb.max.y-bb.min.y-heldGrip
-  g.scale.setScalar(1/ws);g.position.set((-.028-r)/ws,(kind==='joint'?.115:type==='bball'||h.x>.07&&type==='throw'?.1:.08)/ws,(kind==='joint'?.012:0)/ws)
+  g.scale.setScalar(1/ws);g.position.set((-.028-r)/ws,(kind==='joint'?.115:type==='bball'||h.x>.07&&(type==='throw'||type==='bomba')?.1:.08)/ws,(kind==='joint'?.012:0)/ws)
   handR.add(g);heldObj=g;heldRot=rot
  }
   let shObj=null,gunParts=null,gunAds=0,headOff=false,gunRdy=0,gunShot=-9,gunK=0
@@ -166,7 +166,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(strikeNew){
    const c=Math.max(1,Math.min(3,fight.combo||1))
    if(GUNS[kind])gunShot=performance.now()/1000
-   want=GUNS[kind]?'':gun?'Pistol_Shoot':melee?(WEAPON[kind]||SWORD)[c-1]:held?.type==='bball'?'':held?.type==='throw'?'OverhandThrow':/drink|food|smoke/.test(held?.type||'')?'':fight.variant?'Melee_Hook':FIST[c-1]
+   want=GUNS[kind]?'':gun?'Pistol_Shoot':melee?(WEAPON[kind]||SWORD)[c-1]:held?.type==='bball'?'':held?.type==='throw'||held?.type==='bomba'?'OverhandThrow':/drink|food|smoke/.test(held?.type||'')?'':fight.variant?'Melee_Hook':FIST[c-1]
    if(want)opt={once:true,restart:true,fade:.08,rate:Math.max(.9,Math.min(2.4,(clips[want]?.duration||.6)/Math.max(.25,fight.dur||.55)))}
   }
   else if(hurtNew&&!lock&&!fight.block&&!fight.ride)want=(fight.hitPow||1)>1.3?'Hit_Knockback':Math.random()<.5?'Hit_Chest':'Hit_Head',opt={once:true,restart:true,fade:.09,rate:1.05}
@@ -540,11 +540,12 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const seg=(u,a,b)=>{const x=Math.max(0,Math.min(1,(u-a)/(b-a)));return x*x*(3-2*x)}
  function gunPose(dt,fight,speed,w){
   const G=GUNS[heldKind],q=G.geo,small=/[tr]/.test(G.cat),now=performance.now()/1000,since=now-gunShot,rl=fight.reload&&fight.reload.k===heldKind?(performance.now()-fight.reload.t0)/fight.reload.d:9,u=rl<1?rl:9
-  gunRdy+=((fight.gunAim!=null||since<1.5||u<1||fight.eye?1:0)-gunRdy)*(1-Math.exp(-dt*(fight.gunAim!=null||since<.2?24:7)))
+  gunRdy+=((G.omuz||fight.gunAim!=null||since<1.5||u<1||fight.eye?1:0)-gunRdy)*(1-Math.exp(-dt*(fight.gunAim!=null||since<.2?24:7)))
   const {up,fwd,right,at}=frame_(),R=gunRdy,p=Math.max(-1.1,Math.min(1.1,-(fight.gunP||0))),fp=fight.eye,rec=G.kick*Math.exp(-since*(small?13:10))*(since<2?1:0),run=Math.min(1,speed/6)
   const low=small?new V().addScaledVector(fwd,.62).addScaledVector(up,-.78).addScaledVector(right,-.12):new V().addScaledVector(fwd,.55).addScaledVector(up,-.42).addScaledVector(right,-.72)
   const pp=p+rec*(small?.16:.055)+(u<1?.22*Math.sin(Math.PI*u):0),D=low.normalize().lerp(new V().addScaledVector(fwd,Math.cos(pp)).addScaledVector(up,Math.sin(pp)),R).normalize()
   const sh=wp('upperarm_r'),a=small?at(sh,-.42+.03*Math.sin(now*9)*run,.22,-.10):at(sh,-.36+.025*Math.sin(now*9)*run,.17,-.05),b=small?at(sh,-.03+Math.sin(p)*.42,.44,-.17):at(sh,-.115+Math.sin(p)*.16,.245-.03*Math.sin(Math.abs(p)),-.075)
+  if(G.omuz){b.addScaledVector(up,.085).addScaledVector(right,.075).addScaledVector(fwd,.03);const m=gunParts.uc??=gunParts.inner.getObjectByName('mermi')||0;if(m)m.visible=!(fight.gunEmpty&&u>1||u<.7)}
   if(u<1)b.addScaledVector(up,-.09*Math.sin(Math.PI*u)).addScaledVector(fwd,-.05*Math.sin(Math.PI*u))
   gunAds+=((fight.gunAim!=null&&u>1?1:0)-gunAds)*(1-Math.exp(-dt*16))
   if(fp){const u2=D.clone().multiplyScalar(-up.dot(D)).add(up).normalize(),r2=D.clone().cross(u2),dn=(q.top||.07)-(q.g?q.g[0]:-.03)+(q.p?.06:.022),bob=Math.sin(now*9)*.008*run*(1-gunAds);a.set(fp.x,fp.y+bob,fp.z).addScaledVector(D,(small?.40:.29)-.08+.05*gunAds).addScaledVector(u2,-(.215+(dn-.215)*gunAds)-(u<1?.05*Math.sin(Math.PI*u):0)).addScaledVector(r2,.028+.125*(1-gunAds));b.copy(a)}

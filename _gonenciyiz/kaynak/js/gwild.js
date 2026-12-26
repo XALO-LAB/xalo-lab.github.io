@@ -141,7 +141,7 @@ export async function wild(ctx,{W,F,H,B,O}){
   return {pace:abs(R.v),air:R.air}}
  // ── çizim
  const pj=new T.Matrix4(),fr=new T.Frustum(),sp=new T.Sphere(),v3=new T.Vector3()
- const ORTAK_={all,pack,play,say,damage};W.wild={cast,shoo,melee,all,mount,dismount,ride,R,pack,get hunted(){return pack.st==='hunt'}}
+ const ORTAK_={all,pack,play,say,damage};W.wild={cast,alan(p,R,n){for(const a of all){if(a.st==='dead'||a.d>150||a===W.riding)continue;const x=a.x+O.x-p.x,z=a.z+O.z-p.z,l=hypot(x,a.y+a.h*.5-p.y,z);if(l<R)damage(a,n*min(1,1.18-l/R),{x:x/(l||1),y:0,z:z/(l||1)})}},shoo,melee,all,mount,dismount,ride,R,pack,get hunted(){return pack.st==='hunt'}}
  const petN=a=>a.k==='Horse'?a.name:a.name
  return {name:'hayvan',
   world(on){if(!on&&W.riding){dismount(true)}},

@@ -3,6 +3,7 @@ import {ballMesh} from './gfoot.js'
 import * as T from './three.js'
 import {loadModel} from './assets.js'
 import {GUNS,gunIDs,gunModel,gunsReady} from './guns.js'
+import {bombaVar,bombaModel} from './bombamodel.js'
 // ── indirilen modeller (Poly Haven CC0, Kenney CC0, Sketchfab CC-BY; ayrıntı: assets/models/CREDITS.md)
 // [dosya, ölçek ekseni, boyut (m), dönüş, y kayması]
 const MODELS={apple:['Apple','y',.082],wine:['Wine','y',.30],muz:['Banana','z',.17],basketbol:['Basketball','y',.24],kaykay:['Skateboard','x',.80,[0,Math.PI/2,0]],sopa:['Bat','y',.84],tava:['Pan','z',.44,[-Math.PI/2,0,0]],yastik:['Pillow','y',.42],kopuk:['BlasterA','z',.44],tabanca:['BlasterB','z',.42],croissant:['Croissant','x',.15],cake:['Cake','x',.13],burger:['Bun','x',.115],beylik:['Pistol','z',.21,[0,Math.PI/2,0],['pistol_pistol_b','pistol_slide_b','pistol_hammer_b','pistol_trigger_b']]}
@@ -91,9 +92,25 @@ export const kinds={
  futboltop:K('Futbol topu','circle-dot','throw',1,null,'Oyuncak'),
  plajtop:K('Plaj topu','circle-dot','throw',1,null,'Oyuncak'),
  tenis:K('Tenis topu','circle-dot','throw',1,null,'Oyuncak'),
- frizbi:K('Frizbi','circle-dot','throw',1,null,'Oyuncak')
+ frizbi:K('Frizbi','circle-dot','throw',1,null,'Oyuncak'),
+ // v41 bombalar (stokları bomba.js'te dolar) ve özel silahlar
+ b_el:K('El bombası','bomb','bomba',1,null,'Bomba'),
+ b_kara:K('Kara bomba','bomb','bomba',1,null,'Bomba'),
+ b_sakiz:K('Sakız bomba','bomb','bomba',1,null,'Bomba'),
+ b_kumanda:K('Kumandalı bomba','bomb','bomba',1,null,'Bomba'),
+ b_zipzip:K('Zıpzıp mayını','bomb','bomba',1,null,'Bomba'),
+ b_ates:K('Molotof','flame','bomba',1,null,'Bomba'),
+ b_duman:K('Duman bombası','wind','bomba',1,null,'Bomba'),
+ b_flas:K('Şimşek bombası','zap','bomba',1,null,'Bomba'),
+ b_osuruk:K('Osuruk bombası','wind','bomba',1,null,'Bomba'),
+ b_tavuk:K('Tavuk bombası','bomb','bomba',1,null,'Bomba'),
+ b_delik:K('Kara delik','bomb','bomba',1,null,'Bomba'),
+ b_marti:K('Martı baskını','bomb','bomba',1,null,'Bomba'),
+ s_roket:K('Roketatar','rocket','gun',1,null,'Silah'),
+ s_sekme:K('Sekmeli bombaatar','crosshair','gun',1,null,'Silah'),
+ s_kanca:K('Kanca','crosshair','gun',1,null,'Silah')
 }
-export const weaponStock=['sopa','tava','yastik','uskumru','kilic','semsiye','kopuk','sapan']
+export const weaponStock=['sopa','tava','yastik','uskumru','kilic','semsiye','kopuk','sapan','s_roket','s_sekme','s_kanca']
 // tür, menzil, savuruş süresi (s), güç
 export const weaponStats={sopa:{kind:'bat',reach:2.1,dur:.6,power:1.1},tava:{kind:'pan',reach:1.8,dur:.66,power:1.2},yastik:{kind:'pillow',reach:1.9,dur:.48,power:1},uskumru:{kind:'fish',reach:1.7,dur:.42,power:1},kilic:{kind:'sword',reach:2.2,dur:.45,power:.9},semsiye:{kind:'umbrella',reach:2.3,dur:.5,power:.9},paslikilic:{kind:'blade',reach:2.35,dur:.46,power:1.35},iskbalta:{kind:'axe',reach:2.2,dur:.66,power:1.95},zkilic:{kind:'blade',reach:2.45,dur:.46,power:1.15},kralkilic:{kind:'great',reach:2.7,dur:.52,power:2.5}}
 export const toyStock=['basketbol','futboltop','plajtop','tenis','frizbi','terlik','balon','domates','muz','fisek','konfeti','tabanca','kaykay']
@@ -145,6 +162,7 @@ export function model({group,tube,bulb,box,mesh},kind,parent,s=1){
  const tin=id=>{lathe([[0,.003],[.022,.001],[.026,.004],[.0325,.012]],shiny('#c9ced4'),s,g);wrapL(id,.0331,.012,.112);lathe([[.0331,.112],[.0265,.122],[.0268,.125],[.0245,.1242],[.024,.1215],[0,.1215]],shiny('#c9ced4'),s,g);const tab=new T.Mesh(new T.TorusGeometry(S(.0062),S(.0012),6,18),shiny('#aeb4ba'));tab.rotation.x=Math.PI/2;tab.scale.x=.7;tab.position.set(0,S(.1235),S(.006));g.add(tab)}
  const pack=(id,w,h,d,gable)=>{const m=lab(id),pl=new T.MeshStandardMaterial({color:id==='milk'?'#f7f9fb':'#ff9a1f',roughness:.55}),b=new T.Mesh(new T.BoxGeometry(S(w),S(h),S(d)),[m,m,pl,pl,m,m]);b.position.y=S(h/2);g.add(b);if(gable){const p=new T.Mesh(new T.CylinderGeometry(0.0001,S(w*.707),S(.03),4,1,true),pl);p.scale.z=1;p.rotation.y=Math.PI/4;p.position.y=S(h+.0148);g.add(p);const f=new T.Mesh(new T.BoxGeometry(S(w),S(.016),S(.004)),pl);f.position.y=S(h+.034);g.add(f)}}
  if(kind.startsWith('g_')){if(gunModel(kind,g,s))return g;return g}
+ if(bombaVar(kind))return bombaModel(kind,g,s)
  switch(kind){
   case 'beer':btl('#5a2f0c',.86,'#8a4a12',.150,[[0,.002],[.028,.001],[.0305,.006],[.0305,.125],[.027,.150],[.0145,.185],[.0125,.200],[.0125,.222],[.0142,.224],[.0142,.232]],'#d9b24c',.0148,.006,'beer',.0309,.040,.110);break
   case 'can':tin('can');break

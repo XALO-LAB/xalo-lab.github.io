@@ -32,11 +32,15 @@ export const GUNS={
  // v21 mahzen sınıf silahları: ok ve ışık; kovan, alev yok
  zarbalet:{name:'Avcı arbaleti',cat:'a',snd:'slingshot',mag:14,rpm:190,sp:.0025,dmg:30,kick:.55,zoom:1.9,auto:1,pel:1,soft:'ok',geo:{m:[.02,-.52],g:[0,0],z:[-.52,.12],top:.1,f:[-.03,-.2]}},
  zasa:{name:'Işık asası',cat:'t',snd:'sf_forceField',mag:30,rpm:170,sp:.004,dmg:16,kick:.3,zoom:1.5,auto:1,pel:1,soft:'isik',geo:{m:[.72,-.16],g:[0,0],z:[-.1,.1],top:.1}},
+ // v41: mermisini bomba.js uçurur
+ s_roket:{name:'Roketatar',cat:'a',snd:'boom',mag:1,rpm:60,sp:0,dmg:95,kick:2.2,omuz:1,zoom:1.6,auto:0,pel:1,ozel:1,dol:2.2,geo:{m:[.095,-.68],g:[0,0],z:[-.62,.38],top:.2,f:[-.02,-.27]}},
+ s_sekme:{name:'Sekmeli bombaatar',cat:'a',snd:'boom',mag:6,rpm:85,sp:0,dmg:70,kick:1.6,zoom:1.5,auto:0,pel:1,ozel:1,dol:2.4,geo:{m:[.06,-.46],g:[0,0],z:[-.46,.3],top:.12,f:[-.02,-.24]}},
+ s_kanca:{name:'Kanca',cat:'t',snd:'slingshot',mag:1,rpm:120,sp:0,dmg:0,kick:.5,zoom:1.5,auto:0,pel:1,ozel:1,dol:1.2,geo:{m:[.06,-.34],g:[0,0],z:[-.34,.06],top:.1}},
  tufek:{name:'Av tüfeği',cat:'s',snd:'rifle',mag:2,rpm:115,sp:.0018,dmg:60,kick:2,zoom:2.3,auto:0,pel:1,geo:{m:[.112,-.74],top:.17,g:[.05,.13],f:[.082,-.22]}}
 }
 export const CATS=[['t','Tabancalar'],['r','Altıpatlarlar'],['m','Hafif makineliler'],['a','Taarruz tüfekleri'],['s','Av tüfekleri'],['k','Nişancı tüfekleri']]
 export const isGun=k=>!!GUNS[k],gunIDs=Object.keys(GUNS).filter(k=>k.startsWith('g_'))
-export const reloadTime=k=>{const G=GUNS[k];return G.cat==='r'?1.9:k==='tufek'||k==='g_s5'?1.5:G.geo.p?.55+.34*Math.min(6,G.mag):G.cat==='k'?2:G.cat==='t'?1.15:1.6}
+export const reloadTime=k=>{const G=GUNS[k];return G.dol||(G.cat==='r'?1.9:k==='tufek'||k==='g_s5'?1.5:G.geo.p?.55+.34*Math.min(6,G.mag):G.cat==='k'?2:G.cat==='t'?1.15:1.6)}
 let lib=null
 export const gunsReady=loadModel('Guns').then(m=>{if(!m)return;lib={};m.scene.updateMatrixWorld(true)
  for(const g of [...m.scene.children]){if(!GUNS[g.name])continue;g.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=true;n.geometry.userData.ortak=true;n.material.envMapIntensity=.9;n.material.vertexColors=true}});lib[g.name]=g}})

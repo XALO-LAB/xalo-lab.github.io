@@ -9,6 +9,18 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "41"
+  tarih: 26 Aralık 2026
+  notlar:
+    - 12 bomba geldi. Q menüsünde Bombalar. El bombası, kara bomba, sakız, uzaktan kumandalı, zıpzıp mayını, molotof, duman, şimşek, osuruk, tavuk, kara delik, martı baskını.
+    - Sol tuşu basılı tut, düşeceği yeri ve etki alanını gör. Bırakınca atar. Sağ tuş yerden kısa yuvarlar.
+    - El bombası elinde de sayar. Kara bomba ve tavuk tekmelenir. Kumandalıyı koy, sağ tuşla patlat.
+    - Sana sakız bomba yapışırsa çömel ya da suya gir, düşer.
+    - Üç yeni silah var. Roketatar, üç kez seken bombaatar ve kanca. Kanca duvara tutunup seni uçurur, oyuncuyu ve eşyayı sana getirir.
+    - Bombalar iki haritada da çalışır, kendiliğinden dolar. Patlama odadaki herkeste aynı yerde ve aynı anda olur.
+    - PvP'ye Patlayıcı silah seti eklendi, silah yarışına roket girdi.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "40"
   tarih: 26 Aralık 2026
   notlar:
@@ -19,6 +31,7 @@
     - Pasta ve tükürük artık ekranın ortasını kapatmıyor, kenarlardan süzülüp gidiyor.
     - Bisiklette, yelken kanatta, tel hatta ve maden vagonunda eller tutulan yere oturuyor. Parmaklar eldeki eşyayı sarıyor.
     - Masada boş yere tıklayınca fare kilitleniyordu, düzeldi.
+- uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "39"
   tarih: 26 Aralık 2026

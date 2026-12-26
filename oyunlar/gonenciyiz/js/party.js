@@ -232,7 +232,7 @@ export function party($,hooks){
    const C=net.mode?{...q.combat,hp:X.h??100,strike:X.s,strikeAt:0,hurt:X.hu||q.combat.hurt,block:X.b,gunP:X.g,gunAim:X.ga?X.g:null,reload:X.rl?rl(q,X.rl):null,swim:X.sw,climb:X.cl,horse:X.hz,cart:X.ct,zip:X.zp,dive:X.dv?{st:X.dv[0],f:X.dv[1],t:X.dv[2],k:X.dv[3],p:X.dv[4],o:X.dv[5],net:1}:null,roll:X.ro,egil:X.eg,emote:X.em||'',foot:q.fo||null,dunk:q.dk||null,shotSet:X.ss||0,shotRel:X.sr||0,variant:X.va,puke:X.pu,gear:X.ge}:q.combat;const flip=phase||end?Math.min(1,phase+((end||1)-phase)*t):0
    if(C.hurt&&C.hurt!==q.hurtAt){const first=q.hurtAt===undefined;q.hurtAt=C.hurt;if(!first){const me=hooks.pose(),dx=a.position.x-me[0],dz=a.position.z-me[2],d=Math.hypot(dx,dz);q.hitDir=d<3.4&&d>.01?{x:dx/d,z:dz/d}:null;q.hitPow=Math.min(1.8,.8+(q.hpWas-C.hp||10)/22)}}q.hpWas=C.hp
    q.actor.animate(dt,time,lerp(4),lerp(5),GONENCIYIZ_CANLI.havada(q,a.position.y),lerp(6),0,B[7],{...C,flip,hitDir:q.hitDir,hitPow:q.hitPow,seat:B[9],gesture:B[10],task:B[11],elapsed:A[11]===B[11]?lerp(12):B[12],held:unpackItem(B),passAngle:B[23],combo:B[18],dur:B[19],fall:B[20],lie:B[11]===7,gear:B[13]?0:C.gear,...GONENCIYIZ_CANLI.uygula(q,dt)});GONENCIYIZ_CANLI.arac(q,dt)
-   const tg=hooks.tag?.(q,C);if(tg!==q.tcls){q.tcls=tg;q.tag.className='peerName '+(tg||'')}if(tg==='yok'||net.mode&&C.hp<=0)continue
+   const tg=hooks.tag?.(q,C);if(tg!==q.tcls){q.tcls=tg;q.tag.className='peerName '+(tg||'')}if(tg==='yok'||net.mode&&C.hp<=0||hooks.perde?.(q))continue
    if(net.mode){const l=q.name+' · '+Math.ceil(C.hp);if(q.tag.lastChild.textContent!==l)q.tag.lastChild.textContent=l}
    let v=a.position.clone();v.y+=2.22*(B[24]||1)
    if(v.distanceTo(cam.position)>(tg==='dost'?60:23)||tg!=='dost'&&hooks.blocked(cam.position,v,garden))continue
