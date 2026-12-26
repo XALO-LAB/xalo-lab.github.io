@@ -52,7 +52,6 @@ import {fridge as makeFridge} from './fridge.js'
 import {net} from './net.js'
 import {makePvp} from './pvp.js'
 import {makeSakla} from './saklambac.js'
-import {makeBakkal} from './bakkal.js'
 import {makeDolmusOyun} from './dolmusoyun.js'
 import {makeBasket} from './gbasket.js'
 import {makeMasa} from './masa.js'
@@ -77,6 +76,7 @@ import {makeOzel} from './ozelsilah.js'
 import {makeBowling,PIST_KATI,HIZ} from './bowling.js'
 import {weaponStock,weaponStats,toyStock,kinds,fridgeStock,itemIDs} from './items.js'
 import {makeBag} from './bag.js'
+import {makeOsur} from './osur.js'
 import {sfx} from './sfx.js'
 import {mess} from './mess.js'
 import {postFX} from './fx.js'
@@ -779,7 +779,7 @@ function makeShade(){
 }
 const shade=makeShade(),P=hero.position,canvas=r.domElement
 const coarse=matchMedia('(pointer: coarse)').matches
-let pvp=null,raid=null,dalis=null,sak=null,bk=null,dol=null
+let pvp=null,raid=null,dalis=null,sak=null,dol=null,osur=null
 let page='intro',garden=false,yaw=0,pitch=.16,zoom=3.52,keys={},joy=[0,0],drag=null,view=false,first=false,freeLook=false
 const jump=new Jump()
 let vx=0,vz=0,vy=0,air=false,queued=0,land=0,turn=0,wave=0,smoothedDistance=3.52,pace=0,stepDist=0,zoomLift=0,sprinting=false
@@ -791,7 +791,8 @@ let seat=0,returnPoint=null,gesture=0,task=0,elapsed=0,rolled=false,holster=fals
 let drunk=0,high=0,pendingHigh=0,fallT=0,falls=0,blackout=0,hic=6,stare=0
 const footS={t:-1,d:1,v:0,y:0};let useQueued=0,combo=0,comboUntil=0,impactAt=0,shake=0,freeze=0,lunge=0,bagHits=0,hitGlow=0,fovKick=0
 let menu=false,fridgeTook=false,emptyOpens=0,doorTimer=0,boltT=0,autoClock=0,konami=[],logoTaps=0,logoTimer=0
-const gmState={auto:false,disco:false,slow:false,god:false,ghost:false,speed:1,jump:1,scale:1,gravity:0}
+let gmIsin=()=>{}
+const gmState={sakin:false,auto:false,disco:false,slow:false,god:false,ghost:false,speed:1,jump:1,scale:1,gravity:0}
 const fx=postFX(r,!!gl)
 const calm=matchMedia('(prefers-reduced-motion: reduce)')
 const dial=makeDial({icon,bank:{play:(...a)=>window.__bank?.play(...a)}})
@@ -806,13 +807,12 @@ const itemImg=k=>thumb('item',k)
 async function masaGit(){try{await pvpCtx.go('orman')}catch{return}if(seat)stand();pvpCtx.warp(1000+MASA.x-1.9,1000+MASA.z+.9,-pi/2);sit()}
 function gamesMenu(){return [
   ...(garden&&G.foot?[{label:'Takım maçı',icon:'trophy',sub:G.foot.match.on?'Sürüyor':'Takım kur, 6–7 dk',act:()=>G.foot.match.open()}]:[]),
-  {label:'Basket maçı',icon:'circle-dot',sub:bm.on?'Sürüyor':'1v1, 2v2, 3v3',act:()=>{if((pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on||G.foot?.match?.on)return notify('Önce süren maçı bitir.');bm.open()}},
-  ...(garden?[]:[{label:'Bakkal sepeti',icon:'package',sub:'Terastan sepet sarkıt',act:()=>{if((pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on||bm.on||masa?.seated)return;if(task)endTask(true);if(seat)stand();if(skate.on)skate.stop(true);if(bmx.on)bmx.stop(true);kanat.birak(true);pvpCtx.warp(bk.YER.x,bk.YER.z+1.25,0)}}]),
+  {label:'Basket maçı',icon:'circle-dot',sub:bm.on?'Sürüyor':'1v1, 2v2, 3v3',act:()=>{if((pvp?.on||sak?.on||dol?.on)||raid?.on||G.foot?.match?.on)return notify('Önce süren maçı bitir.');bm.open()}},
   {label:'Eşya saklambacı',icon:'eye',sub:sak?.on?'Sürüyor':'Eşyaya dön, kıpırdama',act:()=>sak.open()},
   {label:'PvP',icon:'crosshair',sub:pvp?.on?'Maç sürüyor':'Maç kur, botlarla ya da odayla',act:()=>pvp.open()},
   ...(garden&&G.etk?[{label:'Orman ve köy',icon:'leaf',sub:'Sekiz etkinlik, doğa defteri',items:()=>G.etk.liste()}]:[]),
-  {label:'Oyun masası',icon:'spade',sub:garden?'Kameriyede, evin doğusunda':'Gönen’de, kameriyede',act:()=>{if((pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on)return notify('Önce süren maçı bitir.');masaGit()}},
-  ...(garden?[]:[{label:'Yüksek atlama',icon:'waves',sub:'34. kattan havuza',act:()=>{if((pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on)return;if(task)endTask(true);if(seat)stand();if(skate.on)skate.stop(true);if(bmx.on)bmx.stop(true);kanat.birak(true);pvpCtx.warp(0,-8.4,0);dalis.go()}}]),
+  {label:'Oyun masası',icon:'spade',sub:garden?'Kameriyede, evin doğusunda':'Gönen’de, kameriyede',act:()=>{if((pvp?.on||sak?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on)return notify('Önce süren maçı bitir.');masaGit()}},
+  ...(garden?[]:[{label:'Yüksek atlama',icon:'waves',sub:'34. kattan havuza',act:()=>{if((pvp?.on||sak?.on||dol?.on)||raid?.on)return;if(task)endTask(true);if(seat)stand();if(skate.on)skate.stop(true);if(bmx.on)bmx.stop(true);kanat.birak(true);pvpCtx.warp(0,-8.4,0);dalis.go()}}]),
   {label:'Mahzen',icon:'skull',sub:raid?.on?'Sefer sürüyor':'Kadro kur: tank, ADC, şifacı',act:()=>raid.open()},
  ]}
 // Q menüsü: envanter, animasyonlar, kombinler, eşyalar, skorlar tek çarkta; dallar yeni çark açar
@@ -1112,8 +1112,8 @@ const srv=()=>team.active()&&!team.p2p()
 function smellAt(n){if(srv())return;const r=roomAt(P.x,P.z);if(r)smell[r]=min(100,smell[r]+n)}
 // < tuşu: osuruk. Ortamın kokusu çok az artar; Alice ve pantolon etkilenir
 function fartBulut(px,py,pz,f){const x=px+sin(f)*.2,z=pz+cos(f)*.2;for(let i=0;i<16;i++)chaos.bits.emit(x,py+.88,z,sin(f)*(.5+Math.random())+(Math.random()-.5)*.5,.1+Math.random()*.35,cos(f)*(.5+Math.random())+(Math.random()-.5)*.5,{color:Math.random()<.5?'#a9b85a':'#c3cc86',s:.1,life:1.1+Math.random()*.6,g:-.25,d:2.2,fade:1.6})}
-function fart(){
- const t=performance.now();if(t<fartCd||!fight.hp||page!=='play'||blackout)return;fartCd=t+420
+function fart(zorla){
+ const t=performance.now();if(t<fartCd&&!zorla||!fight.hp||page!=='play'||blackout)return;fartCd=t+420
  fxs.fart();smellAt(1.6);smell.air=min(30,smell.air+1.6);needs.poop=max(0,needs.poop-.4);scores.stat('fart')
  fartBulut(P.x,P.y,P.z,hero.rotation.y)
  const d=garden&&lifeRef?.dog;if(d&&!d.monster&&Math.hypot(d.base.position.x-P.x,d.base.position.z-P.z)<1.9)lifeRef.scare()
@@ -1134,7 +1134,7 @@ function overload(){
  if(pendingBurst)team.refresh()
 }
 function updateNeeds(dt){
- if(!fight.hp||(pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on||bm.on||masa?.isOpen)return
+ if(!fight.hp||(pvp?.on||sak?.on||dol?.on)||raid?.on||bm.on||masa?.isOpen)return
  const slow=task===7?.4:1
  needs.hunger=min(100,needs.hunger+dt*(.027+.012*min(1,high))*slow)
  needs.thirst=min(100,needs.thirst+dt*(.036+.01*min(1,drunk))*slow)
@@ -1143,7 +1143,7 @@ function updateNeeds(dt){
  const warn=(k,at,text)=>{if(needs[k]>=at&&!warned[k+at]){warned[k+at]=1;notify(text,2400)}else if(needs[k]<at-10)warned[k+at]=0}
  warn('hunger',80,'Acıktın. Buzdolabına bak.');warn('thirst',80,'Susadın.');warn('pee',80,'Çişin geldi.');warn('poop',80,'Tuvaletin geldi. Bekletme.');warn('poop',95,'Altına yapmak üzeresin!')
  if(needs.poop>=100&&task!==6){overload();return}
- const online=srv()||(pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on
+ const online=srv()||(pvp?.on||sak?.on||dol?.on)||raid?.on
  if(!online&&needs.hunger>=100)damage(dt*.8,'hunger')
  if(!online&&needs.thirst>=100)damage(dt,'thirst')
  if(needs.pee>=100&&!peeing&&task!==5&&!swim){peeing=3.2;peeDrip=0;scores.stat('wet');fxs.pee(3.2,true);smellAt(14)}
@@ -1167,19 +1167,27 @@ function die(cause){
  if(cause==='poop'){
   deathAt.copy(P);currentMud().explode(P);fxs.boom();chaos.blast(P.x,0,P.z,8);rivals.blast(P.x,P.z,6);chaos.event('explode',200,P);shake=1.2;hero.visible=false;cleanBlobs(hero)
   notify('BOOM! Patladın. Her yer bok oldu.',3200)
- }else if(cause!=='pvp'&&!(pvp?.on||sak?.on||bk?.on||dol?.on)&&!raid?.on)notify({dusme:'Betona çakıldın. Havuza atla.',bomba:'Kendi bombanla patladın.',hunger:'Açlıktan bayıldın.',thirst:'Susuzluktan bayıldın.',smell:'Kokudan bayıldın.',stuck:'Bok zehirledi.',pee:'Bayıldın.'}[cause]||'Bayıldın.',2600)
+ }else if(cause!=='pvp'&&!(pvp?.on||sak?.on||dol?.on)&&!raid?.on)notify({dusme:'Betona çakıldın. Havuza atla.',bomba:'Kendi bombanla patladın.',hunger:'Açlıktan bayıldın.',thirst:'Susuzluktan bayıldın.',smell:'Kokudan bayıldın.',stuck:'Bok zehirledi.',pee:'Bayıldın.'}[cause]||'Bayıldın.',2600)
 }
 function revive(){
  fight.hp=100;hero.visible=true
  if(deathCause==='poop'){needs.poop=0;needs.pee=0}
  if(deathCause==='hunger')needs.hunger=40
  if(deathCause==='thirst')needs.thirst=40
- const here=!garden&&deathCause==='poop'
- stuckT=0;deathCause='';cleanBlobs(hero)
+ const neden=deathCause;stuckT=0;deathCause='';cleanBlobs(hero)
  if(raid?.on&&raid.revive()){fight.fall=0;fallT=0;return}
  if(pvp?.revive())return
- reset(garden?'garden':here?'living':'terrace');notify(here?'Tekrar oyundasın. Etraf pislik içinde, basma.':'Tekrar oyundasın.',2400)
+ // Öldüğün yerde doğarsın. Zindanda bölgenin kendi kuralı sürer; düşen ve boğulan son bastığı sağlam yere döner
+ const m=garden?'garden':'terrace'
+ if(garden&&G.zone){reset(m);notify('Tekrar oyundasın.',2400);return}
+ const burada=neden!=='dusme'&&!swim&&!air&&!G.riding&&ok(P.x,P.z)&&abs(P.y-gndAt(P.x,P.z))<.5,q=burada?[P.x,P.y,P.z]:saglam&&saglam[3]===garden?saglam:null,y0=yaw,r0=hero.rotation.y
+ reset(m);korunT=performance.now()+3000
+ if(q){P.set(q[0],q[1],q[2]);gndS=jumpBase=zoomLift=P.y;yaw=y0;hero.rotation.y=r0;force=true}
+ notify(neden==='poop'?'Tekrar oyundasın. Etraf pislik içinde, basma.':'Tekrar oyundasın.',2400)
 }
+// son sağlam yer: ayakta, kuru, zeminde durulan nokta
+let saglam=null,saglamT=0,korunT=0
+function saglamBak(dt){saglamT-=dt;if(saglamT>0)return;saglamT=.3;if(!fight.hp||page!=='play'||air||swim||fallT||climbT>0||seat||gmState.ghost||kanat.on||skate.on||bmx.on||garden&&(G.zone||G.riding)||(pvp?.on||sak?.on||dol?.on)||raid?.on||dalis?.on||!ok(P.x,P.z)||abs(P.y-gndAt(P.x,P.z))>.3)return;saglam=[P.x,P.y,P.z,garden]}
 const deathAt=new V()
 function cleanBlobs(owner){dressDirt(owner,false)}
 // ----- Menü kartı: buzdolabı, klozet, lavabo -----
@@ -1322,7 +1330,7 @@ function candidates(){
  if(s)list.push({key:'seat',hot:'Z',label:seat?'Kalk':'Otur · '+seats[s][4],d:seat?-9:dist(seats[s][0],seats[s][1])+.15,act:sit,ic:'person-standing'})
  if(!garden&&dist(3.77,11.05)<2.3)list.push({key:'art',hot:'T',label:'Tabloyu değiştir',d:dist(3.77,11.05)-.3,act:editArt,ic:'sparkles'})
  if(seat&&masa)for(const c of masa.candidates())list.push(c)
- if(!garden&&!seat)for(const c of [...mrt.candidates(),...dip.candidates(),...(bk?.adaylar()||[])])list.push(c)
+ if(!garden&&!seat)for(const c of [...mrt.candidates(),...dip.candidates()])list.push(c)
  if(garden&&!seat&&G.ready){for(const c of G.candidates(P))list.push(c);if(!G.zone)for(const c of bm.candidates(P.x-1000,P.z-1000))list.push(c)}
  if(!seat){
   {const c=railC();if(c)list.push({...c,d:-.2})}
@@ -1421,7 +1429,7 @@ function prompts(){
  const canRoll=atTable()&&!task&&held.kind!=='joint'
  rollB.hidden=!fight.hp||air||view||!!fallT||!(canRoll||task===1)
  if(!rollB.hidden){const t=task===1?'Sarılıyor…':'J · Sar';if(rollB.textContent!==t)rollB.textContent=t}
- const canPass=!menuDef&&!deal&&!(pvp?.on||sak?.on||bk?.on||dol?.on)&&!raid?.on&&held.type!=='tool'&&!task&&!air&&!fallT&&fight.hp&&team.nearby()
+ const canPass=!menuDef&&!deal&&!(pvp?.on||sak?.on||dol?.on)&&!raid?.on&&held.type!=='tool'&&!task&&!air&&!fallT&&fight.hp&&team.nearby()
  $('trade').hidden=!deal
  if(deal){
   const seconds=Math.max(0,Math.ceil((dealDeadline-performance.now())/1000))
@@ -1529,7 +1537,7 @@ function sharedEffect(key,value){
 function applyEffects(effects){
  const next=!!effects.disco
  if(gmState.disco&&!next)circuits.forEach(q=>{q.glow.color.set(q.on?0xffebbb:0x939399);q.lamp.color.set(0xffce8a)})
- gmState.disco=next;gmState.slow=!!effects.slow
+ gmState.disco=next;gmState.slow=!!effects.slow;if(gmState.sakin!==!!effects.sakin){gmState.sakin=!!effects.sakin;lifeRef?.sakinles(gmState.sakin)}
  gmState.gravity=effects.gravity||0;jump.g=[18.9,3.1,7.2,34][gmState.gravity]
 }
 // oda olayları: buzdolabı ışığı, dolu klozet, konfeti ve şimşek
@@ -1561,9 +1569,9 @@ function fastPose(){
  const k=bag.heldEntry().kind,x={h:Math.ceil(fight.hp),s:Math.round(fight.strike||0)},on=(n,v)=>{if(v)x[n]=v}
  if(GUNS[k]){x.g=Math.round(pitch*100)/100;on('ga',aiming?1:0)}
  {const f=fight.foot,n=performance.now();if(f?.k&&(f.hold||n-f.t0<(f.d||.5)*1000))x.fo=[f.k,Math.round(f.t0),f.d||.5,f.p??.6,f.s||'r',f.hold?1:0];if(dunk)x.dk=[Math.round(dunk.id||(dunk.id=n)),+dunk.t.toFixed(2),dunk.kind,dunk.T0,dunk.hang,dunk.dir,dunk.rim.x,dunk.rim.y,dunk.rim.z,dunk.grip.z];if(charging)x.ss=+clamp(charge,.05,1).toFixed(2);if(shotRel>0)x.sr=+(shotRel/.75).toFixed(2)}
- on('b',guard.on?1:0);on('z',zoneKey());if(dalis?.on){const d=dalis.pose();if(d)x.dv=[d.st,+d.f.toFixed(2),+d.t.toFixed(2),+d.k.toFixed(2),d.p,+d.o.toFixed(2)]}if(fight.reload&&reloadT)x.rl=[fight.reload.k,Math.round(fight.reload.d),Math.round(fight.reload.t0)]
+ on('b',guard.on?1:0);on('z',zoneKey());if(G.isaret)x.wp=[G.isaret.x,G.isaret.z];if(dalis?.on){const d=dalis.pose();if(d)x.dv=[d.st,+d.f.toFixed(2),+d.t.toFixed(2),+d.k.toFixed(2),d.p,+d.o.toFixed(2)]}if(fight.reload&&reloadT)x.rl=[fight.reload.k,Math.round(fight.reload.d),Math.round(fight.reload.t0)]
  on('sw',fight.swim);on('cl',fight.climb);on('hz',fight.horse);on('ct',fight.cart);on('zp',fight.zip);on('ro',rollT>0?1:0);on('eg',fight.egil?1:0);on('em',emoteNow?.clip);on('va',fight.variant);on('hu',Math.round(fight.hurt||0));on('ge',currentGear());on('dr',stuckT>0?1:0);on('pu',fight.puke>0?+fight.puke.toFixed(2):0)
- return {t:Math.round(performance.now()),p:wirePose(),x:dol.paket(bk.paket(sak.paket({...x,...GONENCIYIZ_CANLI.paket()})))}
+ return {t:Math.round(performance.now()),p:wirePose(),x:dol.paket(sak.paket(osur.paket({...x,...GONENCIYIZ_CANLI.paket()})))}
 }
 const team=party($,{
  offer,
@@ -1586,7 +1594,7 @@ const team=party($,{
   }
   roomEvents(data,pid)
  },
- canYok:()=>!!sak?.on,sepet:()=>bk?.V&&bk.s?bk.s.dunya(sepetV):null,koltuk:i=>dol?.koltuk(i),outfit:()=>({...account.profile().appearance,v2:{...GS.look2,skins:GS.skins||{}}}),hp:()=>fight.hp,lightBits:()=>circuits.reduce((b,q,i)=>b|(q.on?1<<i:0),0),zone:()=>zoneKey(),fast:()=>fastPose(),perde:q=>q.vis&&bomba?.perde(bv1.copy(cam.position),bv2.set(q.actor.object.position.x,q.actor.object.position.y+1.2,q.actor.object.position.z)),tag:(q,C)=>raid?.on?raid.tag(q):pvp?.tag(q,C)||'',
+ canYok:()=>!!sak?.on,koltuk:i=>dol?.koltuk(i),outfit:()=>({...account.profile().appearance,v2:{...GS.look2,skins:GS.skins||{}}}),hp:()=>fight.hp,lightBits:()=>circuits.reduce((b,q,i)=>b|(q.on?1<<i:0),0),zone:()=>zoneKey(),fast:()=>fastPose(),perde:q=>q.vis&&bomba?.perde(bv1.copy(cam.position),bv2.set(q.actor.object.position.x,q.actor.object.position.y+1.2,q.actor.object.position.z)),tag:(q,C)=>raid?.on?raid.tag(q):pvp?.tag(q,C)||'',
  denied(id){if(id===seat){if(task)endTask(true);stand();notify('Bu yere başka biri oturdu.')}},combat:matchState,profile:()=>account.profile(),
  freeze(){
   let last=page
@@ -1765,7 +1773,7 @@ document.addEventListener('pointerlockchange',()=>{
  }
  if(had&&!locked&&page==='play'&&mini.active){mini.cancel();return}
  // v35: Esc boş. Tarayıcı fareyi yine de bırakır; oyun sürer, tıklayınca fare geri döner
- if(had&&!locked&&page==='play'&&document.hasFocus()&&!menuDef&&!loot.open&&!dialog.open&&!team.isOpen()&&!cmd.open&&!stats.open&&!chaos.panelOpen&&!settingsUI.open&&!panelUp()&&!masa?.seated)notify('Fare serbest. Dönmek için ekrana tıkla.',1800)
+ if(had&&!locked&&page==='play'&&document.hasFocus()&&!menuDef&&!loot.open&&!dialog.open&&!team.isOpen()&&!cmd.open&&!stats.open&&!chaos.panelOpen&&!settingsUI.open&&!panelUp()&&!G.map?.open&&!masa?.seated)notify('Fare serbest. Dönmek için ekrana tıkla.',1800)
  if(had&&!locked&&page==='flight'&&beforeFlight==='play')endFlight()
 })
 document.addEventListener('pointerlockerror',()=>{freeLook=true})
@@ -1895,7 +1903,6 @@ function etkinlikte(){
  const m=G.foot?.match,z=G.zone,poi=k=>G.zones?.list.find(q=>q.id===k)
  if(raid?.on)return ['Seferden çık',()=>raid.quit(),1]
  if(sak?.on)return ['Saklambaçtan çık',()=>sak.birak(),1]
- if(bk?.on)return [bk.yolcu?'Sepetten in':'Sepeti bırak',()=>bk.birak()]
  if(dol?.on)return [dol.it?'Dolmuşu bırak':'Dolmuştan in',()=>dol.birak()]
  if(pvp?.on)return ['PvP’den çık',()=>pvp.quit(),1]
  if(m?.icinde)return ['Maçtan çık',()=>{m.close();m.abort('Maçtan çıktın.')},1]
@@ -1934,7 +1941,7 @@ function birakCiz(){const e=page==='play'||page==='pause'?etkinlikte():null,t=e?
 setInterval(birakCiz,200)
 onkeydown=e=>{
  if(e.code==='KeyB'&&!e.repeat&&!e.metaKey&&!e.altKey&&page==='play'&&!dialog.open&&!team.isOpen()&&!account.modal()&&!settingsUI.open&&!menuDef&&!(panelUp()&&!masa?.isOpen)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName)&&birak()){e.preventDefault();return}
- if(raid?.key(e,true)||pvp?.key(e,true)||sak?.key(e,true)||page==='play'&&(bk?.key(e,true)||dol?.key(e,true)))return
+ if(raid?.key(e,true)||pvp?.key(e,true)||sak?.key(e,true)||page==='play'&&dol?.key(e,true))return
  if(dalis?.on&&page==='play'&&dalis.key(e,true))return
  if(ilk.S.on){if(!e.repeat)ilkGec(e);return}
  if(page==='intro'&&introT<introLen-.3)introT=introLen-.3
@@ -1972,7 +1979,7 @@ onkeydown=e=>{
   else if(/^(Digit|Numpad)[1-8]$/.test(e.code))dial.choose(+e.code.slice(-1)-1)
   return
  }
- if(page==='play'&&(e.code==='IntlBackslash'||e.key==='<'||e.key==='>')&&!e.repeat){e.preventDefault();fart();return}
+ if(page==='play'&&(e.code==='IntlBackslash'||e.key==='<'||e.key==='>')){e.preventDefault();if(!e.repeat)osur.basla();return}
  if(page==='play'&&kanat.on&&e.code==='Space'){e.preventDefault();keys.Space=true;return}
  if(page==='play'&&bmx.on&&e.code==='Space'){e.preventDefault();if(!e.repeat)bmx.bosluk(true);return}
  if(page==='play'&&skate.on&&(/^Numpad\d$/.test(e.code)||e.code==='Space')){e.preventDefault();if(!e.repeat)skate.key(e.code);return}
@@ -2023,8 +2030,8 @@ onkeydown=e=>{
  if(k==='KeyC')swapCamera()
  if(k==='KeyH'&&!(garden&&G.foot?.press(P,bag.heldEntry().kind)))strike()
 }
-onkeyup=e=>{if(/^Control/.test(e.code))egilBirak(e.code);keys[e.code]=false;if(raid?.key(e,false)||pvp?.key(e,false)||sak?.key(e,false)||bk?.key(e,false)||dol?.key(e,false))return;if(e.code==='KeyH'&&charging)chargeRelease();if(e.code==='KeyH')G.foot?.release(P);if(['Space','Enter'].includes(e.code))skill.release();skate.keyup(e.code);if(e.code==='Space')bmx.bosluk(false);if(e.code==='KeyQ'&&page==='play'&&dial.active())dial.release();if(e.code==='KeyE')eUp()}
-onblur=()=>{clearInput();if(page==='play'&&!dialog.open&&!panelUp())setPage('pause')}
+onkeyup=e=>{if(e.code==='IntlBackslash'||e.key==='<'||e.key==='>')osur?.birak();if(/^Control/.test(e.code))egilBirak(e.code);keys[e.code]=false;if(raid?.key(e,false)||pvp?.key(e,false)||sak?.key(e,false)||dol?.key(e,false))return;if(e.code==='KeyH'&&charging)chargeRelease();if(e.code==='KeyH')G.foot?.release(P);if(['Space','Enter'].includes(e.code))skill.release();skate.keyup(e.code);if(e.code==='Space')bmx.bosluk(false);if(e.code==='KeyQ'&&page==='play'&&dial.active())dial.release();if(e.code==='KeyE')eUp()}
+onblur=()=>{osur?.birak();clearInput();if(page==='play'&&!dialog.open&&!panelUp())setPage('pause')}
 function look(dx,dy,scale){
  if(!Number.isFinite(dx+dy))return
  if((task||seat)&&Math.hypot(dx,dy)>2)taskOrbit=true
@@ -2127,7 +2134,7 @@ function primary(){
  strike()
 }
 function strike(){
- if((pvp?.frozen||sak?.frozen||bk?.on||dol?.on)||raid?.frozen)return
+ if((pvp?.frozen||sak?.frozen||dol?.on)||raid?.frozen)return
  const t=performance.now()
  if(page!=='play'||!fight.hp||seat||task||fallT||blackout||dial.active()||view||dialog.open||dunk||peeing||pukeT||bmx.on||kanat.on||garden&&G.riding)return
  if(jump.count===2&&bag.heldEntry().type==='tool')return
@@ -2200,7 +2207,8 @@ function swoosh(n){
  src.connect(band).connect(g).connect(ac.destination);src.start(t,Math.random()*2);src.stop(t+len+.02)
 }
 $('punch').onclick=strike
-const free=(x,z)=>gmState.ghost?garden?x>548&&x<1258&&abs(z-1000)<244:abs(x)<70&&abs(z)<70:ok(x,z,true)&&!(lifeRef&&!garden&&lifeRef.blocked(x,z))&&(!sak?.on||sak.yer(x,z))&&(garden||!bk?.s||bk.yer(x,z))
+{const b=$('osurBtn');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);osur.basla()};b.onpointerup=b.onpointercancel=()=>osur.birak();b.oncontextmenu=e=>e.preventDefault()}
+const free=(x,z)=>gmState.ghost?garden?x>548&&x<1258&&abs(z-1000)<244:abs(x)<70&&abs(z)<70:ok(x,z,true)&&!(lifeRef&&!garden&&lifeRef.blocked(x,z))&&(!sak?.on||sak.yer(x,z))
 let lifeRef=null,rivalsRef=null,statsRef=null,sfxWarm=false
 const getAC=()=>loud&&ac&&ac.state==='running'?ac:null
 const bank=soundBank(getAC);window.__bank=bank
@@ -2244,7 +2252,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v64';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v65';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2462,7 +2470,7 @@ function fire(e){
 }
 const PVE=.55;let lastHurt=0,regT=0 // oyuncuya gelen hasar çarpanı; üst üste vuruşlar yumuşar
 function hurtPlayer(n,dir,who){
- if(!fight.hp||gmState.god)return
+ if(!fight.hp||gmState.god||performance.now()<korunT)return
  const l=Math.hypot(dir.x,dir.z)||1
  n=guardHit(n,dir,who);if(!n)return
  if(garden&&G.riding){fight.hp=max(0,fight.hp-n);flash=max(flash,.5);shake=max(shake,.4);if(fight.hp>0)return;G.wild.dismount(true);fight.hp=1}
@@ -2515,7 +2523,7 @@ function toyMenu(){return {title:'Oyuncak sandığı',icon:'swords',items:toySto
 const aimDir=new T.Vector3()
 let gStore=null
 let hizK=1
-const G=makeGonen({B,renderer:r,cam,bank,chaos,notify,time,parts:gonenParts({hiz:v=>{hizK=v},dial:(title,items)=>{clearInput();dial.open({title,items})},busy:()=>!!((pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on||masa?.seated||task||dunk),raid:()=>raid,dolmus:W=>dol?.kur(W),aiming:()=>aiming,buildActor,removeActor,team:()=>team,bmx:()=>({bin:a=>bmxBin(a),renkSec:()=>dial.open({title:'Bisikletin rengi',items:bmxRenkler()})}),lock:()=>lock(),unlock:()=>unlock(),saveGS:()=>saveGS(),kit:c=>kit(c),pace:()=>pace,lunge:v=>lunge=max(lunge,v),slide:(y,d,v)=>{footS.t=footS.d=d;footS.v=v;footS.y=y;hero.rotation.y=y;chargeEl.hidden=true},face:y=>{hero.rotation.y=Math.atan2(sin(y),cos(y));nextPunch=0},warp:(x,z,y)=>{if(seat)stand();P.set(x,gndAt(x,z),z);yaw=y;hero.rotation.y=y;vx=vz=vy=0;pace=0;pitch=.14;air=false;jump.reset();dunk=null},bank,chaos,notify,icon,scores,kinds,bag,P:()=>P,hero,cam,scene,fight,GS,account:()=>account,hurt:(n,d,w)=>hurtPlayer(n,d,w),knock:p=>{knock(p);startFall()},itemModel:heldModel,openMenu:d=>openMenu(d),itemImg:k=>itemImg(k),leaveCard:()=>leaveCard(),openLoot:t=>openLoot(t),fridge:()=>openFridgeMenu(),keys:()=>keys,time,shake:v=>shake=max(shake,v),kick:(p,y)=>{pitch=clamp(pitch-p,-1.18,1.09);yaw+=y},slow:v=>freeze=max(freeze,v),yaw:()=>yaw,setYaw:v=>yaw=v,mode:()=>mode,state:()=>({page,task,seat,air,swim,fallT,pace,garden}),clear:clearInput,lights:()=>[],fade:(n,f)=>fadeTo(n,f),size:v=>{gmState.scale=v;hero.scale.setScalar(v)},relight:()=>skyApply(),getAC,roomSeed:()=>team.p2p()&&!team.solo()?[...net.code].reduce((a,c)=>(a*31+c.charCodeAt(0))%999983,7):null,store:null,onStore:s=>gStore=s,dirty:()=>!!contact,travel:()=>travel(true),gravity:v=>{jump.g=v||[18.9,3.1,7.2,34][gmState.gravity]},photo:()=>photo,ukulele:()=>ukulele()})})
+const G=makeGonen({B,renderer:r,cam,bank,chaos,notify,time,parts:gonenParts({hiz:v=>{hizK=v},dial:(title,items)=>{clearInput();dial.open({title,items})},busy:()=>!!((pvp?.on||sak?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on||masa?.seated||task||dunk),raid:()=>raid,dolmus:W=>dol?.kur(W),aiming:()=>aiming,buildActor,removeActor,team:()=>team,bmx:()=>({bin:a=>bmxBin(a),renkSec:()=>dial.open({title:'Bisikletin rengi',items:bmxRenkler()})}),lock:()=>lock(),unlock:()=>unlock(),saveGS:()=>saveGS(),kit:c=>kit(c),pace:()=>pace,lunge:v=>lunge=max(lunge,v),slide:(y,d,v)=>{footS.t=footS.d=d;footS.v=v;footS.y=y;hero.rotation.y=y;chargeEl.hidden=true},face:y=>{hero.rotation.y=Math.atan2(sin(y),cos(y));nextPunch=0},warp:(x,z,y)=>{if(seat)stand();P.set(x,gndAt(x,z),z);yaw=y;hero.rotation.y=y;vx=vz=vy=0;pace=0;pitch=.14;air=false;jump.reset();dunk=null},bank,chaos,notify,icon,scores,kinds,bag,P:()=>P,hero,cam,scene,fight,GS,account:()=>account,hurt:(n,d,w)=>hurtPlayer(n,d,w),knock:p=>{knock(p);startFall()},itemModel:heldModel,openMenu:d=>openMenu(d),itemImg:k=>itemImg(k),leaveCard:()=>leaveCard(),openLoot:t=>openLoot(t),fridge:()=>openFridgeMenu(),keys:()=>keys,time,shake:v=>shake=max(shake,v),kick:(p,y)=>{pitch=clamp(pitch-p,-1.18,1.09);yaw+=y},slow:v=>freeze=max(freeze,v),yaw:()=>yaw,setYaw:v=>yaw=v,mode:()=>mode,state:()=>({page,task,seat,air,swim,fallT,pace,garden}),clear:clearInput,lights:()=>[],fade:(n,f)=>fadeTo(n,f),size:v=>{gmState.scale=v;hero.scale.setScalar(v)},relight:()=>skyApply(),getAC,roomSeed:()=>team.p2p()&&!team.solo()?[...net.code].reduce((a,c)=>(a*31+c.charCodeAt(0))%999983,7):null,store:null,onStore:s=>gStore=s,dirty:()=>!!contact,travel:()=>travel(true),gravity:v=>{jump.g=v||[18.9,3.1,7.2,34][gmState.gravity]},photo:()=>photo,ukulele:()=>ukulele()})})
 G.aliceCast=(o,d,m)=>life.cast(o,d,m)
 G.others=()=>team.positions().filter(v=>v[8])
 G.onShot=h=>crossHit(!!h)
@@ -2523,7 +2531,7 @@ G.onShot=h=>crossHit(!!h)
 G.saat=()=>({h:gun.target(),sabit:!gun.world.auto});G.safak=v=>gun.ek=v
 // ── PvP
 function pvpHurt(n,dir,o={}){
- if(!fight.hp||gmState.god&&!o.match)return 0
+ if(!fight.hp||gmState.god&&!o.match||performance.now()<korunT&&!o.match)return 0
  const l=Math.hypot(dir.x,dir.z)||1
  if(!o.gun)n=guardHit(n,dir,o.who);else if(guard.on&&(dir.x*sin(yaw)+dir.z*cos(yaw))/l>.4){n*=.55;fight.blockHit=performance.now();guardE-=.08}
  if(!o.match)n*=stats.mult.taken();n=Math.round(n);if(!n)return 0
@@ -2553,18 +2561,12 @@ const sakBahce=()=>({x0:986,x1:1019,z0:992,z1:1013.6,kapi:[1018.1,999.7,0,-pi/2]
 sak=makeSakla(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(pvpCtx)),{kam:cam,env:o=>addEnv(o),icon,okA:okAcik,gnd:(x,z)=>gndAt(x,z),kati:(x,y,z)=>garden?G.solidAt(x,y,z):hit(walls,x,z,.03)&&y<2.7||z>.2&&(!ok(x,z)&&hit(objects,x,z,-.05)&&katMax(x,z,.05)>y),govdeA:()=>hero.rotation.y,air:()=>air,salla:v=>shake=max(shake,v),nisan:o=>aimPoint(o),
  govde(v){if(v!==sakGovde||!v){sakGovde=v;hero.visible=v&&fight.hp>0;shade.visible=v}},salVur(){const t=performance.now();fight.strike=t;fight.combo=2;fight.dur=.42;nextPunch=t+380},para:n=>account.coins(n)?.catch?.(()=>{}),
  mesgul:()=>pvp.on||!!raid?.on||bm.on||!!G.foot?.match?.icinde||!!masa?.seated||!!dalis?.on||!!dunk||!fight.hp||!!blackout,bahce:()=>sakBahce()}))
-const sepetV=new T.Vector3()
-bk=makeBakkal(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(pvpCtx)),{cam,env:o=>addEnv(o),kinds,para:n=>account.coins(n)?.catch?.(()=>{}),cuzdan:()=>account.balance()|0,gece:()=>mode===2,joy:()=>joy,bahce:()=>!!garden,yaw:v=>{yaw=v;hero.rotation.y=v;pitch=.1},yon:()=>yaw,egim:()=>pitch,
- dur(v){if(v){clearInput();pace=vx=vz=0}},resim:k=>assetURL('thumbs/item-'+k+'.webp'),marti:()=>mrt.model.clone(),marti_ses:()=>gull(),ton:o=>chaos.tone({f:o.f,to:o.to||0,dur:o.d,vol:o.v,type:o.type,delay:o.delay||0}),duman:(x,y,z)=>chaos.burst(x,y,z,1,{color:'#d8d8d8',s:.12,life:1.6,g:-1.2},.3,.4),
- warp:(x,z)=>pvpCtx.warp(x,z,0),basari:k=>chaos.event(k,1,P),stat:k=>scores.stat(k),uzak:pid=>team.peers.get(pid)?.x?.sp,govde:pid=>team.peers.get(pid)?.actor.object,kisi:pid=>{const o=team.peers.get(pid)?.actor.object;return o&&!team.peers.get(pid).pose[8]===!garden?{x:o.position.x,y:o.position.y,z:o.position.z,a:o.rotation.y}:null},
- kisiler:()=>[...team.peers.values()].map(q=>({ad:q.name,oturan:/^Sitting/.test(q.x?.em||''),gonen:!!q.pose[8],hiz:Math.hypot(q.pose[5]||0,0)})),bak:c=>c.position.clone().add(c.getWorldDirection(new T.Vector3()).multiplyScalar(4)),rafYer:{p:[-.75,1.08,7.3],a:Math.PI},
- mesgul:()=>page!=='play'||!fight.hp||pvp.on||sak.on||!!raid?.on||bm.on||!!G.foot?.match?.icinde||!!masa?.seated||!!masa?.isOpen||!!dalis?.on||!!dunk||!!task||!!seat||!!fallT||!!blackout||!!menuDef||skate.on||bmx.on||kanat.on||air}))
 dol=makeDolmusOyun(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(pvpCtx)),{cam,env:o=>addEnv(o),yaziGelince,joy:()=>joy,ac:()=>getAC(),bahce:()=>!!garden,gece:()=>mode===2,yon:()=>yaw,egim:()=>pitch,sonBak:()=>lastMove,peers:()=>team.peers,marti:()=>mrt.model.clone(),para:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}},ver(k){if(bag.space())bag.add(k,false)},yuz:k=>assetURL('dolmus/yolcu'+k+'.webp'),
- mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!seat||!!swim||climbT>0||!!(pvp?.on||sak?.on||bk?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding),
+ mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!seat||!!swim||climbT>0||!!(pvp?.on||sak?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding),
  hazirla(){if(skate.on)skate.stop(true);if(bmx.on)bmx.stop(true);kanat.birak(true);setAim(false);guardOff();closeMenu();jump.reset();view=first=false;customClip=null;wave=gesture=0},
  dur(v){clearInput();vx=vz=vy=pace=0;air=false;hero.rotation.set(0,v?hero.rotation.y:yaw,0)},poz(q,v){hero.rotation.set(q.rx,q.yaw,q.rz,'YXZ');dol.hiz=v},bos:(x,z)=>free(x,z),
  koy(x,z){P.x=x;P.z=z;P.y=basilan(x,z,P.y+.5);yere();zoomLift=gndS=P.y},kay(x,z){vx=x;vz=z;savrul=.5},firlat:(x,y,z)=>firlat(x,y,z),salla:v=>shake=max(shake,v),ton:o=>chaos.tone({f:o.f,to:o.to||0,dur:o.d,vol:o.v,type:o.type,delay:o.delay||0})}))
-raid=makeRaid({get G(){return G},bank,chaos,fight,P,bag,team,scores,notify,scene,cam,hero,icon,account:()=>account,name:()=>team.myName()||account.profile().name||'Sen',yaw:()=>yaw,page:()=>page,busy:()=>!!(task||seat||fallT||menuDef||dial.active()||dialog.open),zone:()=>zoneKey(),pvpBusy:()=>!!(pvp?.on||sak?.on||bk?.on||dol?.on)||bm.on||!!G.foot?.match?.live,hurt:(n,d,w)=>hurtPlayer(n,d,w),shake:v=>shake=max(shake,v),
+raid=makeRaid({get G(){return G},bank,chaos,fight,P,bag,team,scores,notify,scene,cam,hero,icon,account:()=>account,name:()=>team.myName()||account.profile().name||'Sen',yaw:()=>yaw,page:()=>page,busy:()=>!!(task||seat||fallT||menuDef||dial.active()||dialog.open),zone:()=>zoneKey(),pvpBusy:()=>!!(pvp?.on||sak?.on||dol?.on)||bm.on||!!G.foot?.match?.live,hurt:(n,d,w)=>hurtPlayer(n,d,w),shake:v=>shake=max(shake,v),
  lock:()=>{if(page==='play'&&!coarse)lock()},unlock:()=>{clearInput();unlock()},ammoReset:()=>{for(const q of Object.keys(ammo))delete ammo[q];reloadT=0;fight.reload=null},go:m=>pvpCtx.go(m),push:(x,z)=>{vx+=x;vz+=z;shake=max(shake,.15)},
  swing(){fight.strike=performance.now();fight.combo=3;fight.dur=.5;hero.rotation.y=yaw;nextPunch=performance.now()+420;lunge=1},shot(){const t=performance.now();shotAt=fight.strike=t;fight.combo=2;fight.dur=.32;hero.rotation.y=yaw;nextPunch=t+260;fovKick=max(fovKick,2);crossKick()},
  muzzle:()=>avatarV2?.muzzle?.()||new T.Vector3(P.x-sin(yaw)*.8,P.y+1.42,P.z-cos(yaw)*.8),stand(){if(!fight.hp)fight.hp=100;fight.hp=100;fight.fall=0;fallT=0;hero.visible=true;deathCause=''}})
@@ -2573,13 +2575,13 @@ const bm=makeBasket({bank,chaos,notify,scores,fight,hero,P,bag,GS,arcade,buildAc
  charging:()=>charging?max(.05,charge):0,dunk:()=>dunk,rmb:()=>rmbOn,free:(x,z)=>free(x,z),dunkReady:()=>dunkReady(),startDunk:()=>{startDunk();return dunk},reward:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}},knock:(d,v)=>{if(!fallT){fight.hitDir=d;knock(v);startFall()}}})
 const mrt=marti({scene,bank,chaos,notify,bag,kinds,P,scores,coins:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}}})
 // şakalar: kurbanın hareketi başka bir işteyken bozulmaz
-const bv1=new V(),bv2=new V(),kapali=()=>!!raid?.on||bm.on||!!G.foot?.match?.on||!!dalis?.on||garden&&!!G.zone&&!(pvp?.on||sak?.on||bk?.on||dol?.on)
+const bv1=new V(),bv2=new V(),kapali=()=>!!raid?.on||bm.on||!!G.foot?.match?.on||!!dalis?.on||garden&&!!G.zone&&!(pvp?.on||sak?.on||dol?.on)
 const bombaCtx={scene,cam,P,bank,chaos,net,notify:(t,ms)=>notify(t,ms),fight,G,hit:evHit,garden:()=>!!garden,
  yerY:(x,z,y)=>!evIc(x,z)&&!ok(x,z)?-120:evIc(x,z)?katMax(x,z,.02,y):0,
  gorunur:()=>page!=='intro'&&page!=='flight',ayakta:()=>fight.hp>0&&page!=='intro'&&page!=='flight'&&!masa?.seated&&!raid?.on&&!gmState.ghost,
- izin(b){if(page!=='play'||!fight.hp||task||seat||fallT||blackout||menuDef||view||climbT>0||masa?.isOpen||masa?.seated||skate.on||bmx.on||kanat.on||garden&&(G.riding||!G.ready)||(pvp?.frozen||sak?.frozen||bk?.on||dol?.on))return false;if(kapali()){if(b)notify('Burada bu silah kullanılmaz.',1200);return false}return true},
- kendine(n,y,k){if(gmState.god||(pvp?.frozen||sak?.frozen||bk?.on||dol?.on)||!fight.hp)return;n=Math.round(n*(pvp?.on?1:stats.mult.taken()));if(n<1)return;bank.play('hurt',{vol:n>=20?.6:.3});flash=max(flash,.2+n*.003);fight.hitDir={x:y.x,z:y.z};fight.hitPow=clamp(n/22,.35,1.6);fight.hurt=performance.now();fight.react=.4;fight.reactKind=1+Math.floor(Math.random()*4);chaos.floatText('-'+n,P.x,P.y+2.1,P.z,n>=30);damage(n,'bomba')},
- vur:(d,from)=>pvp?.vur(d,from),botlar:()=>(pvp?.on||sak?.on||bk?.on||dol?.on)?pvp.bots:[],botVur:(b,f,d)=>pvp.botVur(b,f,d),dusman:pid=>!!pvp?.can(pid),komsular:()=>garden?[]:rivals.list.map(n=>n.pos),
+ izin(b){if(page!=='play'||!fight.hp||task||seat||fallT||blackout||menuDef||view||climbT>0||masa?.isOpen||masa?.seated||skate.on||bmx.on||kanat.on||garden&&(G.riding||!G.ready)||(pvp?.frozen||sak?.frozen||dol?.on))return false;if(kapali()){if(b)notify('Burada bu silah kullanılmaz.',1200);return false}return true},
+ kendine(n,y,k){if(gmState.god||(pvp?.frozen||sak?.frozen||dol?.on)||!fight.hp)return;n=Math.round(n*(pvp?.on?1:stats.mult.taken()));if(n<1)return;bank.play('hurt',{vol:n>=20?.6:.3});flash=max(flash,.2+n*.003);fight.hitDir={x:y.x,z:y.z};fight.hitPow=clamp(n/22,.35,1.6);fight.hurt=performance.now();fight.react=.4;fight.reactKind=1+Math.floor(Math.random()*4);chaos.floatText('-'+n,P.x,P.y+2.1,P.z,n>=30);damage(n,'bomba')},
+ vur:(d,from)=>pvp?.vur(d,from),botlar:()=>(pvp?.on||sak?.on||dol?.on)?pvp.bots:[],botVur:(b,f,d)=>pvp.botVur(b,f,d),dusman:pid=>!!pvp?.can(pid),komsular:()=>garden?[]:rivals.list.map(n=>n.pos),
  firlat:(...a)=>firlat(...a),cek(x,z){if(page!=='play'||seat||task||masa?.isOpen)return;vx=clamp(vx+x,-14,14);vz=clamp(vz+z,-14,14);savrul=max(savrul,.12)},
  sarsil:v=>{if(!GS.reduceMotion)shake=max(shake,v)},
  canli(p,R,h){if(!garden){rivals.blast(p.x,p.z,R);dip.kav.alan(p,R,h);dip.son.alan(p)}const d=life.dog;if(d&&(d.monster?garden:true)){const q=d.base.position,l=q.distanceTo(p);if(l<R&&abs(q.y-p.y)<R)life.hit(max(.3,1-l/R),{x:(q.x-p.x)/(l||1),z:(q.z-p.z)/(l||1)},h*max(.2,1.15-l/R))}if(garden&&!G.zone)G.wild?.alan?.(p,R,h)},
@@ -2600,20 +2602,30 @@ arcade.dartYay=d=>{if(net.mode)bombaCtx.net.yakin('dt',d)};bombaCtx.net.on('dt',
 const bowling=makeBowling({chaos,net:bombaCtx.net,bank,P,yaw:()=>yaw,ad:pid=>pid?team.peers.get(pid)?.name||'Oyuncu':scores.me(),titre:k=>shake=max(shake,k),puan:bowlPuan,basili:()=>!!(keys.KeyW||keys.KeyS||keys.KeyA||keys.KeyD||joy[0]||joy[1]),elde:()=>bag.heldEntry()?.kind,nisan:()=>aiming,notify:(t,ms)=>notify(t,ms)})
 const bomba=makeBomba(bombaCtx);ozel=makeOzel(bombaCtx,bomba)
 const dip=makeDipDede({scene,cam,P,bank,chaos,notify,r,GS,saveGS,puf:bomba.puf,ortam:addEnv,cam34:glass,salla:v=>shake=max(shake,v),ac:()=>loud&&ac&&ac.state==='running'?ac:null,lambalar:circuits,setLight,digerleri:()=>[...team.peers.entries()].filter(([,q])=>!q.pose[8]).map(([pid,q])=>Object.assign(q.actor.object.position,{pid})),sakin:()=>GS.reduceMotion||calm.matches,
- mesgul:()=>!!(pvp?.on||sak?.on||bk?.on||dol?.on)||!!raid?.on||!!masa?.seated||!!masa?.isOpen||bm.on||!!dalis?.on||kanat.on||!!menuDef||!!task||arcade.oyunda,
- oyuncu:{fight,gorsel:(p,R)=>bomba.gorsel(p,R),kanat:()=>kanat,gece:()=>mode===2,odul:v=>{const n=Math.round((v.te-v.b)/100)/10;account.coins(400)?.catch?.(()=>{});chaos.event('dede',300,P);if(n>0)scores.submit('dede',n,n)},vur:(n,y)=>hurtPlayer(n,y,'dip'),firlat:(x,y,z)=>firlat(x,y,z,true),egil:()=>!!fight.egil,engel:(x,z)=>hit(objects,x,z,.02),rahatsiz:()=>page!=='play'||!!(pvp?.on||sak?.on||bk?.on||dol?.on)||!!raid?.on||!!masa?.seated||!!masa?.isOpen||bm.on||!!dalis?.on||kanat.on||!!task||!!seat||arcade.oyunda||gmState.ghost||gmState.god,isabet:()=>crossHit(),islat:()=>chaos.hooks.wet?.(P,.8)}})
+ mesgul:()=>!!(pvp?.on||sak?.on||dol?.on)||!!raid?.on||!!masa?.seated||!!masa?.isOpen||bm.on||!!dalis?.on||kanat.on||!!menuDef||!!task||arcade.oyunda,
+ oyuncu:{fight,gorsel:(p,R)=>bomba.gorsel(p,R),kanat:()=>kanat,gece:()=>mode===2,odul:v=>{const n=Math.round((v.te-v.b)/100)/10;account.coins(400)?.catch?.(()=>{});chaos.event('dede',300,P);if(n>0)scores.submit('dede',n,n)},vur:(n,y)=>hurtPlayer(n,y,'dip'),firlat:(x,y,z)=>firlat(x,y,z,true),egil:()=>!!fight.egil,engel:(x,z)=>hit(objects,x,z,.02),rahatsiz:()=>page!=='play'||!!(pvp?.on||sak?.on||dol?.on)||!!raid?.on||!!masa?.seated||!!masa?.isOpen||bm.on||!!dalis?.on||kanat.on||!!task||!!seat||arcade.oyunda||gmState.ghost||gmState.god,isabet:()=>crossHit(),islat:()=>chaos.hooks.wet?.(P,.8)}})
 const saka=makeSaka({korna:()=>dip.son.tepki(2,false),scene,cam,P,hero,bank,chaos,notify:(t,ms)=>notify(t,ms),ac:()=>loud?ac:null,ad:()=>team.myName()||account.profile().name||'Sen',peers:()=>team.peers,garden:()=>!!garden,
  gorunur:()=>page!=='intro'&&page!=='flight',hazir:()=>page==='play'&&fight.hp>0&&!blackout&&!fallT&&!task,zemin:p=>gndAt(p.x,p.z),
- mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!seat||!!dunk||!!swim||air||!!(pvp?.on||sak?.on||bk?.on||dol?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!dalis?.on||skate.on||bmx.on||kanat.on||garden&&!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding),
+ mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!seat||!!dunk||!!swim||air||!!(pvp?.on||sak?.on||dol?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!dalis?.on||skate.on||bmx.on||kanat.on||garden&&!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding),
  salla:n=>shake=max(shake,n),dondur:a=>{yaw+=a},dusur:()=>{if(!saka.mesgul())startFall()},dans:()=>doGesture(2)})
+// v65 bakkal kalktı: yarım kalan alışverişin parası bir kez geri verilir
+try{const n=JSON.parse(localStorage.getItem('gonenciyiz.sepet'))?.borc|0;localStorage.removeItem('gonenciyiz.sepet');if(n>0)setTimeout(()=>account.coins(n)?.catch?.(()=>{}),9000)}catch{}
+// v65 basılı tutunca uzayan osuruk
+osur=makeOsur({P,bank,scene,ac:()=>loud?ac:null,peers:()=>team.peers,garden:()=>!!garden,yon:()=>hero.rotation.y,kisa:z=>fart(z),bulut:fartBulut,koku:n=>smellAt(n),titret:v=>shake=max(shake,GS.reduceMotion?0:v),
+ gorunur:()=>page!=='intro'&&page!=='flight',hazir:()=>page==='play'&&fight.hp>0&&!blackout,duyma:p=>{const m=Math.hypot(p.x-P.x,p.y-P.y,p.z-P.z);return m>24?0:Math.min(1,1.15/(1+m*.16))*(1-m/24)},
+ gorsel(p,d){bomba.gorsel(p.clone().setY(p.y+.7),4.5,{renk:'#8a5a24'});for(let i=0;i<90;i++){const a=Math.random()*pi*2,v=2+Math.random()*7;chaos.bits.emit(p.x,p.y+.7,p.z,cos(a)*v,2+Math.random()*6,sin(a)*v,{color:i%3?'#5a3514':'#7c4d1e',s:.07+Math.random()*.1,life:1.6,g:9.8,d:.4,bounce:.2})}if(d!==undefined){currentMud().explode(p);fxs.boom();shake=max(shake,.9*max(.15,1-d/14))}},
+ patla(){if((pvp?.on||sak?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.icinde||masa?.seated||gmState.god){currentMud().explode(P);fxs.boom();shake=1.1;needs.poop=needs.pee=0;stuckT=16;dressDirt(hero,true);notify('Altına sıçtın.',2400);return}overload()},
+ vuruldu(p,d){if(!fight.hp||page!=='play'||gmState.god||pvp?.frozen||sak?.on)return;stuckT=16;dressDirt(hero,true);fxs.yuck();if(!saka.mesgul()&&d<3.2){const l=max(.3,d);vx+=(P.x-p.x)/l*5;vz+=(P.z-p.z)/l*5;startFall()}notify('Bok bombası! Üstün battı, duşa koş.',2600)}})
 masa=makeMasa({saka,bank,scene,cam,canvas,notify,icon,scores,P,team:()=>team,name:()=>team.myName()||account.profile().name||'Sen',inG:()=>garden,stand:()=>{if(seat)stand()},lock:()=>{if(page==='play'&&!coarse)lock()},unlock:()=>{clearInput();unlock()}})
-dalis=makeDalis({P,scene,parent:A,bank,scores,icon,hero,fight,cam,yaw:()=>yaw,busy:o=>garden||page!=='play'||!!(pvp?.on||sak?.on||bk?.on||dol?.on)||!!raid?.on||!fight.hp||!!task||!!seat||!!fallT||!!blackout||!!menuDef||skate.on||bmx.on||kanat.on||!!dunk||!o&&air,
+dalis=makeDalis({P,scene,parent:A,bank,scores,icon,hero,fight,cam,yaw:()=>yaw,busy:o=>garden||page!=='play'||!!(pvp?.on||sak?.on||dol?.on)||!!raid?.on||!fight.hp||!!task||!!seat||!!fallT||!!blackout||!!menuDef||skate.on||bmx.on||kanat.on||!!dunk||!o&&air,
  hold(){guardOff();setAim(false);if(charging){charging=false;chargeEl.hidden=true}clearInput();air=false;jump.reset();view=first=false;pitch=.16;closeMenu()},
  still(a,v=0){vx=vz=pace=0;air=a;vy=v;queued=0;turn=0;land=0;gndS=jumpBase=zoomLift=0;swim=0;fight.swim=0},
  input:()=>({x:clamp(joy[0]+(+!!keys.KeyD)-(+!!keys.KeyA),-1,1),z:clamp(joy[1]+(+!!keys.KeyW)-(+!!keys.KeyS),-1,1),sx:(+!!keys.ArrowRight)-(+!!keys.ArrowLeft),sz:(+!!keys.ArrowDown)-(+!!keys.ArrowUp),tuck:!!keys.Space,open:!!(keys.ShiftLeft||keys.ShiftRight||sprinting),pose:[1,2,3,4,5].find(i=>keys['Digit'+i])||0}),
  press(k){keys[k]=true},warp:(x,z,y)=>pvpCtx.warp(x,z,y),shake:v=>shake=max(shake,v),splash:k=>{fxs.splash(min(1.3,k))},hurt:n=>hurtPlayer(n/PVE,{x:0,z:1},'dusme'),die:()=>damage(999,'dusme'),done:(n,t)=>{if(n>=800)account.reward(2048);if(net.mode)net.send('dalis',{n,t})}})
 net.on('dalis',(d,from)=>{const q=team.peers.get(from);if(q&&Number.isFinite(+d?.n))notify(q.name+' '+Math.round(d.n)+' puanlık atladı.',2200)})
 G.pvpCast=(o,d,m)=>{const a=pvp.cast(o,d,m),b=bomba?.cast(o,d,m);return a&&(!b||a.D<b.D)?a:b};G.fired=(k,m,e)=>pvp.fired(k,m,e);G.pvpMini=(g,z)=>pvp.mini(g,z);G.pvpOn=()=>pvp.on
+// Harita: PvP'de yalnız takım, saklambaçta kimse. no: odadaki sıra, renk herkeste aynı
+G.kisiler=()=>{if(!net.mode||sak?.on)return [];const L=[...team.peers.values()],sira=[net.pid,...L.map(q=>q.pid)].sort();return L.filter(q=>q.x?.z!=='esya'&&pvp.mates(q.pid)).map(q=>{const o=q.actor?.object.position,g=!!q.pose[8],z=q.x?.z,p=q.vis&&o?o:{x:q.pose[0],z:q.pose[2]};return {pid:q.pid,ad:q.name,no:sira.indexOf(q.pid),x:p.x-1000,z:p.z-1000,yon:q.actor?.object.rotation.y||0,burada:g&&!z,nerede:!g?'Kartal':z?(G.zones?.list.find(k=>String(z).startsWith(k.id))?.name||'içeride'):'',wp:Array.isArray(q.x?.wp)&&Number.isFinite(q.x.wp[0])&&Number.isFinite(q.x.wp[1])?q.x.wp:null}})}
 G.mapOthers=()=>Array.from(team.peers.values()).filter(q=>q.pose[8]&&!(q.x?.z)&&pvp.mates(q.pid)).map(q=>q.pose)
 G.onReady=E=>{kanat.hazir();const o=1000,add=(x,z,ry,h,n,t)=>{seats.push([x+o,z+o,ry,h+.0,n,t]);return seats.length-1};for(const q of E.seats)add(q[0],q[1],q[2],q[3]+.21,q[4],q[5]);for(const q of E.screens)tv.addLocal({slot:q.slot,name:q.name,point:[q.point[0]+o,q.point[1],q.point[2]+o],front:q.front,width:q.width,range:q.range,reach:q.slot==='g_mutfak'?2.3:3.6,zone:q.slot==='g_mutfak'?'mutfak':'salon'});tv.addLocal({slot:'g_hoparlor',name:'Balkon hoparlörleri',audio:true,point:[o-.6,1.4,o-5.95],spots:[[o-2.12,1.1,o-5.95],[o+.92,1.1,o-5.95]],front:[0,1],width:.5,range:9});G.speakerLevel=()=>tv.level()
  G.sitTag=()=>seat&&garden?seats[seat][5]||'':''
@@ -2650,7 +2662,7 @@ function bmxParkStep(dt){if(bmxP&&((bmxP.t-=dt)<0||bmxP.g!==garden))bmxTopla()}
 function bmxBin(aci){
  if(bmx.on){if(typeof aci==='number'){Object.assign(bmx.S,{h:aci,s:0,air:false,egim:0,eg:0});hero.rotation.y=yaw=aci}return}
  if(page!=='play'||!fight.hp||fallT||blackout||air)return
- if((pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on||masa?.seated||dalis?.on||garden&&(G.etk?.cur&&!G.etk.cur.bmx||G.fun?.run.on||G.riding))return notify('Önce süren işi bitir.',1400)
+ if((pvp?.on||sak?.on||dol?.on)||raid?.on||bm.on||G.foot?.match?.on||masa?.seated||dalis?.on||garden&&(G.etk?.cur&&!G.etk.cur.bmx||G.fun?.run.on||G.riding))return notify('Önce süren işi bitir.',1400)
  if(kanat.on)return
  if(swim||garden&&G.zone)return notify('Burada bisiklete binilmez.',1400)
  if(task)endTask(true);if(seat)stand();if(skate.on)skate.stop(true);setAim(false);guardOff();closeMenu();if(first)first=false
@@ -2667,7 +2679,7 @@ function bmxIn(){
 // ── kanat (v27)
 const kanat=makeKanatOyun({P,hero,cam,scene,A,B,G,bank,chaos,scores,notify,fight,garden:()=>garden,basilan:(x,z)=>basilan(x,z),yaw:()=>yaw,setYaw(y,p){yaw=y;pitch=p},mod:()=>mode,gece:()=>mode===2,yagmur:()=>weather===1||weather===4,sakin:()=>calm.matches||GS.reduceMotion,
  disari:()=>P.z<0||P.x>9||kanat.on,gemiler:()=>updateCoast.gemiler,dede:(x,z)=>dip.son.yuzey(x,z),dedeDost:()=>dip.son.S.dost,dedeTepe:o=>dip.son.tepe(o),kuleTop:()=>G.poi.TOP,sutun:()=>{const S=G.F.SPIRE;return {x:S.x,z:S.z,y:G.F.ground(S.x,S.z)+TOPH}},kisi:id=>team.peers.get(id),
- mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!dunk||!!swim||!!(pvp?.on||sak?.on||bk?.on||dol?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!dalis?.on||skate.on||bmx.on||garden&&!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding)||G.busy,
+ mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!dunk||!!swim||!!(pvp?.on||sak?.on||dol?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!dalis?.on||skate.on||bmx.on||garden&&!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding)||G.busy,
  temiz(){if(seat)stand();guardOff();setAim(false);closeMenu();jump.reset();view=first=false;queued=0;swim=climbT=0;fight.swim=fight.climb=0;land=0},
  yon(h,p,dt){if(performance.now()-lastMove>900){const k=1-Math.exp(-dt*3.2);yaw+=Math.atan2(sin(h-yaw),cos(h-yaw))*k;pitch+=(p-pitch)*k}},
  yere(suda){if(suda){air=false;vy=0;jump.reset();jumpBase=basilan(P.x,P.z)}else yere();vx=vz=0;pitch=min(pitch,.3)},kos(v){air=false;vx=-sin(hero.rotation.y)*v;vz=-cos(hero.rotation.y)*v;land=1;footfall(true)},yuvarla(){rollT=.6;fight.roll=.6;air=false},
@@ -2682,7 +2694,7 @@ function kanatStep(dt,x,z){
 let bmxZ=0
 function bmxStep(dt,x,z){
  const S=bmx.S,su=garden&&G.ready&&G.water(P.x,P.z)
- if(garden&&G.zone||(pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on){bmx.stop(true);yere();return false}
+ if(garden&&G.zone||(pvp?.on||sak?.on||dol?.on)||raid?.on){bmx.stop(true);yere();return false}
  if(su&&P.y<su.w+.05&&(su.pool||su.depth>.4)){bmx.suya();yere();bmxBirak(bmxKuru);return false}
  if(!su&&!S.air)bmxKuru=[P.x,P.y,P.z,S.h]
  if(queued>0){queued=0;bmx.bosluk(true);bmxZ=.3}if(bmxZ>0&&(bmxZ-=dt)<=0)bmx.bosluk(false)
@@ -2749,7 +2761,7 @@ function toss(e){
 // v41: patlama, zıpzıp ve kanca oyuncuyu havaya atar; havada tuşlar savrulmayı az değiştirir
 let savrul=0
 function firlat(x,y,z,yum){
- if(!fight.hp||gmState.ghost||page!=='play'||seat||task&&!mobileTask()||fallT||menuDef||masa?.isOpen||dalis?.on||raid?.on||climbT>0||garden&&G.riding||(pvp?.frozen||sak?.frozen||bk?.on||dol?.on))return
+ if(!fight.hp||gmState.ghost||page!=='play'||seat||task&&!mobileTask()||fallT||menuDef||masa?.isOpen||dalis?.on||raid?.on||climbT>0||garden&&G.riding||(pvp?.frozen||sak?.frozen||dol?.on))return
  if(skate.on)skate.bail('Patladı');if(bmx.on)bmx.bail('Patladı');if(kanat.on)kanat.kes();if(bomba.kancada)bomba.kancaBirak()
  const k=swim?.4:1,g=basilan(P.x,P.z);vx=clamp(vx+x*k,-24,24);vz=clamp(vz+z*k,-24,24);savrul=1.1;const v=max(air?vy:0,0)*.4+y*k;if(swim&&v<6)return
  swim=0;fight.swim=0;jump.reset();jump.count=1;jump.y=max(.02,P.y-g);jump.org=jump.y;jump.speed=min(20,v);jumpBase=g;air=true;egilKilit=false;if(yum)yumusak=true
@@ -2796,7 +2808,7 @@ function physics(dt){
  yaw+=dt*2.05*((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))
  // kapı kanadı ya da eşya içine sıkışınca en yakın boşluğa kay
  if(!seat&&(!task||mobileTask())&&(!air||vy<0)&&!swim&&!climbT&&!free(P.x,P.z)){for(let k=1;k<1750;k++){const a=k*2.399,d=.06*Math.sqrt(k)*1.6,nx=P.x+cos(a)*d,nz=P.z+sin(a)*d;if(free(nx,nz)){const q=min(1,dt*9);P.x+=(nx-P.x)*q+(nx-P.x)/d*.004;P.z+=(nz-P.z)*q+(nz-P.z)/d*.004;break}}}
- if(menuDef||task&&!mobileTask()||seat||(pvp?.frozen||sak?.frozen||bk?.on||dol?.on)||raid?.frozen||garden&&G.dondur){queued=0;if((pvp?.frozen||sak?.frozen||bk?.on||dol?.on)||raid?.frozen||garden&&G.dondur){pace=vx=vz=0}return}
+ if(menuDef||task&&!mobileTask()||seat||(pvp?.frozen||sak?.frozen||dol?.on)||raid?.frozen||garden&&G.dondur){queued=0;if((pvp?.frozen||sak?.frozen||dol?.on)||raid?.frozen||garden&&G.dondur){pace=vx=vz=0}return}
  if(garden&&G.riding){const q=queued>0;queued=0;if(view&&(x||z))toggle();const s=G.wild.ride(dt,clamp(x,-1,1),clamp(z,-1,1),!!(keys.ShiftLeft||keys.ShiftRight||sprinting),q);pace=s.pace;fight.hoof=walked;vx=-sin(hero.rotation.y)*pace;vz=-cos(hero.rotation.y)*pace;turn=0;air=false;walked+=pace*dt;if(pace>1&&performance.now()-lastMove>700&&!GS.reduceMotion)yaw+=Math.atan2(sin(hero.rotation.y-yaw),cos(hero.rotation.y-yaw))*min(1,dt*1.9);zoomLift=follow(zoomLift,P.y+(fight.zip?.1:.62),dt,10);gndS=zoomLift;jumpBase=P.y;return}
  if(kanat.on&&kanatStep(dt,x,z))return
  if(bmx.on&&bmxStep(dt,x,z))return
@@ -2872,7 +2884,7 @@ function physics(dt){
  }
  zoomLift=follow(zoomLift,P.y,dt,14)
 }
-function panelUp(){return bk?.isOpen||sak?.isOpen||G.foot?.match?.open_||pvp?.isOpen||raid?.isOpen||bm.isOpen||masa?.isOpen}
+function panelUp(){return sak?.isOpen||G.foot?.match?.open_||pvp?.isOpen||raid?.isOpen||bm.isOpen||masa?.isOpen}
 const crossEl=document.createElement('div');crossEl.id='cross';crossEl.innerHTML='<svg viewBox="-60 -60 120 120" aria-hidden="true"></svg><span></span>';document.body.append(crossEl)
 function crossDraw(){
  const k=GS.xStyle||'nokta',z=GS.xSize??1,g=(GS.xGap??1)*4*z,w=GS.xWidth??2,l=7*z,c=GS.xColor||'#ffffff',R=(x,y,a,b)=>`<rect x="${x}" y="${y}" width="${a}" height="${b}" fill="${c}"/>`
@@ -2933,7 +2945,7 @@ function hud(){
  {const h=bag.heldEntry();const t=(h.kind==='gear'?gearName():kinds[h.kind].name)+(h.left!=null?' %'+Math.round(h.left*100):'');if($('held').textContent!==t)$('held').textContent=t}
  $('reticle').hidden=currentGear()!==3||!!task||!!seat;$('down').hidden=hp>0
  $('damage').style.opacity=flash>0?1:0
-$('down').style.visibility=(pvp?.on||sak?.on||bk?.on||dol?.on)||raid?.on?'hidden':''
+$('down').style.visibility=(pvp?.on||sak?.on||dol?.on)||raid?.on?'hidden':''
  if(hp===0&&!raid?.on)$('down').textContent='Yeniden doğuyorsun · '+max(1,Math.ceil((respawn-performance.now())/1000))
  if(garden&&Math.hypot(P.x-BAG[0],P.z-BAG[1])<2.6)$('held').textContent='Antrenman · '+bagHp+' / 100'
 
@@ -2996,7 +3008,6 @@ function camera(dt){
  if(dalis?.cam(cam,dt,yaw,pitch)){shade.visible=false;return}
  if(kanat.kamera(cam,dt,yaw,pitch)){shade.visible=false;smoothedDistance=3.5;fovBase=cam.fov;return}
  if(dip.kav.tutuldu&&P.y>2&&!first){const b=dip.kav.uzaklik(dt);hero.visible=true;shade.visible=false;cam.position.set(P.x+sin(yaw)*cos(pitch)*b,max(1.2,P.y+1.5+sin(pitch)*b),P.z+cos(yaw)*cos(pitch)*b);if(cam.position.z>-.6)cam.position.z=-.6;cam.rotation.set(-pitch,yaw,0,'YXZ');cam.fov=70;cam.updateProjectionMatrix();smoothedDistance=3.5;fovBase=cam.fov;return}
- if(bk?.kamera(cam,dt)){hero.visible=shade.visible=true;fovBase=cam.fov;first=false;return}
  {const k=dol?.kamera(cam,dt);if(k){hero.visible=k===2;shade.visible=false;fovBase=cam.fov;first=false;smoothedDistance=3.5;return}}
  if(sak?.kamera(cam,dt)){hero.visible=shade.visible=Math.hypot(cam.position.x-P.x,cam.position.z-P.z)>1.2;fovBase=cam.fov;return}
  if(arcade.kamera(cam,dt)){shade.visible=hero.visible=false;fovBase=cam.fov;return}
@@ -3190,15 +3201,15 @@ function frame(now){
  world(dt,now)
  const altim=basilan(P.x,P.z);shade.position.set(P.x,swim?swimW+.01:garden||altim>.05?altim+.02:(abs(P.x-cx)<2.53&&abs(P.z-cz)<2.98)?.038:0,P.z);shade.scale.setScalar(1+max(0,P.y-altim)*.45)
  // bir süre hasar almayınca can kendiliğinden dolar
- if(fight.hp&&fight.hp<100&&!srv()&&!pvp?.noRegen&&!raid?.on){const t=performance.now()-Math.max(fight.hurt||0,lastHurt);if(t>((pvp?.on||sak?.on||bk?.on||dol?.on)?6000:7000)&&(page==='play'||(pvp?.on||sak?.on||bk?.on||dol?.on)))fight.hp=Math.min(100,fight.hp+dt*(((pvp?.on||sak?.on||bk?.on||dol?.on)?4:2.4)+(stats.perk('dayanik',20)?1:0)))}
+ if(fight.hp&&fight.hp<100&&!srv()&&!pvp?.noRegen&&!raid?.on){const t=performance.now()-Math.max(fight.hurt||0,lastHurt);if(t>((pvp?.on||sak?.on||dol?.on)?6000:7000)&&(page==='play'||(pvp?.on||sak?.on||dol?.on)))fight.hp=Math.min(100,fight.hp+dt*(((pvp?.on||sak?.on||dol?.on)?4:2.4)+(stats.perk('dayanik',20)?1:0)))}
  if(garden&&stats.perk('hayvan',20)&&life.dog&&!life.dog.monster&&Math.random()<dt)G.wild?.shoo?.(life.dog.base.position,9)
  shotRel=max(0,shotRel-dt);aimUpdate();gunStep();eTick()
  // güç dolar, sonra geri iner; tutmaya devam edilirse salınır
  if(charging){chargeT+=dt;const u=(chargeT*1.02)%2;charge=u<1?u:2-u;chargeEl.firstChild.style.width=charge*100+'%';if(!keys.KeyH&&!mouseHeld)chargeRelease()}
- if(pace>.4||air||seat||task)customClip=null;emoteNow=sak?.cay||bk?.yolcu||dol?.on&&!dol.duruyor?{clip:'Sitting_Idle_Loop',rate:1}:null
+ if(pace>.4||air||seat||task)customClip=null;emoteNow=sak?.cay||dol?.on&&!dol.duruyor?{clip:'Sitting_Idle_Loop',rate:1}:null
  if(customClip&&page==='play'){const c=kitClips[customClip.clip];customClip.t+=dt;if(c&&!/Idle|ing$|Loop|Pose|Crouching|Sneaking|Crawling|Holding/.test(customClip.clip)&&customClip.t>c.duration+.1)customClip=null;else emoteNow={clip:customClip.clip,rate:1}}
  if(garden&&G.poz&&page==='play')emoteNow={clip:G.poz,rate:1}
- egilSil();camera(dt);sak?.kare(dt);bk?.kare(dt);masa.view(cam,dt);G.foot?.match.isaret(cam);bm.isaret(cam);if(arr)flyStep(dt);if(window.__camAt){const c=window.__camAt;cam.fov=c[6]||45;cam.updateProjectionMatrix();cam.position.set(c[0]+1000,c[1],c[2]+1000);cam.lookAt(c[3]+1000,c[4],c[5]+1000)}if(window.__front){const f=hero.rotation.y+(window.__front.a??.6),R=window.__front.r??1.7,y=window.__front.y??1.25;hero.visible=true;cam.fov=45;cam.updateProjectionMatrix();cam.position.set(P.x-sin(f)*R,P.y+y+.15,P.z-cos(f)*R);cam.lookAt(P.x,P.y+y,P.z)}rivals.hud(cam);life.hud(cam,garden&&page==='play');if(fight.react>0)fight.react-=dt;rain();snow?.update(cam,time.value,weather===3&&!(garden&&G.ready&&G.roofed(P.x,P.z)),garden,dt,r.domElement.height)
+ egilSil();camera(dt);sak?.kare(dt);masa.view(cam,dt);G.foot?.match.isaret(cam);bm.isaret(cam);if(arr)flyStep(dt);if(window.__camAt){const c=window.__camAt;cam.fov=c[6]||45;cam.updateProjectionMatrix();cam.position.set(c[0]+1000,c[1],c[2]+1000);cam.lookAt(c[3]+1000,c[4],c[5]+1000)}if(window.__front){const f=hero.rotation.y+(window.__front.a??.6),R=window.__front.r??1.7,y=window.__front.y??1.25;hero.visible=true;cam.fov=45;cam.updateProjectionMatrix();cam.position.set(P.x-sin(f)*R,P.y+y+.15,P.z-cos(f)*R);cam.lookAt(P.x,P.y+y,P.z)}rivals.hud(cam);life.hud(cam,garden&&page==='play');if(fight.react>0)fight.react-=dt;rain();snow?.update(cam,time.value,weather===3&&!(garden&&G.ready&&G.roofed(P.x,P.z)),garden,dt,r.domElement.height)
  skate.frame(dt,page!=='play');bmx.frame(dt);kanat.guncel(dt,time.value);bmxParkStep(dt);GONENCIYIZ_CANLI.park(team.peers);guardStep(dt);mopStep(dt);if(walked>4){scores.stat('walk',Math.round(walked));walked=0}
  gunTick(dt);if(!islakG&&G.ready){islakG=true;streamer.ekle((x,z)=>G.indoor(x,z));const M=G.H.MAT;islak.ekle(M.stone,M.deck,M.roof,M.conc,M.asph)}islak.guncel(dt,weather);if(!garden&&shadeA.angleTo(sunDir)>.004){shadeA.copy(sunDir)}
  if(garden&&G.ready){G.light(sun,sunDir,P);G.sky(scene,hemi,base.hemi,mode,weather,dt,P,gun.v);G.update(dt,{P,page,mode,weather,gun:gun.v,sunDir,sunColor:sun.color,sunI:sun.intensity/2.8,night:mode===2,pace,yaw,scene,gs:GS,vx,vz})}
@@ -3210,7 +3221,7 @@ function frame(now){
  hall.visible=A.visible&&(!!gl||page==='flight'||cam.position.z>-.5||cam.position.x>6||cam.matrixWorld.elements[10]<.7)
  if(A.visible){updateCoast(time.value,outsideVisible(),cam);ilk.gemiler(updateCoast.gemiler)}
  sky.update(time.value);scene.userData.indoor=garden?G.ready&&G.indoor(P.x,P.z):P.z>0&&P.x<9
- GONENCIYIZ_ORTAK.kare(sim);team.render(sim,cam,time.value,garden,page==='play'||page==='tv'||page==='pause');saka.update(sim);displayMedia()
+ GONENCIYIZ_ORTAK.kare(sim);team.render(sim,cam,time.value,garden,page==='play'||page==='tv'||page==='pause');saka.update(sim);osur.update(sim);saglamBak(sim);displayMedia()
  {
   const inside=garden?G.ready&&G.roofed(cam.position.x,cam.position.z):cam.position.z>0&&cam.position.x<9.1&&cam.position.x> -9.1&&cam.position.z<24.1
   lensWet+=(((weather===1?.75:weather===4?1:0)*(inside?0:1))-lensWet)*min(1,dt*1.5)
@@ -3228,8 +3239,27 @@ function frame(now){
 }
 requestAnimationFrame(frame)
 // ===== GM kancaları, dünya efektleri, gizli şeyler =====
+// v65 GM'den gelen iş: hedefin kendi oyununda yapılır. '_gm' iletisini yalnız sunucu üretir (sunucu/oda.js → gmYap)
+async function gmGeldi(is,v){
+ if(page==='intro'||page==='flight')return
+ if(is==='iyi'){if(!fight.hp){if(raid?.on||pvp?.on)return;revive()}fight.hp=100;Object.assign(needs,{hunger:0,thirst:0,pee:0,poop:0});stuckT=0;cleanBlobs(hero);force=true;notify('Canın doldu.',1500);return}
+ if(is==='esya'){const k=v?.k;if(!Object.hasOwn(kinds,k)||k==='fist'||k==='gear')return;if(bag.kept)return notify('GM eşya yolladı ama maçtasın.',2000)
+  if(!bag.space())for(let i=19;i>=0;i--)if(i!==bag.held&&bag.drop(i))break
+  if(bag.add(k,true)>=0){bank.play('ui_confirmation_002',{vol:.45});notify(kinds[k].name+' geldi.',1600)}return}
+ if(is!=='isin'||!v)return
+ if(!fight.hp&&!raid?.on&&!pvp?.on)revive()
+ for(let i=0,e;i<5&&(e=etkinlikte());i++){if(garden&&G.zone)G.zones.leave();else e[1]();await new Promise(q=>setTimeout(q,60))}
+ if(typeof v.yer==='string')gmIsin(v.yer)
+ else{const {x,z}=v;if(!Number.isFinite(x)||!Number.isFinite(z))return
+  if(v.g){if(abs(x-1000)>420||abs(z-1000)>280)return;if(!garden){await travel(true);flyEnd()}if(!garden)return}else{if(abs(x)>70||abs(z)>70)return;if(garden)reset('terrace')}
+  let en=[x,z];for(let r=0;r<4&&!ok(en[0],en[1]);r+=.5)for(let a=0;a<8;a++){const q=[x+cos(a*pi/4)*(r+.5),z+sin(a*pi/4)*(r+.5)];if(ok(...q)){en=q;break}}
+  pvpCtx.warp(en[0],en[1],yaw)}
+ for(let i=0;i<40;i++)chaos.sparks.emit(P.x+(Math.random()-.5),P.y+Math.random()*2,P.z+(Math.random()-.5),0,1.5+Math.random()*2,0,{color:'#ffd23a',s:.06,life:.8,g:0,d:1});bank.play('ui_maximize_006',{vol:.4});notify('Işınlandın.',1400)
+}
+net.on('_gm',d=>{if(d&&typeof d==='object')gmGeldi(d.is,d.v)?.catch?.(e=>console.error('gm',e))})
+
 function gmHooks(){
- const spots=[['terrace','Teras · 34. kat'],['living','Salon'],['table','Cam kenarı masa'],['kitchen','Mutfak · buzdolabı'],['study','Bilgisayarlı oda'],['bedroom','Yatak odası'],['side','Yan teras'],['garden','Gönen · otopark'],['g_ev','Gönen · balkon'],['g_poligon','Gönen · poligon'],['g_basket','Gönen · basket sahası'],['g_koy','Gönen · köy'],['g_gol','Gönen · göl'],['g_mera','Gönen · mera'],['g_kamp','Gönen · kamp'],['g_kule','Gönen · kule'],['g_cember','Gönen · taş çember'],['g_in','Gönen · kurt ini'],['g_kulube','Gönen · kulübe'],['g_asansor','Gönen · asansör'],['g_zindan','Gönen · mahzen'],['g_magara','Gönen · kristal mağara'],['g_maden','Gönen · eski maden'],['roof','Çatı (hayalet modunda gez)']].map(([id,name])=>({id,name}))
+ const spots=[['terrace','Kartal · teras'],['living','Salon'],['table','Cam kenarı masa'],['kitchen','Mutfak · buzdolabı'],['study','Bilgisayarlı oda'],['bedroom','Yatak odası'],['side','Yan teras'],['garden','Gönen · otopark'],['g_ev','Gönen · balkon'],['g_poligon','Gönen · poligon'],['g_basket','Gönen · basket sahası'],['g_koy','Gönen · köy'],['g_gol','Gönen · göl'],['g_mera','Gönen · mera'],['g_kamp','Gönen · kamp'],['g_kule','Gönen · kule'],['g_cember','Gönen · taş çember'],['g_in','Gönen · kurt ini'],['g_kulube','Gönen · kulübe'],['g_asansor','Gönen · asansör'],['g_zindan','Gönen · mahzen'],['g_magara','Gönen · kristal mağara'],['g_maden','Gönen · eski maden'],['roof','Çatı (hayalet modunda gez)']].map(([id,name])=>({id,name}))
  return {
   spots,
   state:()=>({hp:Math.ceil(fight.hp),drunk,high,...gmState,...needs,smell:max(smell.wc,smell.bath)}),
@@ -3237,7 +3267,8 @@ function gmHooks(){
    if(key==='drunk'){drunk=v;return}
    if(key==='high'){pendingHigh=0;high=v;return}
    if(key in needs){needs[key]=v;if(key==='poop'&&v>=100&&fight.hp&&task!==6)overload();return}
-   if(['slow','gravity','disco'].includes(key))sharedEffect(key,v)
+   if(['slow','gravity','disco','sakin'].includes(key))sharedEffect(key,v)
+   if(key==='sakin')lifeRef?.sakinles(v)
    gmState[key]=v
    if(key==='scale')hero.scale.setScalar(v)
    if(key==='gravity')jump.g=[18.9,3.1,7.2,34][v]
@@ -3245,13 +3276,27 @@ function gmHooks(){
    if(key==='disco'&&!v)circuits.forEach(q=>{q.glow.color.set(q.on?0xffebbb:0x939399);q.lamp.color.set(0xffce8a)})
    force=true
   },
-  teleport(id){
+  teleport:gmIsin=id=>{
    const g={g_ev:[-.6,-.6,0],g_basket:[28,-6.4,0],g_koy:[156,-18,-1.57],g_gol:[-289.6,-38.4,-1.57],g_mera:[-292,58,3.14],g_kamp:[-126,173,0],g_kule:[-399.4,124.9,-1.57],g_cember:[-192,-92,0],g_in:[-14,-190,0],g_kulube:[-4,210,3.14],g_poligon:[44.3,24.6,1.57],g_asansor:[-168,87,0],g_zindan:[-72,-174,0],g_magara:[-336,-108,0],g_maden:[-240,177,0]}[id]
    if(id==='garden'||g){const go=()=>{if(!g||!garden)return;P.set(g[0]+1000,0,g[1]+1000);P.y=zoomLift=jumpBase=gndAt(P.x,P.z);yaw=g[2];hero.rotation.y=yaw;force=true};if(garden){reset('garden');go()}else{travel(true).then(go)}return}
    const at={kitchen:[7.45,0,6.4,-1.57],study:[5.6,0,13.2,3.14],bedroom:[5,0,19.4,3.14],side:[10.2,0,10,0],roof:[0,3.82,4,0]}[id]
    reset(id==='garden'?'garden':at?'terrace':id)
    if(at){P.set(at[0],at[1],at[2]);yaw=at[3];hero.rotation.y=yaw;if(id==='roof'){gmState.ghost=true;notify('Çatıdasın. Hayalet modu açıldı.',2200)}}
    force=true
+  },
+ // v65 başka oyuncular: iş sunucudan geçer, sunucu GM hesabını denetler
+  kisiler:()=>net.mode==='oda'?[...team.peers.values()].filter(q=>!q.bot).map(q=>({pid:q.pid,ad:q.name})):[],
+  esyalar:()=>Object.keys(kinds).filter(k=>!['fist','gear','zkilic','zarbalet','zasa'].includes(k)).map(k=>({k,ad:kinds[k].name,img:itemImg(k)})),
+  isaretVar:()=>!!G.isaret,
+  async yap(kime,is,v){
+   if(kime!=='hepsi')return kime==='ben'?gmGeldi(is,v):net.gmYap(kime,is,v)
+   const uzak=net.mode==='oda'&&team.peers.size?net.gmYap('hepsi',is,v):null;await uzak;return gmGeldi(is,v)
+  },
+  yer(id){ // GM ekranındaki hedef → yollanacak yer
+   if(id==='yanim'){if(garden&&G.zone)throw Error('Zindanın içine ışınlanamaz.');return {g:garden?1:0,x:+P.x.toFixed(2),z:+P.z.toFixed(2)}}
+   if(id==='isaret'){if(!G.isaret)throw Error('Önce haritada (M) bir yere tıkla.');return {g:1,x:G.isaret.x+1000,z:G.isaret.z+1000}}
+   if(id.startsWith('p:')){const q=team.peers.get(id.slice(2));if(!q)throw Error('Oyuncu odada değil.');if(q.x?.z&&q.x.z!=='esya')throw Error(q.name+' zindanda, yanına ışınlanamaz.');return {g:q.pose[8]?1:0,x:+q.pose[0].toFixed(2),z:+q.pose[2].toFixed(2)}}
+   return {yer:id}
   },
   heal(){sharedEffect('heal');fight.hp=100;force=true},
   kill(){sharedEffect('kill');if(gmState.god)gmState.god=false;fight.hp=0;flash=.38;respawn=performance.now()+3600;force=true},
@@ -3263,7 +3308,8 @@ function gmHooks(){
   confetti(){if(!sharedEffect('confetti'))burst()},
   clearAll(){
    sharedEffect('reset');if(gmState.auto)account.stopClock()
-   Object.assign(gmState,{auto:false,disco:false,slow:false,god:false,ghost:false,speed:1,jump:1,scale:1,gravity:0})
+   lifeRef?.sakinles(false)
+   Object.assign(gmState,{sakin:false,auto:false,disco:false,slow:false,god:false,ghost:false,speed:1,jump:1,scale:1,gravity:0})
    hero.scale.setScalar(1);jump.g=18.9;jump.boost=1;drunk=high=pendingHigh=0
    circuits.forEach(q=>{q.glow.color.set(q.on?0xffebbb:0x939399);q.lamp.color.set(0xffce8a)})
    force=true
@@ -3326,7 +3372,7 @@ function help(){$('helpCard').hidden=!$('helpCard').hidden}
 $('helpBtn').onclick=help;$('helpCard').onclick=e=>{if(e.target.closest('[data-close]'))help()}
 setTimeout(kat,5000)
 pencereler({bank,sakin:()=>GS.reduceMotion})
-window.__dbg={bk,dol,sak,dip,bowling,get ozel(){return ozel},bomba,bombaCtx,firlat,saka,ilk,islak,vurul:(...a)=>hurtPlayer(...a),evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
+window.__dbg={account,dol,sak,dip,bowling,get ozel(){return ozel},bomba,bombaCtx,firlat,saka,osur,ilk,islak,vurul:(...a)=>hurtPlayer(...a),evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
  fight,seats,reset,sit,stand,ok,free,kinds,mini,cam,toilets,beds,showers,GS,startTask,endTask,useHeld,gmState,page:()=>page,get pitch(){return pitch},set pitch(v){pitch=v},get swim(){return swim},get riding(){return G.riding},get menu(){return menuDef?.title||''},setPage,get aiming(){return aiming},setNeed(k,v){needs[k]=v},get fightNow(){return fight},
  state:()=>({task,seat,page,hits,weather,mode,garden,drunk,high,fallT,blackout,air,pace,hp:fight.hp,elapsed,sunI:sun.intensity,fog:scene.fog.density,drops:drops.visible,t:time.value})}
 

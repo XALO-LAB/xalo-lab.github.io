@@ -3,15 +3,16 @@ import {icon} from './icons.js'
 export function adminPanel($,gm){
  const panel=$('adminPanel'),body=$('adminBody'),tabs=$('adminTabs'),log=$('adminStatus')
  const sections={
-  world:['Dünya','globe'],player:['Oyuncu','person-standing'],money:['Ekonomi','coins'],fun:['Eğlence','party-popper'],online:['Çevrimiçi','users']
+  world:['Dünya','globe'],player:['Oyuncu','person-standing'],money:['Ekonomi','coins'],fun:['Eğlence','party-popper'],online:['Oyuncular','users']
  }
- let current='world'
+ let current='world',kime='ben',nereye='yanim',ara=''
  const say=msg=>{log.textContent=msg;log.classList.remove('pulse');void log.offsetWidth;log.classList.add('pulse')}
  const row=(label,inner,hint='')=>'<div class="gmRow"><span>'+label+(hint?'<small>'+hint+'</small>':'')+'</span><div>'+inner+'</div></div>'
  const btn=(id,text,ic='',cls='')=>'<button type="button" id="'+id+'" class="'+cls+'">'+(ic?icon(ic):'')+text+'</button>'
  const toggle=(id,on)=>'<button type="button" role="switch" id="'+id+'" class="switch" aria-checked="'+(!!on)+'"><i></i></button>'
  const slider=(id,min,max,step,val,fmt)=>'<input type="range" id="'+id+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+val+'"><output id="'+id+'Out">'+fmt(val)+'</output>'
  const select=(id,opts,sel)=>'<select id="'+id+'">'+opts.map((o,i)=>'<option value="'+i+'"'+(i===sel?' selected':'')+'>'+o+'</option>').join('')+'</select>'
+ const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')
  const x=v=>(+v).toFixed(1)+'×',pct=v=>Math.round(v*100)+'%'
  function render(){
   const s=gm.state()
@@ -26,6 +27,7 @@ export function adminPanel($,gm){
    html+='<div class="gmActions">'+btn('gmApplyWorld','Saat ve havayı uygula','cloud-lightning','hot')+'</div>'
    html+=row('Otomatik gün döngüsü',toggle('gmAuto',s.auto),'24 saat 24 dakikada döner; gece daha kısa')
    html+=row('Otomatik hava',toggle('gmHava',s.oh),'Gün içinde açık, yağmur, sis, kar')
+   html+=row('Alice sakin',toggle('gmSakin',s.sakin),'Kızmaz, canavara dönüşmez. Canavarsa eski haline döner')
    html+=row('Yerçekimi',select('gmGravity',['Normal','Ay','Mars','Ağır'],s.gravity))
    html+=row('Tüm ışıklar',btn('gmLightsOn','Aç','lightbulb')+btn('gmLightsOff','Kapat','moon'))
   }
@@ -62,7 +64,13 @@ export function adminPanel($,gm){
    html+=row('Tüm etkileri sıfırla',btn('gmClearAll','Sıfırla','x','danger'))
   }
   if(current==='online'){
-   html+=gm.roster().length?row('Oyuncu','<select id="gmRecipient"></select>')+row('Ekipman',select('gmGear',['Ekipmanı kaldır','Beyzbol sopası','Tokmak','Su tabancası'],0)+btn('gmGiveGear','Ver','shield','hot')):'<p class="gmNote">Bir odaya katıldığında buradan oyunculara ekipman verebilirsin.</p>'
+   const L=gm.kisiler(),es=gm.esyalar(),o=(v,t,sec)=>'<option value="'+esc(v)+'"'+(v===sec?' selected':'')+'>'+esc(t)+'</option>'
+   if(!['ben','hepsi'].includes(kime)&&!L.some(q=>q.pid===kime))kime='ben'
+   html+=row('Kime','<select id="gmKime">'+o('ben','Kendime',kime)+(L.length?o('hepsi','Herkese',kime):'')+L.map(q=>o(q.pid,q.ad,kime)).join('')+'</select>')
+   html+=row('Işınla','<select id="gmNereye">'+o('yanim','Benim yanıma',nereye)+o('isaret','Haritadaki işaretim',nereye)+L.map(q=>o('p:'+q.pid,q.ad+' oyuncusunun yanına',nereye)).join('')+gm.spots.filter(p=>p.id!=='roof').map(p=>o(p.id,p.name,nereye)).join('')+'</select>'+btn('gmIsinla','Işınla','teleport','hot'))
+   html+=row('Can ve ihtiyaçlar',btn('gmIyi','Doldur','heart'))
+   html+='<input id="gmAra" type="search" placeholder="Eşya ara, tıkla ver" autocomplete="off"><div id="gmEsya">'+es.map(e=>'<button type="button" data-k="'+e.k+'" title="'+esc(e.ad)+'"><img alt="" loading="lazy" src="'+e.img+'"><span>'+esc(e.ad)+'</span></button>').join('')+'</div>'
+   html+=gm.roster().length?row('Oyuncu','<select id="gmRecipient"></select>')+row('Ekipman',select('gmGear',['Ekipmanı kaldır','Beyzbol sopası','Tokmak','Su tabancası'],0)+btn('gmGiveGear','Ver','shield','hot')):'<p class="gmNote">Odadaki arkadaşların katılınca Kime listesinde çıkar.</p>'
   }
   body.innerHTML=html
   if($('gmRecipient'))for(const p of gm.roster())$('gmRecipient').add(new Option(p.name,p.pid))
@@ -81,6 +89,13 @@ export function adminPanel($,gm){
   on('gmTeleport',()=>{const p=gm.spots[+$('gmSpot').value];gm.teleport(p.id);say('Işınlandın: '+p.name)})
   on('gmHeal',()=>{gm.heal();say('Can dolu.');render()})
   on('gmKill',()=>{gm.kill();say('Öldün. Birazdan doğarsın.');panel.close()})
+  flip('gmSakin',v=>{gm.set('sakin',v);say(v?'Alice sakin.':'Alice yine kendi halinde.')})
+  const ks=$('gmKime');if(ks){ks.onchange=()=>kime=ks.value;$('gmNereye').onchange=e=>nereye=e.target.value
+   const adi=()=>ks.selectedOptions[0].text,yap=async(is,v,t)=>{try{await gm.yap(kime,is,v);say(t)}catch(e){say(e.message)}}
+   on('gmIsinla',()=>{let v;try{v=gm.yer(nereye)}catch(e){return say(e.message)}if(kime==='ben'&&nereye==='yanim')return say('Zaten oradasın.');const y=$('gmNereye').selectedOptions[0].text;yap('isin',v,adi()+' · '+y)})
+   on('gmIyi',()=>yap('iyi',null,adi()+' · dolduruldu'))
+   const G=$('gmEsya'),A=$('gmAra'),suz=()=>{const t=ara.toLocaleLowerCase('tr');for(const b of G.children)b.hidden=!b.title.toLocaleLowerCase('tr').includes(t)};A.value=ara;suz();A.oninput=()=>{ara=A.value;suz()};A.onkeydown=e=>e.stopPropagation()
+   G.onclick=e=>{const b=e.target.closest('button');if(b)yap('esya',{k:b.dataset.k},adi()+' · '+b.title)}}
   flip('gmGod',v=>{gm.set('god',v);say(v?'Ölümsüzsün.':'Ölümlüsün.')})
   flip('gmGhost',v=>{gm.set('ghost',v);say(v?'Hayalet modu: duvarlar yok.':'Duvarlar geri geldi.')})
   live('gmHour',()=>{},h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round(h%1*60)).padStart(2,'0'));live('gmSpeed',v=>gm.set('speed',v),x);live('gmJump',v=>gm.set('jump',v),x);live('gmScale',v=>gm.set('scale',v),x)

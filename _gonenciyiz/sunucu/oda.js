@@ -338,12 +338,22 @@ export class Oda {
   etki(p, { key, value }, now) {
     this.yalnizGm(p);
     const e = this.etkiler;
-    if (key === 'disco' || key === 'slow') e[key] = value ? 1 : 0;
+    if (key === 'disco' || key === 'slow' || key === 'sakin') e[key] = value ? 1 : 0;
     else if (key === 'gravity') e.gravity = tam(value, 0, 3);
     else if (['confetti', 'bolt', 'explode', 'clean'].includes(key)) e[key] = { at: now, garden: p.poz[GONEN] ? 1 : 0, p: p.poz.slice(X, Z + 1), pid: p.pid };
     else if (key === 'lights') { this.isiklar = value ? 0xffff : 0; this.yay({ k: 'o', lights: this.isiklar }); }
-    else if (key === 'reset') for (const k of ['disco', 'slow', 'gravity']) delete e[k];
+    else if (key === 'reset') for (const k of ['disco', 'slow', 'gravity', 'sakin']) delete e[k];
     this.yay({ k: 'o', effects: e });
+    return { ok: true };
+  }
+
+  // Eşya verme, ışınlama, iyileştirme: işi hedefin kendi oyunu yapar. '_gm' adını oyuncular yollayamaz (olay), yalnız buradan çıkar.
+  gmYap(p, { pid, is, v }) {
+    this.yalnizGm(p);
+    if (!['esya', 'isin', 'iyi'].includes(is) || JSON.stringify(v ?? null).length > 300) throw new Hata(400, 'Bilinmeyen GM işlemi.');
+    const kime = pid === 'hepsi' ? this.liste.filter((q) => q !== p) : [this.oyuncu(pid)].filter(Boolean);
+    if (!kime.length) throw new Hata(404, 'Oyuncu odada değil.');
+    for (const q of kime) this.gonder(q, { k: 'e', t: '_gm', d: { is, v: v ?? null }, f: p.pid });
     return { ok: true };
   }
 

@@ -309,6 +309,12 @@ async function gmIstegi(b) {
   if (!gm) { await iste('gm', { jeton: await hesap.jeton() }); gm = true; }
   return b.action === 'world' ? iste('dunya', b) : iste('etki', b);
 }
+net.gmYap = async (pid, is, v) => {
+  if (!hesap?.gm) throw hata(403, 'GM izni bu hesapta yok.');
+  if (!gm) { await iste('gm', { jeton: await hesap.jeton() }); gm = true; }
+  try { return await iste('gmyap', { pid, is, v }); }
+  catch (e) { throw e.message === 'Bilinmeyen istek.' ? hata(503, 'Oda sunucusu yeni sürüme geçiyor. Oda boşalınca birkaç dakikada geçer.') : e; }
+};
 window.fetch = async (input, init = {}) => {
   const yol = typeof input === 'string' ? /^(?:\.?\/)?api\/(room|match|screens|profile)(\?|$)/.exec(input)?.[1] : null;
   if (!yol) return taban(input, init);
