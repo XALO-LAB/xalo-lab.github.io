@@ -1,8 +1,9 @@
 import {registerTableGame,gunluk,olay} from './masa.js'
 import {basla,hamleler,oyna,sah,tehdit,anahtar,yetersiz,matEder,yaz,dusun,beyaz,puanla} from './satranc.js'
+import {tas as model,tasYukle} from './mtas.js'
 import {mergeGeometries} from './BufferGeometryUtils.js'
 // Satranç masası: tahta, taşlar, saat, berabere kuralları. Kuralların kendisi satranc.js'te.
-const {floor,max,random,PI:pi}=Math,K=.078,UST=.014,TAS={Q:'Vezir',R:'Kale',B:'Fil',N:'At'},dk=n=>floor(n/60)+':'+String(floor(n%60)).padStart(2,'0')
+const {floor,max,random,PI:pi}=Math,K=.078,UST=.0335,TAS={Q:'Vezir',R:'Kale',B:'Fil',N:'At'},dk=n=>floor(n/60)+':'+String(floor(n%60)).padStart(2,'0')
 function kur(S){S.s=basla();S.id=S.s.b.map((p,k)=>p==='.'?0:k+1);S.al=[];S.H={[anahtar(S.s)]:1};S.son=null;S.bitti=null;S.tk=-1;S.dn=!S.dn;S.renk=S.dn?[1,0]:[0,1];S.saat=[S.sn,S.sn];S.gc=[];S.wait=0;S.turnKey++;S.no=0;S.log=[];S.oy++;S.ol=[]}
 const bit=(S,g,t,api)=>{S.bitti={g,t};S.tk=-1;S.turnKey++;gunluk(S,t);api.sfx(g<0?'ui_select_001':'ui_confirmation_001');if(g>=0)api.galip(g,'satranc')}
 // parçalar: gövdeler torna, at kesit
@@ -18,7 +19,8 @@ function govde(T){if(G)return G;const V=(L)=>L.map(([x,y])=>new T.Vector2(x,y)),
   Q:cat(tor([...tab(.026),[.013,.024],[.0085,.056],[.0155,.058],[.0155,.061],[.009,.063],[.0165,.081],[.013,.082],[.010,.079],[0,.081]]),top(.0048,.086),...Array.from({length:8},(_,i)=>new T.SphereGeometry(.0026,8,6).translate(Math.sin(i*pi/4)*.0155,.083,Math.cos(i*pi/4)*.0155))),
   K:cat(tor([...tab(.027),[.014,.024],[.0092,.060],[.0165,.062],[.0165,.065],[.0095,.067],[.0155,.084],[.011,.088],[0,.090]]),kut(.0042,.016,.0042,0,.0975,0),kut(.0125,.0042,.0042,0,.0985,0))}
  M=['#efe3c8','#2c2320'].map((c,i)=>new T.MeshPhysicalMaterial({color:c,roughness:i?.32:.42,clearcoat:.5,clearcoatRoughness:.25,envMapIntensity:i?1.1:.6}));return G}
-function tahta(T){const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),e=n*.05,q=(n-2*e)/8;g.fillStyle='#4a2f1d';g.fillRect(0,0,n,n)
+function tahta(T){const y=model('satranc_tahta_h','satranc_tahta');if(y){const G=new T.Group();y.scale.setScalar(K);y.position.y=UST-.01*K;y.castShadow=true;G.add(y);return G}
+ const n=1024,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d'),e=n*.05,q=(n-2*e)/8;g.fillStyle='#4a2f1d';g.fillRect(0,0,n,n)
  for(let y=0;y<8;y++)for(let x=0;x<8;x++){const a=(x+y)%2;g.fillStyle=a?'#8a5a35':'#e6cfa2';g.fillRect(e+x*q,e+y*q,q,q);g.save();g.beginPath();g.rect(e+x*q,e+y*q,q,q);g.clip();g.strokeStyle=a?'#0002':'#7a4a1a1c';for(let i=0;i<9;i++){g.lineWidth=1+random()*3;const u=e+y*q+random()*q;g.beginPath();g.moveTo(e+x*q,u);g.bezierCurveTo(e+x*q+q*.3,u+random()*14-7,e+x*q+q*.6,u+random()*14-7,e+x*q+q,u+random()*8-4);g.stroke()}g.restore()}
  g.strokeStyle='#d8b26a';g.lineWidth=4;g.strokeRect(e-4,e-4,n-2*e+8,n-2*e+8);g.fillStyle='#ecd9ae';g.font='800 30px Outfit, Arial';g.textAlign='center';g.textBaseline='middle'
  for(let i=0;i<8;i++){g.fillText('abcdefgh'[i],e+(i+.5)*q,n-e/2);g.fillText(String(8-i),e/2,e+(i+.5)*q);g.save();g.translate(e+(i+.5)*q,e/2);g.rotate(pi);g.fillText('abcdefgh'[i],0,0);g.restore();g.save();g.translate(n-e/2,e+(i+.5)*q);g.rotate(pi);g.fillText(String(8-i),0,0);g.restore()}
@@ -35,7 +37,7 @@ function oynat(e,{v,fx,L,me,serit,live,hareket,devir,bank}){const y=yon(v,me),yr
   if(e.rok){const r=tas(e.rok);if(r)hareket(r,{dl:.16,sure:.55,yuk:.06,son:()=>bank('impact_wood_medium',{vol:.4,rate:1.2})});serit(ad(p)+(p===me?' rok yaptın':' rok yaptı'))}
   if(e.sah&&!v.bitti?.m){const w=v.s.w,k=yr(v.s.b.indexOf(w?'K':'k')),h=v.renk.indexOf(w);for(let i=0;i<3;i++)fx.halka(k.x,UST+.004,k.z,'#ff2a2a',{r0:.03,r1:.085,t:.5,dl:sure+i*.28});fx.muhur('Şah',k.x*.86,.12,k.z*.86,{zemin:'#ff3b48',boy:.05,t:1.1,dl:sure,sesi:'ui_error_004'});for(const i of cekenler(v.s))fx.cizgi(yr(i),k,'#ff2a2a',{y:UST+.02,dl:sure,t:.9});serit(h===me?'Şahın tehdit altında':v.names[h]+' şah altında',h===me?'#ff3b48':'#ffd23f',sure)}}
  else if(e.t==='mat'){const k=yr(v.s.b.indexOf(v.s.w?'K':'k'));for(const i of cekenler(v.s))fx.cizgi(yr(i),k,'#ff2a2a',{y:UST+.02,dl:.5,t:1.6});fx.muhur('Mat',k.x*.55,.12,k.z*.55,{zemin:'#ff3b48',boy:.09,t:2.6,dl:1.5,vur:.003,sesi:'ui_confirmation_001'});serit(ad(e.p)+(e.p===me?' mat ettin':' mat etti'),e.p===me?'#7ee04a':'#ffd23f',1.2)}}
-registerTableGame({id:'satranc',olay:oynat,name:'Satranç',kisa:'Mat eden kazanır',min:2,max:2,izle:1,uzun:1,kam:[.80,.52,52,.05],info:'Fazla oturanlar maçı izler. Yeniden oynarken renkler değişir.',
+registerTableGame({id:'satranc',yukle:()=>tasYukle('satranc_h','satranc_siyah_h','satranc_tahta_h'),yazi:.2,olay:oynat,name:'Satranç',kisa:'Mat eden kazanır',min:2,max:2,izle:1,uzun:1,kam:[.80,.52,52,.05],info:'Fazla oturanlar maçı izler. Yeniden oynarken renkler değişir.',
  options:[{k:'sn',ad:'Süre',v:[[300,'5 dakika'],[600,'10 dakika'],[1800,'30 dakika'],[0,'Süresiz']],d:1},{k:'zor',ad:'Bot',v:[[0,'Kolay bot'],[1,'Orta bot'],[2,'Zor bot']],d:1}],
  help:'<p>Taşa tıkla, sonra gideceği yere tıkla. Yalnız kurala uygun kareler işaretlenir.</p><p>Şah tehdit altındayken korunmak zorunludur. Kaçışı kalmayan mat olur, tehdit yokken hamlesi kalmayan pat olur ve oyun berabere biter.</p><p>Rok, geçerken alma ve terfi vardır. Aynı konum üç kez olursa ya da 50 hamle taş alınmaz ve piyon oynanmazsa sırası gelen beraberlik isteyebilir. Beş tekrar ve 75 hamlede kendiliğinden berabere biter.</p><p>Süresi biten kaybeder. Rakibin hiçbir yoldan mat edemiyorsa berabere.</p>',
  setup:({names,bots,opt})=>{const S={names:[...names],bots:[...bots],sn:opt.sn,zor:opt.zor,dn:random()<.5,turnKey:0,oy:0};kur(S);return S},
@@ -57,12 +59,13 @@ registerTableGame({id:'satranc',olay:oynat,name:'Satranç',kisa:'Mat eden kazan�
  view:(S,p)=>({names:S.names,s:S.s,id:S.id,al:S.al,renk:S.renk,saat:S.saat.map(q=>Math.ceil(q)),sn:S.sn,zor:S.zor,son:S.son,bitti:S.bitti,ol:S.ol,tk:S.tk,tek:S.H[anahtar(S.s)]||1,no:S.no,oy:S.oy,stk:S.sontk,log:S.log,gc:S.bots[p]?S.gc:0}),
  tags:v=>v.names.map((_,p)=>({l:v.sn?dk(v.saat[p]):v.renk[p]?'Beyaz':'Siyah',saat:v.sn&&!v.bitti?1:0,s:(v.sn?v.renk[p]?'Beyaz':'Siyah':'')+fark(v,p),win:v.bitti?.g===p})),
  piece(p,T){const G=new T.Group();if(p.t==='tahta')return tahta(T);if(p.t==='iz'){const m=new T.Mesh(new T.PlaneGeometry(K,K).rotateX(-pi/2),new T.MeshBasicMaterial({color:p.color,transparent:true,opacity:.42,depthWrite:false}));G.add(m);return G}
+  const y=model(beyaz(p.k)?'satranc_h':'satranc_siyah_h',p.k.toUpperCase());if(y){y.scale.setScalar(.153*K);if(p.k.toUpperCase()==='N')y.rotation.y=beyaz(p.k)?.35:-.35;G.add(y);return G}
   const g=govde(T),m=new T.Mesh(g[p.k.toUpperCase()],M[beyaz(p.k)?0:1]);m.castShadow=m.receiveShadow=true;G.add(m);return G},
  table(v,{L,me}){const y=yon(v,me),o=[{id:'tahta',t:'tahta',...L.mid(0,0),r:L.me+(y<0?pi:0),anlik:1}],at=(k)=>{const [x,z]=yer(k,y);return L.mid(x,z)}
   if(v.son)v.son.forEach((k,i)=>o.push({id:'iz'+i+'_'+k,t:'iz',color:'#d4ff1e',...at(k),y:UST+.0008,anlik:1}));if(sah(v.s)){const k=v.s.b.indexOf(v.s.w?'K':'k');o.push({id:'sah'+k,t:'iz',color:'#ff2a2a',...at(k),y:UST+.0014,anlik:1})}
   if(v.bitti?.m){const w=v.s.w,k=v.s.b.indexOf(w?'K':'k'),b=v.s.b.map((q,i)=>i===k?'.':q);for(const [dx,dy] of [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]]){const X=(k&7)+dx,Y=(k>>3)+dy,j=Y*8+X;if(X<0||X>7||Y<0||Y>7||v.s.b[j]!=='.'&&beyaz(v.s.b[j])===!!w)continue;if(tehdit(b,j,!w))o.push({id:'kac'+j,t:'iz',color:'#ff7a5a',...at(j),y:UST+.001,anlik:1})}}
   v.s.b.forEach((p,k)=>{if(p==='.')return;const q=at(k);o.push({id:'t'+v.oy+'_'+v.id[k],t:'tas',k:p,...q,y:UST,yat:v.bitti?.m&&p===(v.s.w?'K':'k')?1:0,r:q.r+((beyaz(p)?1:-1)*y>0?pi:0),anlik:1})})
-  const n=[0,0];v.al.forEach(([i,p])=>{const w=beyaz(p)?1:0,u=n[w]++,on=(w?-1:1)*y>0,q=L.mid((on?1:-1)*(K*4+.085+(u%2)*.05),(on?1:-1)*(.27-floor(u/2)*.05));o.push({id:'t'+v.oy+'_'+i,t:'tas',k:p,...q,s:.8})});return o},
+  const n=[0,0];v.al.forEach(([i,p])=>{const w=beyaz(p)?1:0,u=n[w]++,on=(w?-1:1)*y>0,q=L.mid((on?1:-1)*(K*4+.098+(u%2)*.05),(on?1:-1)*(.27-floor(u/2)*.05));o.push({id:'t'+v.oy+'_'+i,t:'tas',k:p,...q,s:.8})});return o},
  hud(v,{me,sec}){const my=me>=0,turn=my&&!v.bitti&&v.renk[me]===v.s.w,b=[],sp=[],y=yon(v,me);let tk=null;const sq=k=>({orta:yer(k,y),y:UST,r:K/2,t:'kare'})
   if(turn){const L=hamleler(v.s),T=sec&&typeof sec==='object'?sec:null,a=T?T.a:sec;if(T&&L.some(q=>q.a===T.a&&q.b===T.b))tk={anahtar:'tf'+v.no,ad:'Piyon son sıraya geldi',renk:'#ffd23f',sure:0,not:'Hangi taşa dönüşsün?',btn:[...[...'QRBN'].map(t=>({t:TAS[t],m:{k:'oyna',a:T.a,b:T.b,t},c:t==='Q'?'ana':''})),{t:'Vazgeç',m:{yerel:null}}]}
    for(const k of new Set(L.map(q=>q.a)))sp.push({...sq(k),h:.07,m:{yerel:k===a?null:k},...(k===a?{o:.6}:{gizli:1})})

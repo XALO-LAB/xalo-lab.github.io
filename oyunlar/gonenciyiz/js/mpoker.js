@@ -1,3 +1,4 @@
+import {tasYukle} from './mtas.js'
 
 // Kısa kalan 'hepsi' bahsi yeniden artırma hakkı açmaz; karşılığı olmayan bahis geri döner; bölünmeyen fiş düğmenin solundakine gider.
 import {registerTableGame,deck,shuffle,rk,olay,SYM} from './masa.js'
@@ -47,7 +48,7 @@ function oynat(e,{v,fx,L,me,serit,parca}){const el=(p,r=.52)=>({...L.at(p,r),y:.
  else if(e.t==='pas'){for(const i of [-.5,.5])fx.git(parca({t:'card',f:null}),L.at(e.p,.62,i*.05),{...L.mid(.12+i*.02,.12),r:i,s:.6},{t:.5,yay:.02,don:.5,sesi:i<0?'kartkay':''});if(e.p===me)serit('Elden çıktın')}
  else if(e.t==='hep'){const c=el(e.p,.36);fx.muhur('Hepsi '+e.v,c.x,.12,c.z,{zemin:'#ff3b48',boy:.07,t:1.6,vur:.004,sesi:'impact_wood_medium'});serit(ad(e.p)+(e.p===me?' hepsini koydun: ':' hepsini koydu: ')+e.v,'#ff3b48')}
  else if(e.t==='kazan'){const W=Object.keys(e.win).map(Number);W.forEach((p,i)=>{const n=e.win[p];for(let k=0;k<4;k++)fis(max(1,floor(n/4)),P,L.at(p,.50),{dl:.7+i*.2+k*.09});const c=el(p,.38);fx.muhur('+'+n,c.x,.11,c.z,{zemin:'#7ee04a',renk:'#0b0b0d',boy:.08,t:2.6,dl:1.2+i*.2,sesi:'ui_confirmation_001'})});if(e.ad){const o=L.mid(0,-.09);fx.muhur(e.ad,o.x,.15,o.z,{zemin:'#0b0b0d',renk:'#ffd23f',boy:.075,t:2.8,dl:.35,vur:.002})}serit(W.length>1?'Pot bölüşüldü: '+W.map(ad).join(', '):ad(W[0])+(W[0]===me?' potu aldın: ':' potu aldı: ')+e.win[W[0]],W.includes(me)?'#7ee04a':'#f6f2e6',.6)}}
-registerTableGame({id:'poker',kam:[.98,.84,50,.10],olay:oynat,name:'Poker',kisa:'En iyi beş kart potu alır',min:2,max:6,time:30,info:'Texas Hold’em, limitsiz. Fişler oyun fişidir. Körler on elde bir ikiye katlanır.',
+registerTableGame({id:'poker',yukle:()=>tasYukle('fisler'),kam:[.98,.84,50,.10],olay:oynat,name:'Poker',kisa:'En iyi beş kart potu alır',min:2,max:6,time:30,info:'Texas Hold’em, limitsiz. Fişler oyun fişidir. Körler on elde bir ikiye katlanır.',
  options:[{k:'fis',ad:'Başlangıç fişi',v:[[500,'500 fiş'],[1000,'1000 fiş'],[2500,'2500 fiş']],d:1}],
  help:'<p>Herkese iki kapalı kart, masaya sırayla üç, bir, bir açık kart. En iyi beş kart kazanır.</p><p>Sıralama: per, döper, üçlü, kent, renk, full, kare, kent flöş.</p><p>Pas: elden çık. Gör: bahsi eşitle. Artır: bahsi yükselt.</p>',
  setup:({n,names,bots,opt})=>{const A=v=>Array(n).fill(v),S={n,names:[...names],bots:[...bots],start:opt.fis,stack:A(opt.fis),buy:A(0),bet:A(0),tot:A(0),fold:A(false),all:A(false),out:A(false),acted:A(false),gor:A(0),lab:A(''),hole:A([]),board:[],deck:[],btn:floor(random()*n),who:-1,cur:0,minR:20,bb:max(10,opt.fis/50),h:0,res:null,wait:0,turnKey:0,go:0,show:false};hand(S,{sfx(){}});return S},
