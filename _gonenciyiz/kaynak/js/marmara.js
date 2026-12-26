@@ -5,6 +5,7 @@ import {istMarina} from './towers.js'
 import * as T from './three.js'
 const {sin,cos,abs,min,max,floor,pow,PI}=Math
 export const SEA=-111.15,SUN=.055
+export const KUS={kac:0} // 1: martılar kaçmış (dipdede.js)
 const palettes=[
   [[255,180,127],[242,134,122],[117,107,151],[42,77,124],[27,57,94],[255,217,160],[68,110,138],[21,60,87]],
   [[244,235,203],[146,214,239],[65,154,213],[29,101,185],[17,85,170],[255,252,238],[44,167,189],[11,84,126]],
@@ -345,7 +346,7 @@ export function coastline(A,gpu){
   for(let {car,s,v,offset,z} of vehicles)car.position.set(s*((offset+t*v)%570-285),ground+.09,z)
   for(let {boat,x,z,s,v}of boats){boat.position.set((((x+s*t*v+150)%300+300)%300-150)*2.88,SEA+.08+.136*sin(x+t),z*3.06);boat.rotation.set(.035*sin(t+x),s>0?.08:PI-.1,.014*sin(2*t+x))}
   birds.forEach(({bird,wings,x,y,z},i)=>{
-   let a=.092*t+i*1.41;bird.position.set(x+15*sin(a),y+sin(a*2.4),z+8*cos(a));bird.rotation.y=a-PI/2
+   let a=.092*t+i*1.41;bird.position.set(x+15*sin(a)*(1+KUS.kac),y+sin(a*2.4)+KUS.kac*26,z+8*cos(a)+KUS.kac*150);bird.rotation.y=a-PI/2
    bird.rotation.z=.24*sin(a);wings.forEach((w,k)=>w.rotation.z=(k?1:-1)*(.18+.42*sin(5.62*t+i))*max(.04,sin(a*3)))
   })
  }

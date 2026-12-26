@@ -268,7 +268,7 @@ export function makeBomba(ctx){
    const d=i.u.position.clone().sub(e),l=d.length()||.01;i.m.position.copy(e);i.m.scale.y=l;i.m.quaternion.setFromUnitVectors(YUK,d.divideScalar(l));i.u.quaternion.setFromUnitVectors(ILERI,d)}
   puf.adim(dt,cam)}
  const g1=V(),g2=V()
- return {bas,sag,sik,update,cekim,BILGI:B,kat,gorsel,gorus,taban,kisiler,ses,ton,tutustur,
+ return {puf,bas,sag,sik,update,cekim,BILGI:B,kat,gorsel,gorus,taban,kisiler,ses,ton,tutustur,
   // v47: buz ateşi söndürür; çekim eldiveni gelen bombayı döndürür
   sondur(s,n){const a=alan.find(q=>q.tip==='ates'&&q.sahip===s&&q.no===n);if(!a||a.son-a.t<.9)return;a.son=a.t+.8;for(let i=0;i<14;i++)puf.at(a.p.x+(rnd()-.5)*a.R,a.p.y+.2,a.p.z+(rnd()-.5)*a.R,0,1.6,0,{renk:'#eef4f8',s0:.3,s1:1.4,a:.5,L:1.5});ses('sizzle',a.p,{vol:.6,rate:1.3})},
   yonelt(b,v){b.v.copy(v);b.yuru=0;b.dur=0;b.yap=null;b.tk=simdi;yolla('v',b.sahip,b.no,...u3(b.p),...u3(v))},

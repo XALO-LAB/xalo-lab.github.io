@@ -29,7 +29,10 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
     if(k){parlat(k.scene);k.scene.position.set(0,1.73,0);g.add(k.scene)}
     if(o){parlat(o.scene);for(const n of OKLAR){const m=o.scene.getObjectByName('dart_'+n);if(m){m.position.set(0,0,0);okM[n]=m}}[-.16,-.11,-.06].forEach(x=>{const m=okM.kirmizi.clone();m.position.set(x,1.73-.374,.05);m.rotation.y=1.2;g.add(m);raf.push(m)})}})
    const mat=new T.Mesh(new T.BoxGeometry(.5,.01,.05),std({color:'#f0c84a'}));
-   g.add(yuz);const isik=new T.PointLight('#ffe2b0',0,2.2,2);isik.position.set(0,2.2,.28);g.add(isik);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
+   g.add(yuz);{const tup=new T.Mesh(new T.CylinderGeometry(.013,.013,.54,14).rotateZ(pi/2),new T.MeshBasicMaterial({color:'#fff1d0',toneMapped:false}));tup.position.set(0,1.73+.394,.135)
+    const c=document.createElement('canvas');c.width=128;c.height=128;const q=c.getContext('2d'),k=q.createRadialGradient(64,20,4,64,20,104);k.addColorStop(0,'rgba(255,226,170,.75)');k.addColorStop(.45,'rgba(255,214,150,.26)');k.addColorStop(1,'rgba(255,210,140,0)');q.fillStyle=k;q.fillRect(0,0,128,128)
+    const pr=new T.Mesh(new T.PlaneGeometry(.74,.84),new T.MeshBasicMaterial({map:new T.CanvasTexture(c),transparent:true,opacity:.28,blending:T.AdditiveBlending,depthWrite:false}));pr.position.set(0,1.73,.0135);pr.renderOrder=1;g.add(tup,pr)}
+   const isik=new T.PointLight('#ffe2b0',0,2.2,2);isik.position.set(0,2.2,.28);g.add(isik);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}})
    root.add(g)
    const fwd=new T.Vector3(sin(ang),0,cos(ang))
    chaos.targets.push({env:'k',x:x+fwd.x*.03,y:1.73,z:z+fwd.z*.03,r:.23,on(b,v,p){const d=hypot(p.y-1.73,(p.x-x)*fwd.z-(p.z-z)*fwd.x),s=d<.045?50:d<.09?25:d<.17?10:5;chaos.floatText('+'+s,x,2.15,z,s>=25);bank?.play('impact_wood_medium',{vol:.5,rate:1.3});chaos.event(s===50?'bull':'propShot',s,p)}})

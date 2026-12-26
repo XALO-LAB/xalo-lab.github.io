@@ -162,7 +162,8 @@ function ac() {
   });
 }
 function kur(d) {                               // sunucunun oda görüntüsü
-  saatFarki = d.oda.now - Date.now();
+  const f = d.oda.now - Date.now();
+  if (!saatUydu || Math.abs(f - saatFarki) > 20_000) saatFarki = f;
   const eskiler = oda && mod === 'oda' ? [...oda.players.keys()] : [];
   if (!oda || oda.code !== d.code) oda = bosOda(d.code);
   jeton = d.token; giden.clear(); gm = false;
@@ -170,8 +171,36 @@ function kur(d) {                               // sunucunun oda görüntüsü
   if (!net.pid) { net.pid = d.pid; mod = 'oda'; mesgul = 0; yon = d.oda.yon; sahip = d.oda.sahip; }
   for (const pid of eskiler) if (!d.oda.oy[pid]) d.oda.oy[pid] = null;
   isle(d.oda);
+  saatUydur();
   if (mesgul) { mesgul = 0; net.mesgul(1); }
 }
+// Oda saati. Görüntü gelirken sayfa yükleme yüzünden donuksa ilk tahmin saniyelerce geri kalır; bu yüzden yöneticiye sorulur ve
+// gidiş dönüşü en kısa süren cevaba göre düzeltilir.
+let saatUydu = false, saatTur = 0;
+async function saatUydur() {
+  const tur = ++saatTur;
+  for (let kez = 0; mod === 'oda' && tur === saatTur; kez++) {
+    await bekle(kez ? 60_000 : 1500);
+    let en = null;
+    for (let i = 0; i < 6 && mod === 'oda' && tur === saatTur && !net.host; i++) {
+      const c = await saatSor();
+      if (c && (!en || c.sure < en.sure)) en = c;
+      await bekle(500);
+    }
+    if (en && en.sure < 1500 && tur === saatTur) { saatFarki = en.fark; saatUydu = true; }
+  }
+}
+let saatCevap = null;
+function saatSor() {
+  const at = performance.now();
+  return new Promise((ok) => {
+    saatCevap = ([g, s]) => { if (g === at) { const sure = performance.now() - at; ok({ sure, fark: s + sure / 2 - Date.now() }); } };
+    setTimeout(ok, 3000);
+    net.send('saatsor', at, yon);
+  });
+}
+net.on('saatsor', (g, from) => { if (net.host) net.send('saatver', [g, net.saat()], from); });
+net.on('saatver', (d) => saatCevap?.(d));
 async function koptu() {
   if (net.back) return;
   net.back = true;
@@ -195,7 +224,7 @@ async function koptu() {
 function bitir() {
   const y = ws, id = net.pid;
   if (mod === 'oda') yolla({ k: 'q', i: 0, r: 'cik' });
-  mod = ''; ws = null; oda = null; jeton = yon = ''; sahip = { g: '', k: '' }; gm = false; mesgul = 0;
+  mod = ''; ws = null; oda = null; saatUydu = false; saatTur++; jeton = yon = ''; sahip = { g: '', k: '' }; gm = false; mesgul = 0;
   net.pid = net.code = ''; net.kv = new Map(); net.kasa = {}; giden.clear(); birak(410, 'Oda kapandı.');
   if (y) setTimeout(() => y.close(), 200);
   if (id) net.emit('_bitti', id);
