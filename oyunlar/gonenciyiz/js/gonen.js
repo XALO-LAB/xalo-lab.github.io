@@ -375,7 +375,7 @@ export async function buildEstate(root){
  for(const [a,b,c,d,n] of [[-20.6,-19.6,1.5,6.5,14],[-15,-5,13.75,15.05,22],[8,15,13.75,15.05,18],[17.8,18.9,-10,-4.2,14],[17.8,18.9,1.6,8,16]])for(let i=0;i<n;i++){const X=b-a>d-c,back=i%2,u=(i+.5+(rnd()-.5)*.7)/n,v=back?.80+rnd()*.15:.12+rnd()*.28,x=X?a+u*(b-a):a<0?b-v*(b-a):a+v*(b-a),z=X?c+v*(d-c):c+u*(d-c);cactusSet(B,cm,x,z,back?(i%4===1?0:1):i%3===0?2:i%3===1?1:0,back?.8+rnd()*.45:.38+rnd()*.3)}
  // ── park yeri: bir bölümü boyalı beton, tek potalı saha
  {const C=COURT,cx=(C.x0+C.x1)/2,cz=(C.z0+C.z1)/2;B.box(cx,.0,cz,C.x1-C.x0,.08,C.z1-C.z0,M.asph);for(const [x,z,w,d] of [[cx,C.z1,C.x1-C.x0+.2,.14],[C.x0,cz,.14,C.z1-C.z0],[C.x1,cz,.14,C.z1-C.z0]])B.box(x,.02,z,w,.14,d,M.cop);platforms.push({x0:C.x0,x1:C.x1,z0:C.z0,z1:C.z1,y:()=>.04})}
- J.push(put('CoveredCar',42.4,-10.4,1.5,-pi/2+.08,{y:0,r:[2.25,.95]}));for(const [x,z] of [[20.3,-3.4],[20.3,8.6],[46.9,-1.2],[46.9,9.6]])J.push(put('StreetLamp',x,z,3.6,0,{y:0,r:[.13,.13]})),B.sph(x,3.17,z,.11,M.lamp,1,1.3,1,10)
+ for(const [x,z] of [[20.3,-3.4],[20.3,8.6],[46.9,-1.2],[46.9,9.6]])J.push(put('StreetLamp',x,z,3.6,0,{y:0,r:[.13,.13]})),B.sph(x,3.17,z,.11,M.lamp,1,1.3,1,10)
  out.lamps.push({x:22,y:3.2,z:-2.6,r:16,i:11})
  kameriye({B,M,J,put,out,platforms,solid,canvasTex,root})
  // tabela

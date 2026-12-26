@@ -31,6 +31,7 @@ export function gonenParts(c){
  async w=>w.W.etk=await etkinlik(c,w),
  async w=>zemheri(c,w),
  w=>bisikletYeri(c,w),
+ async w=>c.dolmus?.(w),
  async w=>w.W.map=map(c,w)
 ]}
 

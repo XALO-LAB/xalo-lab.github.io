@@ -1295,6 +1295,13 @@ body.sakli :is(#belt,#quick,#goalCard,#vitals){display:none!important}
 @media(max-width:860px),(max-height:560px){#sbKagit{right:50%;transform:translate(50%,-50%);max-height:92vh;overflow:auto}#sbKagit button[data-i]{height:48px}#sbKagit .k{background:#fffdf4}#sbHud b{font-size:36px}#sbTus{bottom:120px}}
 @media(pointer:coarse){#sbTus{display:none!important}}
 @media(max-height:560px){#sbKagit{width:min(660px,94vw)}#sbKagit .k{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;padding-block:12px}#sbKagit :is(h2,p,.a){grid-column:1/-1}#sbKagit h2{font-size:22px}#sbKagit p{margin:6px 0}}
+/* v62 dolmuş */
+#dmTus{position:fixed;display:none;z-index:31;left:50%;bottom:34px;transform:translateX(-50%);color:#fff;font:700 16px/1.9 Outfit,sans-serif;text-shadow:0 2px 6px #000;pointer-events:none;text-align:center;width:min(820px,94vw)}#dmTus.on{display:block}#dmTus kbd{font:800 14px/1 Outfit,sans-serif;background:#fff;color:#111;padding:4px 8px;margin-left:9px;text-shadow:none}
+#dmTel{position:fixed;display:none;z-index:31;right:16px;bottom:22px;width:216px;grid-template-columns:1fr 1fr;gap:10px;touch-action:none}#dmTel button{height:58px;border:0;border-radius:4px;background:#15161acc;color:#fff;font:800 16px/1 Outfit,sans-serif}#dmTel button:active{background:#d4ff1e;color:#111}
+@media(pointer:coarse){#dmTus{display:none!important}body.sofor #dmTel{display:grid}body.dolmusta .touch{display:none!important}}
+@media(pointer:coarse) and (max-width:600px){#dmTel{bottom:118px;left:16px;right:16px;width:auto;grid-template-columns:repeat(4,1fr)}body.sofor #pad{bottom:190px}body.sofor #hud #context{bottom:200px}}
+@media(pointer:coarse) and (max-height:500px){body.dolmusta #birak{top:12px!important;bottom:auto!important;right:16px!important;transform:none!important}}
+body.dolmusta :is(#belt,#quick,#goalCard,#reticle,#cross){display:none!important}
 body.sepette #sbTus{bottom:34px}body.sepette :is(#belt,#context,#quick,#goalCard,#vitals,#reticle,#cross){display:none!important}
 
 /* v21 mahzen seferi */
