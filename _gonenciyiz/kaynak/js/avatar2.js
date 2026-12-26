@@ -546,6 +546,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const pp=p+rec*(small?.16:.055)+(u<1?.22*Math.sin(Math.PI*u):0),D=low.normalize().lerp(new V().addScaledVector(fwd,Math.cos(pp)).addScaledVector(up,Math.sin(pp)),R).normalize()
   const sh=wp('upperarm_r'),a=small?at(sh,-.42+.03*Math.sin(now*9)*run,.22,-.10):at(sh,-.36+.025*Math.sin(now*9)*run,.17,-.05),b=small?at(sh,-.03+Math.sin(p)*.42,.44,-.17):at(sh,-.115+Math.sin(p)*.16,.245-.03*Math.sin(Math.abs(p)),-.075)
   if(G.omuz){b.addScaledVector(up,.085).addScaledVector(right,.075).addScaledVector(fwd,.03);const m=gunParts.uc??=gunParts.inner.getObjectByName('mermi')||0;if(m)m.visible=!(fight.gunEmpty&&u>1||u<.7)}
+  {const y=gunParts.yay??=gunParts.inner.getObjectByName('yay')||0;if(y){const g=Math.max(0,(-.25-y.position.z)/.24);b.addScaledVector(fwd,.02-.22*g).addScaledVector(up,.03+.1*g).addScaledVector(right,.05*g)}}
   if(u<1)b.addScaledVector(up,-.09*Math.sin(Math.PI*u)).addScaledVector(fwd,-.05*Math.sin(Math.PI*u))
   gunAds+=((fight.gunAim!=null&&u>1?1:0)-gunAds)*(1-Math.exp(-dt*16))
   if(fp){const u2=D.clone().multiplyScalar(-up.dot(D)).add(up).normalize(),r2=D.clone().cross(u2),dn=(q.top||.07)-(q.g?q.g[0]:-.03)+(q.p?.06:.022),bob=Math.sin(now*9)*.008*run*(1-gunAds);a.set(fp.x,fp.y+bob,fp.z).addScaledVector(D,(small?.40:.29)-.08+.05*gunAds).addScaledVector(u2,-(.215+(dn-.215)*gunAds)-(u<1?.05*Math.sin(Math.PI*u):0)).addScaledVector(r2,.028+.125*(1-gunAds));b.copy(a)}
@@ -562,7 +563,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const out=magged?seg(u,.16,.30)*(1-seg(u,.52,.66)):0;if(P_?.mag){P_.mag.position.set(0,-.2*out,.03*out);P_.mag.visible=!(magged&&u>.31&&u<.5)}
   // sol el
   const inner=P_.inner,W=v=>inner.localToWorld(new V(...v)),grip=small?[-.028,.052,.004]:gunPoint(heldKind,[q.f[0]-.012,q.f[1]+(q.p?q.p*Math.max(man,pu):0)])
-  let L=W(grip);const belt=at(wp('pelvis'),.05,.17,-.17)
+  let L=W(grip);{const t=gunParts.tut??=gunParts.inner.getObjectByName('tut')||0;if(t){t.updateWorldMatrix(true,false);t.getWorldPosition(L)}}const belt=at(wp('pelvis'),.05,.17,-.17)
   if(u<1){
    if(magged){const m=gunPoint(heldKind,q.mg);m[1]+=.03-.2*out;const M=W(m),sl=W(gunPoint(heldKind,[q.m[0]+.02,small?.03:-.02]));L.lerp(M,seg(u,.04,.16)).lerp(belt,seg(u,.28,.40)*(1-seg(u,.44,.56))).lerp(sl,seg(u,.68,.76)).lerp(W(grip),seg(u,.93,1))}
    else{const n=q.p?Math.min(6,G.mag):heldKind==='tufek'||heldKind==='g_s5'?2:4,c=Math.min(.999,u/.86)*n%1,port=W(gunPoint(heldKind,q.p?[-.03,q.g[1]-.13]:[.03,q.g[1]-.06]));if(u<.86)L.copy(belt).lerp(port,seg(c,.15,.6)*(1-seg(c,.78,1)));else L.copy(port).lerp(W(grip),seg(u,.86,.92))}}
@@ -571,6 +572,6 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  }
  function muzzle(o){const G=GUNS[heldKind];if(!G||!gunParts||gunRdy<.75||gunK<.6)return null;gunParts.inner.updateWorldMatrix(true,false);return gunParts.inner.localToWorld((o||new V()).set(...gunPoint(heldKind,G.geo.m)))}
  let gone=false;const used=new Set;root.traverse(o=>{if(o.isMesh)used.add(o.geometry)});for(const g of used)uses.set(g,(uses.get(g)||0)+1) // ekran kartındaki kopyalar son kullanıcıyla birlikte bırakılır
- return {muzzle,rehold(){heldKind='·'},animate,root,parts,mixer,get clipNames(){return Object.keys(clips)},kick,dispose(){if(gone)return;gone=true;for(const g of used){const n=(uses.get(g)||1)-1;uses.set(g,n);if(!n)g.dispose()}root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});for(const o of [heldObj,ballObj,mopObj])o?.traverse(q=>{if(q.isMesh&&!q.geometry.userData.ortak)q.geometry.dispose()});root.removeFromParent();ballObj?.removeFromParent();mopObj?.removeFromParent()}}
+ return {muzzle,get tutulan(){return heldObj?.visible?heldObj:null},get tutulanTur(){return heldKind},rehold(){heldKind='·'},animate,root,parts,mixer,get clipNames(){return Object.keys(clips)},kick,dispose(){if(gone)return;gone=true;for(const g of used){const n=(uses.get(g)||1)-1;uses.set(g,n);if(!n)g.dispose()}root.traverse(o=>{if(o.isSkinnedMesh)o.skeleton.dispose()});for(const o of [heldObj,ballObj,mopObj])o?.traverse(q=>{if(q.isMesh&&!q.geometry.userData.ortak)q.geometry.dispose()});root.removeFromParent();ballObj?.removeFromParent();mopObj?.removeFromParent()}}
 }
 

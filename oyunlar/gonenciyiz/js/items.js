@@ -108,9 +108,16 @@ export const kinds={
  b_marti:K('Martı baskını','bomb','bomba',1,null,'Bomba'),
  s_roket:K('Roketatar','rocket','gun',1,null,'Silah'),
  s_sekme:K('Sekmeli bombaatar','crosshair','gun',1,null,'Silah'),
- s_kanca:K('Kanca','crosshair','gun',1,null,'Silah')
+ s_kanca:K('Kanca','crosshair','gun',1,null,'Silah'),
+ s_alev:K('Alev püskürteci','flame','gun',1,null,'Silah'),
+ s_dondur:K('Buz püskürteci','snowflake','gun',1,null,'Silah'),
+ s_doner:K('Döner namlu','crosshair','gun',1,null,'Silah'),
+ s_yay:K('Yay','crosshair','gun',1,null,'Silah'),
+ s_simsek:K('Şimşek tabancası','zap','gun',1,null,'Silah'),
+ s_cekim:K('Çekim eldiveni','hand','gun',1,null,'Silah'),
+ s_testere:K('Motorlu testere','crosshair','gun',1,null,'Silah')
 }
-export const weaponStock=['sopa','tava','yastik','uskumru','kilic','semsiye','kopuk','sapan','s_roket','s_sekme','s_kanca']
+export const weaponStock=['sopa','tava','yastik','uskumru','kilic','semsiye','kopuk','sapan','s_roket','s_sekme','s_kanca','s_alev','s_dondur','s_doner','s_yay','s_simsek','s_cekim','s_testere']
 // tür, menzil, savuruş süresi (s), güç
 export const weaponStats={sopa:{kind:'bat',reach:2.1,dur:.6,power:1.1},tava:{kind:'pan',reach:1.8,dur:.66,power:1.2},yastik:{kind:'pillow',reach:1.9,dur:.48,power:1},uskumru:{kind:'fish',reach:1.7,dur:.42,power:1},kilic:{kind:'sword',reach:2.2,dur:.45,power:.9},semsiye:{kind:'umbrella',reach:2.3,dur:.5,power:.9},paslikilic:{kind:'blade',reach:2.35,dur:.46,power:1.35},iskbalta:{kind:'axe',reach:2.2,dur:.66,power:1.95},zkilic:{kind:'blade',reach:2.45,dur:.46,power:1.15},kralkilic:{kind:'great',reach:2.7,dur:.52,power:2.5}}
 export const toyStock=['basketbol','futboltop','plajtop','tenis','frizbi','terlik','balon','domates','muz','fisek','konfeti','tabanca','kaykay']

@@ -244,7 +244,7 @@ export function makeBomba(ctx){
   else if(s==='p'){const [,n,k]=a;if(!B[k]||!yer3(a,3))return;const b=bul(from,n);if(b)sil(b);const t=simdi;if((son['p'+from]||0)>t-.05&&(son['c'+from]=(son['c'+from]||0)+1)>8)return;if(son['p'+from]<t-.05)son['c'+from]=0;son['p'+from]=t;patlat(from,n,k,V(a[3],a[4],a[5]),a[6])}
   else if(s==='t'){const b=bul(from,a[1]);if(b&&yer3(a,2)){if(!b.yuru){b.yuru=1;b.yon=+a[5]||0;b.p.set(a[2],a[3],a[4])}b.hd=[a[2],a[3],a[4],+a[5]||0]}}
   else if(s==='y'){const b=bul(from,a[1]);if(b&&yer3(a,3)){b.v.set(0,0,0);if(a[2]){b.yap={pid:a[2],d:V(a[3],a[4],a[5]).clampLength(0,2.5)}}else{b.p.set(a[3],a[4],a[5]);b.dur=1}tak(b)}}
-  else if(s==='v'){const b=bul(a[1],a[2]);if(b&&yer3(a,3)&&yer3(a,6)&&b.p.distanceTo(V(a[3],a[4],a[5]))<6){b.p.set(a[3],a[4],a[5]);b.v.set(a[6],a[7],a[8]).clampLength(0,20);b.yuru=0;b.tk=simdi}}
+  else if(s==='v'){const b=bul(a[1],a[2]);if(b&&yer3(a,3)&&yer3(a,6)&&b.p.distanceTo(V(a[3],a[4],a[5]))<(b.k==='s_roket'?14:7)){b.dur=0;b.yap=null;b.p.set(a[3],a[4],a[5]);b.v.set(a[6],a[7],a[8]).clampLength(0,b.k==='s_roket'?30:20);b.yuru=0;b.tk=simdi}}
   else if(s==='h'){if(a[1]===net.pid){const b=bul(net.pid,a[2]);if(b&&B[b.k].vurulur)bitir(b)}}
   else if(s==='s'){const b=bul(a[1],a[2]);if(b?.yap?.pid===from)sok(b)}
   else if(s==='z'){const b=bul(a[1],a[2]);if(b)zipla(b)}
@@ -268,7 +268,10 @@ export function makeBomba(ctx){
    const d=i.u.position.clone().sub(e),l=d.length()||.01;i.m.position.copy(e);i.m.scale.y=l;i.m.quaternion.setFromUnitVectors(YUK,d.divideScalar(l));i.u.quaternion.setFromUnitVectors(ILERI,d)}
   puf.adim(dt,cam)}
  const g1=V(),g2=V()
- return {bas,sag,sik,update,cekim,BILGI:B,
+ return {bas,sag,sik,update,cekim,BILGI:B,kat,gorsel,gorus,taban,kisiler,ses,ton,tutustur,
+  // v47: buz ateşi söndürür; çekim eldiveni gelen bombayı döndürür
+  sondur(s,n){const a=alan.find(q=>q.tip==='ates'&&q.sahip===s&&q.no===n);if(!a||a.son-a.t<.9)return;a.son=a.t+.8;for(let i=0;i<14;i++)puf.at(a.p.x+(rnd()-.5)*a.R,a.p.y+.2,a.p.z+(rnd()-.5)*a.R,0,1.6,0,{renk:'#eef4f8',s0:.3,s1:1.4,a:.5,L:1.5});ses('sizzle',a.p,{vol:.6,rate:1.3})},
+  yonelt(b,v){b.v.copy(v);b.yuru=0;b.dur=0;b.yap=null;b.tk=simdi;yolla('v',b.sahip,b.no,...u3(b.p),...u3(v))},
   // kurşun bomba buldu mu
   cast(o,d,m){let r=null;for(const b of liste.values()){if(!B[b.k].vurulur||b.t<.4)continue;const x=b.p.x-o.x,y=b.p.y+(b.k==='b_tavuk'?.12:0)-o.y,z=b.p.z-o.z,t=x*d.x+y*d.y+z*d.z;if(t<0||t>m)continue;const e=x*x+y*y+z*z-t*t,R=b.k==='b_tavuk'?.26:.17;if(e<R*R&&(!r||t<r.D))r={D:t,hit:b.vr||(b.vr=()=>kim(b.sahip)?bitir(b):yolla('h',b.sahip,b.no))}}return r},
   // iki nokta arasında duman var mı (isim, can çubuğu ve bot görüşü için)
