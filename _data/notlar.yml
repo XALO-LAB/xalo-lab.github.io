@@ -9,6 +9,12 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "64"
+  tarih: 26 Aralık 2026
+  notlar:
+    - "Gece dolmuşla çıkan, tavanı dinlesin."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "63"
   tarih: 26 Aralık 2026
   notlar:
