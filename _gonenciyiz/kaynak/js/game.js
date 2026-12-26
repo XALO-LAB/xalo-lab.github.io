@@ -991,7 +991,7 @@ const beatRail=$('rhythm')
 let hits=0
 let clogRisk=.15
 const skill=skillGame({tick:n=>fxs.paper(Math.min(3,n)),miss:()=>fxs.paper(-1)})
-window.__mini=null;const mini=window.__mini=makeMini({sfx:{play:(...a)=>window.__bank?.play(...a)},tone:o=>window.__tone?.(o)})
+window.__mini=null;const mini=window.__mini=makeMini({sfx:{play:(...a)=>window.__bank?.play(...a)},tone:o=>window.__tone?.(o),sakin:()=>GS.reduceMotion})
 function miss(reason){
  stats.onEvent('rollTry');endTask(true);fxs.paper(-1);notify(reason+' · Ciguranzi olmadı.',2200)
 }
@@ -2227,7 +2227,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v49';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v50';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
