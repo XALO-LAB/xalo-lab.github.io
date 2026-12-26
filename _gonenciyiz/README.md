@@ -17,7 +17,7 @@
 | `ortak.js` | Ortak dünya: Alice, hayvanlar, köylüler, eşyalar, ışıklar |
 | `canli.js` | Odada görünüm ve hareketler |
 | `baglanti.js` | Oda dışındaki istekler |
-| `hesap.js` | Google girişi, skorlar, ilerleme (Firebase, `assets/uyelik.js` ile; sitenin sohbetiyle aynı proje) |
+| `hesap.js` | Google girişi, skorlar, ilerleme, Salih oda kurunca davet e-postası (Firebase, `assets/uyelik.js` ile; sitenin sohbetiyle aynı proje) |
 
 ## Oyunu geliştirme
 

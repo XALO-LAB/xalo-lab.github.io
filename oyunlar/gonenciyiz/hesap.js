@@ -24,7 +24,7 @@
   const depoAdi = (o) => o.replace(/[A-Z]/g, (h) => '_' + h.toLowerCase()), oyunAdi = (o) => o.replace(/_([a-z])/g, (_, h) => h.toUpperCase());
 
   let hesap = oku(HESAP);                      // {uid, ad, yuz, zaman}: bu tarayıcıdaki ilerlemenin sahibi
-  const api = window.GONENCIYIZ_HESAP = { get ad() { return hesap?.ad; }, odada: () => false, skorEkle, skorTablosu, gm: !!hesap?.gm, jeton: () => U.jeton() };
+  const api = window.GONENCIYIZ_HESAP = { get ad() { return hesap?.ad; }, odada: () => false, skorEkle, skorTablosu, gm: !!hesap?.gm, jeton: () => U.jeton(), davet };
   const gmAyarla = (v) => { api.gm = v; document.documentElement.classList.toggle('gm', v); };
   gmAyarla(api.gm);
   async function gmMi() {
@@ -32,6 +32,22 @@
     if (!e) return false;
     const o = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('gonenciyiz-gm:' + e));
     return [...new Uint8Array(o)].map((b) => b.toString(16).padStart(2, '0')).join('') === GM_OZETI;
+  }
+
+  // ----- Davet -----
+  // Salih oda kurunca e-posta listesindekilere kod hemen gider (_posta/Kod.js → doPost). Oda penceresinde görünecek yazıyı döner.
+  // Hesap henüz bağlanıyorsa kısa süre beklenir; oda kurmayı bekletmez, oyun yanıtı sonradan yazar.
+  async function davet(kod) {
+    const adres = window.GONENCIYIZ_DAVET;
+    if (!adres || !api.gm) return '';
+    try {
+      for (let i = 0; i < 80 && !U?.kimlik(); i++) await new Promise((r) => setTimeout(r, 250));
+      const y = await fetch(adres, { method: 'POST', body: JSON.stringify({ jeton: await U.jeton(), kod }), keepalive: true });
+      const { giden, toplam, hata } = await y.json();
+      if (hata) throw new Error(hata);
+      if (giden === toplam) return `Davet e-postası ${giden} kişiye gitti.`;
+      return `Davet e-postası ${toplam} kişiden ${giden} kişiye gitti. Günlük e-posta sınırı dolmuş olabilir.`;
+    } catch (e) { console.warn('Davet e-postası', e); return 'Davet e-postası gönderilemedi. Kodu kendin paylaş.'; }
   }
 
   // ----- Bekleyen skorlar: hesaba yazılana kadar tarayıcıda durur -----

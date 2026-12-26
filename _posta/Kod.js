@@ -1,9 +1,11 @@
 // XALO LAB e-posta bildirimleri. Google Apps Script'te çalışır (script.google.com), kurulum: README.md
 // Beş dakikada bir bakar. Yeni sohbet mesajlarını ve yeni sürüm notlarını bildirimi açık üyelere gönderir.
+// Gönenciyiz daveti beklemez: Salih oda kurunca oyun doPost'u çağırır, e-postalar o anda gider.
 const SITE = "https://xalo-lab.github.io";
 const VERI = "https://xalo-lab-default-rtdb.firebaseio.com";
 const GONDEREN = "xalo.lab@gmail.com"; // E-postalar yalnızca bu hesaptan gider. Başka hesapta kurulan görev bir şey göndermez.
 const ARA = 60 * 60 * 1000; // Aynı türden iki e-posta arasında en az bir saat geçer, aradakiler tek e-postada toplanır.
+const GM_OZETI = "465f34025afffc6e34b6eddb3958a55bbfb2ab8764e297ed81e831355d1f171c"; // Davet yalnızca bu hesaptan. Oyundakiyle aynı (hesap.js, gm.js).
 
 // Bir kez elle çalıştırılır. Eski mesaj ve notlar gönderilmez.
 function kur() {
@@ -16,12 +18,13 @@ function kur() {
 function durdur() {
   for (const t of ScriptApp.getProjectTriggers()) ScriptApp.deleteTrigger(t);
 }
-// İki örnek e-postayı yalnızca betiğin sahibine gönderir.
+// Örnek e-postaları yalnızca betiğin sahibine gönderir.
 function deneme() {
   const ben = Session.getEffectiveUser().getEmail(), simdi = Date.now();
   const m = [{ ad: "Turuncu", yuz: "turuncu", metin: "Slime adamı yuttu!", zaman: simdi - 60000 }, { ad: "Gri", yuz: "gri", metin: "Miyav.", zaman: simdi }];
   gonder("", ben, mesajPostasi(m));
   gonder("", ben, notPostasi(notlar().slice(0, 1)));
+  gonder("", ben, davetPostasi("Turuncu", "ABCD2345"));
 }
 
 function kontrol() {
@@ -35,6 +38,46 @@ function kontrol() {
   } finally {
     kilit.releaseLock();
   }
+}
+// Gönenciyiz oda daveti. Adresi herkes görebilir, bu yüzden isteğin Salih'in hesabından geldiği Google jetonuyla doğrulanır.
+// İstek: {jeton, kod}. Yanıt: {giden, toplam} ya da {hata}.
+function doPost(e) {
+  let yanit;
+  try {
+    yanit = davet(JSON.parse(e.postData.contents));
+  } catch (h) {
+    console.error(`Davet gönderilemedi: ${h.message}`);
+    yanit = { hata: "gonderilemedi" };
+  }
+  return ContentService.createTextOutput(JSON.stringify(yanit)).setMimeType(ContentService.MimeType.JSON);
+}
+function davet({ jeton, kod }) {
+  if (!gonderen()) return { hata: "hesap" };
+  const kuran = jetonSahibi(jeton);
+  if (!kuran || !/^[A-Z2-9]{8}$/.test(kod)) return { hata: "yetki" };
+  // Aynı oda için ikinci istek e-posta göndermez. Beş dakikalık görevin kilidi beklenmez.
+  const kilit = LockService.getUserLock(), p = PropertiesService.getScriptProperties();
+  kilit.waitLock(10000);
+  try {
+    const eski = JSON.parse(p.getProperty("davetler") || "[]");
+    if (eski.includes(kod)) return { hata: "tekrar" };
+    p.setProperty("davetler", JSON.stringify([...eski, kod].slice(-50)));
+  } finally {
+    kilit.releaseLock();
+  }
+  const liste = Object.entries(uyeler()).filter(([uid]) => uid !== kuran.uid), posta = davetPostasi(kuran.ad, kod);
+  const alici = liste.slice(0, MailApp.getRemainingDailyQuota());
+  return { giden: alici.filter(([uid, adres]) => gonder(uid, adres, posta)).length, toplam: liste.length };
+}
+// Jetonun imzasını veritabanı denetler: sahte ya da süresi geçmiş jetonla bu kayıt okunamaz.
+function jetonSahibi(jeton) {
+  if (typeof jeton !== "string" || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jeton) || jeton.length > 4096) return null;
+  const d = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(jeton.split(".")[1])).getDataAsString());
+  if (d.email_verified !== true || typeof d.email !== "string" || !/^[\w-]{1,128}$/.test(d.sub)) return null;
+  const ozet = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, `gonenciyiz-gm:${d.email.toLowerCase()}`, Utilities.Charset.UTF_8);
+  if (ozet.map((b) => (b & 255).toString(16).padStart(2, "0")).join("") !== GM_OZETI) return null;
+  const y = UrlFetchApp.fetch(`${VERI}/uyeler/${d.sub}.json?auth=${jeton}`, { muteHttpExceptions: true });
+  return y.getResponseCode() === 200 ? { uid: d.sub, ad: JSON.parse(y.getContentText())?.ad || "XALO LAB" } : null;
 }
 // Listeye giren herkese bir kez gider. Tek tek kaydedilir, yarıda kalırsa kimse ikinci kez almaz.
 function karsila() {
@@ -95,8 +138,10 @@ function gonder(uid, adres, { konu, duz, html }) {
   duz += elle(uid) ? `\n\n${neden} Çıkmak için bu e-postayı yanıtla.` : `\n${dugme}: ${bag}`;
   try {
     MailApp.sendEmail({ to: adres, subject: konu, body: duz, htmlBody: html.replace(ALT, () => alt), name: "XALO LAB" });
+    return true;
   } catch (e) {
     console.error(`Bir e-posta gönderilemedi: ${e.message}`);
+    return false;
   }
 }
 
@@ -112,7 +157,7 @@ function sablon(resim, alt, ozet, govde, dugme, adres) {
 <div style="display:none;max-height:0;overflow:hidden">${kacir(ozet)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${S}"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border:4px solid ${L}" bgcolor="#ffffff">
-<tr><td style="border-bottom:4px solid ${L};font-size:0;line-height:0"><a href="${SITE}"><img src="${SITE}/assets/posta/${resim}.png" width="592" alt="${alt}" style="display:block;width:100%;height:auto;border:0;${YAZI};font-size:28px;line-height:1.4"></a></td></tr>
+<tr><td style="border-bottom:4px solid ${L};font-size:0;line-height:0"><a href="${SITE}"><img src="${SITE}/${resim.includes("/") ? resim : `assets/posta/${resim}.png`}" width="592" alt="${alt}" style="display:block;width:100%;height:auto;border:0;${YAZI};font-size:28px;line-height:1.4"></a></td></tr>
 <tr><td style="padding:28px 24px 8px;${YAZI};font-size:16px;line-height:1.5">${govde}</td></tr>
 <tr><td style="padding:12px 24px 32px"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="${S}" style="border:4px solid ${L}"><a href="${adres}" style="display:inline-block;padding:12px 24px;${YAZI};font-size:16px;font-weight:bold;text-decoration:none">${dugme}</a></td></tr></table></td></tr>
 </table>
@@ -135,6 +180,16 @@ function karsilamaPostasi(ad) {
     konu,
     duz: `${ad ? `Selam ${ad},` : "Selam,"}\n\n${giris}\n\n${bolum.map(([, baslik, metin, , bag]) => `${baslik}: ${metin}\n${bag}`).join("\n\n")}\n\n${son}`,
     html: sablon("hosgeldin", "Merhaba", giris, `<p style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:bold">${ad ? `Selam ${kacir(ad)},` : "Selam,"}</p><p style="margin:0 0 28px">${giris}</p>${satir}<p style="margin:0 0 12px">${son}</p>`, "Siteyi aç", SITE),
+  };
+}
+function davetPostasi(ad, kod) {
+  const konu = `Oyun başladı! Gönenciyiz oda kodu: ${kod}`, adres = `${SITE}/oyunlar/gonenciyiz/#oda=${kod}`;
+  const giris = `${ad} Gönenciyiz'de oda kurdu, seni bekliyor.`, son = "Düğme odayı açar. Kodla girmek istersen oyunda \"Kodla katıl\" seç. Odada en fazla 8 kişi olur, herkes çıkınca oda kapanır.";
+  return {
+    konu,
+    duz: `${giris}\n\nOda kodu: ${kod}\nOdaya katıl: ${adres}\n\n${son}`,
+    html: sablon("oyunlar/gonenciyiz/kapak.jpg", "Gönenciyiz", `Oda kodu: ${kod}`, `<p style="margin:0 0 8px;font-size:22px;line-height:1.3;font-weight:bold">Oyun başladı!</p><p style="margin:0 0 20px">${kacir(giris)}</p>
+<p style="margin:0 0 4px;font-size:13px">Oda kodu</p><p style="margin:0 0 20px"><span style="display:inline-block;background:${S};border:4px solid ${L};padding:8px 16px;font-size:28px;line-height:1.3;font-weight:bold;letter-spacing:3px">${kod}</span></p><p style="margin:0 0 8px">${son}</p>`, "Odaya katıl", adres),
   };
 }
 function mesajPostasi(m) {
