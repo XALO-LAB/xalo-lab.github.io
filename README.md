@@ -61,7 +61,7 @@ Yeni sohbet mesajı ve yeni sürüm notu, sohbet üyelerine e-postayla gider. Bi
 
 Listeye giren herkese bir kez hoş geldin e-postası gider. Üye olmayan birini eklemek için veritabanında `bildirim` altına `elle-` ile başlayan bir anahtarla adresini yaz. Çıkmak isterse e-postayı yanıtlar, kaydını elle silersin.
 
-Salih Gönenciyiz'de oda kurunca listedeki herkese oda kodu ve katılma bağlantısı hemen gider, beş dakikalık görevi ve saatlik arayı beklemez. Bunun için gönderen hesapla **Deploy > New deployment** aç, tür olarak **Web app** seç (**Execute as: Me**, **Who has access: Anyone**), **Deploy** de ve verilen adresi `_config.yml` içindeki `davet_adresi` alanına yaz. Başka hesabın isteği geri çevrilir. Günlük 100 alıcı sınırı davetlerle ortaktır.
+Google ile giriş yapmış bir üye Gönenciyiz'de oda kurunca listedeki herkese oda kodu ve katılma bağlantısı hemen gider, beş dakikalık görevi ve saatlik arayı beklemez. Bunun için gönderen hesapla **Deploy > New deployment** aç, tür olarak **Web app** seç (**Execute as: Me**, **Who has access: Anyone**), **Deploy** de ve verilen adresi `_config.yml` içindeki `davet_adresi` alanına yaz. Misafirin ve engellenen üyenin isteği geri çevrilir. Bir üye günde en çok 3 oda için davet gönderir (`DAVET_HAKKI`); Salih'te bu sınır yok. Günlük 100 alıcı sınırı davetlerle ortaktır, son 40'ı üye davetlerine kapalıdır (`DAVET_PAYI`).
 
 Durdurmak için `durdur` işlevini çalıştır. `_posta/Kod.js` değişirse yeni içeriği aynı yere yapıştır; davet kısmı değiştiyse **Deploy > Manage deployments** altında yeni sürüm yayınla, adres aynı kalır.
 

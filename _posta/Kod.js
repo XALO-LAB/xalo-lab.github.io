@@ -1,12 +1,14 @@
 // XALO LAB e-posta bildirimleri. Google Apps Script'te çalışır (script.google.com), kurulum: README.md
 // Beş dakikada bir bakar. Yeni sohbet mesajlarını ve yeni sürüm notlarını bildirimi açık üyelere gönderir.
-// Gönenciyiz daveti beklemez: Salih oda kurunca oyun doPost'u çağırır, e-postalar o anda gider.
+// Gönenciyiz daveti beklemez: bir üye oda kurunca oyun doPost'u çağırır, e-postalar o anda gider.
 const SITE = "https://xalo-lab.github.io";
 const DISCORD = "https://discord.gg/dPsWa9eHY"; // Bütün e-postaların altında durur.
 const VERI = "https://xalo-lab-default-rtdb.firebaseio.com";
 const GONDEREN = "xalo.lab@gmail.com"; // E-postalar yalnızca bu hesaptan gider. Başka hesapta kurulan görev bir şey göndermez.
 const ARA = 60 * 60 * 1000; // Aynı türden iki e-posta arasında en az bir saat geçer, aradakiler tek e-postada toplanır.
-const GM_OZETI = "465f34025afffc6e34b6eddb3958a55bbfb2ab8764e297ed81e831355d1f171c"; // Davet yalnızca bu hesaptan. Oyundakiyle aynı (hesap.js, gm.js).
+const GM_OZETI = "465f34025afffc6e34b6eddb3958a55bbfb2ab8764e297ed81e831355d1f171c"; // Salih'in hesabı, davet sınırına takılmaz. Oyundakiyle aynı (hesap.js, gm.js).
+const DAVET_HAKKI = 3; // Bir üye günde en çok bu kadar oda için davet gönderir.
+const DAVET_PAYI = 40; // Günlük 100 alıcının bu kadarı Salih'in odalarına ve öteki e-postalara kalır.
 
 // Bir kez elle çalıştırılır. Eski mesaj ve notlar gönderilmez.
 function kur() {
@@ -40,7 +42,7 @@ function kontrol() {
     kilit.releaseLock();
   }
 }
-// Gönenciyiz oda daveti. Adresi herkes görebilir, bu yüzden isteğin Salih'in hesabından geldiği Google jetonuyla doğrulanır.
+// Gönenciyiz oda daveti. Adresi herkes görebilir, bu yüzden isteğin bir üyeden geldiği Google jetonuyla doğrulanır.
 // İstek: {jeton, kod}. Yanıt: {giden, toplam} ya da {hata}.
 function doPost(e) {
   let yanit;
@@ -58,27 +60,36 @@ function davet({ jeton, kod }) {
   if (!kuran || !/^[A-Z2-9]{8}$/.test(kod)) return { hata: "yetki" };
   // Aynı oda için ikinci istek e-posta göndermez. Beş dakikalık görevin kilidi beklenmez.
   const kilit = LockService.getUserLock(), p = PropertiesService.getScriptProperties();
+  let liste;
   kilit.waitLock(10000);
   try {
     const eski = JSON.parse(p.getProperty("davetler") || "[]");
     if (eski.includes(kod)) return { hata: "tekrar" };
+    liste = Object.entries(uyeler()).filter(([uid]) => uid !== kuran.uid);
+    if (!kuran.sinirsiz) {
+      const gun = Utilities.formatDate(new Date(), "Europe/Istanbul", "yyyy-MM-dd"), kayit = JSON.parse(p.getProperty("davetSayaci") || "{}");
+      const sayac = kayit.gun === gun ? kayit.sayac : {}, n = sayac[kuran.uid] || 0;
+      if (n >= DAVET_HAKKI || MailApp.getRemainingDailyQuota() < liste.length + DAVET_PAYI) return { hata: "sinir" };
+      p.setProperty("davetSayaci", JSON.stringify({ gun, sayac: { ...sayac, [kuran.uid]: n + 1 } }));
+    }
     p.setProperty("davetler", JSON.stringify([...eski, kod].slice(-50)));
   } finally {
     kilit.releaseLock();
   }
-  const liste = Object.entries(uyeler()).filter(([uid]) => uid !== kuran.uid), posta = davetPostasi(kuran.ad, kod);
+  const posta = davetPostasi(kuran.ad, kod);
   const alici = liste.slice(0, MailApp.getRemainingDailyQuota());
   return { giden: alici.filter(([uid, adres]) => gonder(uid, adres, posta)).length, toplam: liste.length };
 }
-// Jetonun imzasını veritabanı denetler: sahte ya da süresi geçmiş jetonla bu kayıt okunamaz.
+// Jetonun imzasını veritabanı denetler: sahte ya da süresi geçmiş jetonla bu kayıt okunamaz. Üye olmayan ve engellenen gönderemez.
 function jetonSahibi(jeton) {
   if (typeof jeton !== "string" || !/^[\w-]+\.[\w-]+\.[\w-]+$/.test(jeton) || jeton.length > 4096) return null;
   const d = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(jeton.split(".")[1])).getDataAsString());
   if (d.email_verified !== true || typeof d.email !== "string" || !/^[\w-]{1,128}$/.test(d.sub)) return null;
   const ozet = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, `gonenciyiz-gm:${d.email.toLowerCase()}`, Utilities.Charset.UTF_8);
-  if (ozet.map((b) => (b & 255).toString(16).padStart(2, "0")).join("") !== GM_OZETI) return null;
+  const sinirsiz = ozet.map((b) => (b & 255).toString(16).padStart(2, "0")).join("") === GM_OZETI;
   const y = UrlFetchApp.fetch(`${VERI}/uyeler/${d.sub}.json?auth=${jeton}`, { muteHttpExceptions: true });
-  return y.getResponseCode() === 200 ? { uid: d.sub, ad: JSON.parse(y.getContentText())?.ad || "XALO LAB" } : null;
+  const ad = y.getResponseCode() === 200 && JSON.parse(y.getContentText())?.ad;
+  return ad && oku(`engelli/${d.sub}`) !== true ? { uid: d.sub, ad, sinirsiz } : null;
 }
 // Listeye giren herkese bir kez gider. Tek tek kaydedilir, yarıda kalırsa kimse ikinci kez almaz.
 function karsila() {

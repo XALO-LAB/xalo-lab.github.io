@@ -11,5 +11,5 @@ include:
 # Anahtar boşken sohbet sayfada görünmez. Kurulum: README.md
 sohbet_adresi: "https://xalo-lab-default-rtdb.firebaseio.com"
 sohbet_anahtari: "AIzaSyDTKwEj2JoarHIwspwxIJA11PliidN465E"
-# E-posta görevinin (_posta/) web uygulaması adresi. Salih Gönenciyiz'de oda kurunca davet e-postaları buradan gider. Boşsa davet gitmez.
+# E-posta görevinin (_posta/) web uygulaması adresi. Bir üye Gönenciyiz'de oda kurunca davet e-postaları buradan gider. Boşsa davet gitmez.
 davet_adresi: "https://script.google.com/macros/s/AKfycbyYVHCJpNADUDQ7OTUJXXsgp7DYRoknWrCvMM4e9jDLmB-lTEfOFnU4oQ5PNAyV0scA/exec"

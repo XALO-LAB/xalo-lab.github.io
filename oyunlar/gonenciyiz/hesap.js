@@ -35,15 +35,16 @@
   }
 
   // ----- Davet -----
-  // Salih oda kurunca e-posta listesindekilere kod hemen gider (_posta/Kod.js → doPost). Oda penceresinde görünecek yazıyı döner.
+  // Üye oda kurunca e-posta listesindekilere kod hemen gider (_posta/Kod.js → doPost). Oda penceresinde görünecek yazıyı döner.
   // Hesap henüz bağlanıyorsa kısa süre beklenir; oda kurmayı bekletmez, oyun yanıtı sonradan yazar.
   async function davet(kod) {
     const adres = window.GONENCIYIZ_DAVET;
-    if (!adres || !api.gm) return '';
+    if (!adres || !hesap) return '';
     try {
       for (let i = 0; i < 80 && !U?.kimlik(); i++) await new Promise((r) => setTimeout(r, 250));
       const y = await fetch(adres, { method: 'POST', body: JSON.stringify({ jeton: await U.jeton(), kod }), keepalive: true });
       const { giden, toplam, hata } = await y.json();
+      if (hata === 'sinir') return 'Bugünkü davet e-postası hakkı doldu. Kodu kendin paylaş.';
       if (hata) throw new Error(hata);
       if (giden === toplam) return `Davet e-postası ${giden} kişiye gitti.`;
       return `Davet e-postası ${toplam} kişiden ${giden} kişiye gitti. Günlük e-posta sınırı dolmuş olabilir.`;
