@@ -2,7 +2,7 @@
 import * as T from './three.js'
 import {net} from './net.js'
 import {COURT} from './forest.js'
-import {makeTopIsaret,dusecek} from './topis.js'
+import {makeTopIsaret,dusecek,den} from './topis.js'
 // ═══════════════ v22 basket maçı ═══════════════
 // Gönen'deki tek pota, yarı saha. 1v1, 2v2, 3v3. Eksik yerleri bot doldurur. Lobi: takım seçen herkes hazırdır, 5 sn sonra başlar.
 // Kurallar: yay içi 2, dışı 3 sayı. Top el değiştirince önce yayın dışına çıkarılır. 24 saniye süre. Sayıdan sonra top karşı takımın.
@@ -133,7 +133,7 @@ export function makeBasket(ctx){
   if(d.k==='karar'){const v=d.v;M.vd={id:d.p,v,t:performance.now()};if(p?.dunk)p.dunk.kr=v
    if(v==='ust'&&o){say(tag(p)+' '+esc(o.name)+' üstünden bastı');bank.play('crowd',{vol:.5});bank.play('impact_soft_heavy',{vol:vol(o.x,o.z,.9)});chaos.floatText('Üstünden',c.x,c.y+1.1,c.z,true);if(o.me){ctx.knock({x:0,z:1},2.1)}else if(o.bot){o.fight.fall=.01;o.down=1.7}if(p.me){scores.stat('poster');chaos.event('dunk',160,c);ctx.freeze(.1)}}
    if(v==='don'){say('Çemberden döndü');bank.play('rim',{vol:.9})}return}
-  if(d.k==='calma'){if(p&&o){say(tag(p)+' topu çaldı');bank.play('impact_soft_medium',{vol:vol(p.x,p.z,.7),rate:1.5});if(p.me){scores.stat('calma');chaos.floatText('Çaldın',p.x+O,2.4,p.z+O);chaos.event('tackle',30,P)}if(o.me)chaos.floatText('Top gitti',p.x+O,2.4,p.z+O)}return}
+  if(d.k==='calma'){if(p&&o){say(tag(p)+' topu '+esc(den(o.name))+' çaldı');for(let i=0;i<14;i++)chaos.sparks.emit((p.x+o.x)/2+O,FLOOR+.9,(p.z+o.z)/2+O,(rnd()-.5)*4,rnd()*2,(rnd()-.5)*4,{color:i%3?'#fff2b0':TEAMS[p.team].c,s:.03,life:.35,g:7,d:2});bank.play('impact_soft_medium',{vol:vol(p.x,p.z,.7),rate:1.5});if(p.me){scores.stat('calma');chaos.floatText('Çaldın',p.x+O,2.4,p.z+O);chaos.event('tackle',30,P)}if(o.me)chaos.floatText('Top gitti',p.x+O,2.4,p.z+O)}return}
   if(d.k==='gecersiz'){if(!M.host)say('Sayı geçersiz · önce yayın dışına çık');return}
   if(d.k==='sure'){say('24 saniye doldu');bank.play('whistle2',{vol:.4,jitter:0});return}
   if(d.k==='bitti'){if(!M.host)M.score=d.s;for(const q of d.pl){const r=by(q[0]);if(r)[r.pt,r.rb,r.as,r.bl,r.sl,r.ps]=q.slice(1)}over(d.w);return}}

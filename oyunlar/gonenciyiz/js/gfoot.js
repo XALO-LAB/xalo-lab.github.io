@@ -51,7 +51,7 @@ export function football(ctx,{W,H,B,O}){
   if(!q.soccer&&q.kind!=='ball'&&q.kind!=='beach')return;q.thru=max(0,(q.thru||0)-dt);if(q.knuck>0){q.knuck-=dt;const t=performance.now()*.013;q.vel.z+=sin(t+q.kp)*dt*7;q.vel.y+=cos(t*1.3+q.kp)*dt*3}const x=q.pos.x-O.x,z=q.pos.z-O.z,y=q.pos.y;if(!inPitch(x,z))return
   for(const n of nets){
    // üst direk
-   const dx=x-n.x,dy=y-GH,l=hypot(dx,dy);if(l<q.r+PR&&abs(z-CZ)<GW+PR&&l>1e-4){const a=dx/l,c=dy/l,vn=q.vel.x*a+q.vel.y*c;q.pos.x+=a*(q.r+PR-l);q.pos.y+=c*(q.r+PR-l);if(vn<0){q.vel.x-=1.7*vn*a;q.vel.y-=1.7*vn*c;if(-vn>2)bank.play('rim',{vol:min(.9,-vn*.07)})}}
+   const dx=x-n.x,dy=y-GH,l=hypot(dx,dy);if(l<q.r+PR&&abs(z-CZ)<GW+PR&&l>1e-4){const a=dx/l,c=dy/l,vn=q.vel.x*a+q.vel.y*c;q.pos.x+=a*(q.r+PR-l);q.pos.y+=c*(q.r+PR-l);if(vn<0){q.vel.x-=1.7*vn*a;q.vel.y-=1.7*vn*c;if(-vn>2)bank.play('rim',{vol:min(.9,-vn*.07),rate:min(1.5,.75-vn*.035)})}}
    const u=(x-n.x)*n.s;if(u>0&&u<GD+.2&&abs(z-CZ)<GW+.1){const top=GH+(.9-GH)*u/GD
     if(!q.scored&&u>q.r&&u<GD&&y<top+.05&&abs(z-CZ)<GW){if(q.soccer)goal(n,q);q.vel.multiplyScalar(.5)}
     if(u>GD-.12-q.r){q.pos.x=n.x+O.x+n.s*(GD-.12-q.r);if(q.vel.x*n.s>0){if(hypot(q.vel.x,q.vel.z)>2){n.U.hit.value.set(x,y,z,min(1.3,abs(q.vel.x)*.08));n.t=0;bank.play('net',{vol:.4})}q.vel.x*=-.08;q.vel.z*=.4;q.vel.y*=.5}}
@@ -110,7 +110,7 @@ place:()=>place(state.ball,CX,CZ),
    for(const n of nets){n.t+=dt;n.U.tt.value=n.t}
    const g=W.grass.userData.U.uB.value;g.set(q.pos.x-O.x,q.pos.z-O.z,q.pos.y<.3?1:0,0)
    if(run){run.t-=dt;if(run.t<=0)stop()}
-   const show=c.page==='play'&&(match.on?state.charging:on&&(run||d<3||state.reset));hud.className=(show?'on':'')+(state.charging?' ch':'')+(state.charge>.98?' max':'')
+   const show=c.page==='play'&&(match.on?false:on&&(run||d<3||state.reset));hud.className=(show?'on':'')+(state.charging?' ch':'')+(state.charge>.98?' max':'')
    if(show){const s=run&&!match.on?String(run.goals):'';if(hs.textContent!==s)hs.textContent=s;const t=match.on?'':run?Math.ceil(run.t)+' sn':state.reset?'':near(P)&&/^(fist|gear)$/.test(bag.heldEntry().kind)?'Tık pas · çift tık şut · basılı tut: güç arttıkça yükselir · sağ tık aşırtma':'';if(ht.textContent!==t)ht.textContent=t;hb.firstChild.style.width=min(100,state.charge*100)+'%'}
   }}
 }

@@ -1,6 +1,6 @@
 
 import * as T from './three.js'
-import {makeTopIsaret,dusecek} from './topis.js'
+import {makeTopIsaret,dusecek,den} from './topis.js'
 // ═══════════════ v17 takım maçı ═══════════════
 // Turuncu (kale −x, +x’e hücum) · Yeşil (kale +x, −x’e hücum). Robot kaleciler takımların kalecisidir.
 // Lobideki herkes takım seçince 5 sn sonra başlar: 6 ya da 7 dakika; berabere biterse 1 dakikalık altın gol. Eksik yerler botla dolar.
@@ -248,7 +248,7 @@ export function makeMatch(ctx,F){
  }
  // top sürme: her dokunuşta top öne açılır, oyuncu yetişir. Hız arttıkça top uzağa gider ve kapılması kolaylaşır
  function sur(p,dt,sp,f,vx,vz){const q=ball();p.df=(p.df??.5)+dt*(1.25+sp*.16);if(p.df>=1){p.df%=1;p.ay=-(p.ay||1);bank.play('kick',{vol:(p.me?.17:.09)*min(1,.4+sp*.12),rate:1.45+rnd()*.2})}
-  const ah=.42+(.07+min(.5,sp*.078))*sin(pi*Math.pow(p.df,.6)),yn=(p.ay||1)*.07,tx=O.x+p.x-sin(f)*ah+cos(f)*yn,tz=O.z+p.z-cos(f)*ah-sin(f)*yn,k=min(1,dt*14)
+  const ah=.42+(.07+min(.72,sp*.095))*sin(pi*Math.pow(p.df,.6)),yn=(p.ay||1)*.07,tx=O.x+p.x-sin(f)*ah+cos(f)*yn,tz=O.z+p.z-cos(f)*ah-sin(f)*yn,k=min(1,dt*14)
   q.sleep=false;q.vel.x+=(vx+(tx-q.pos.x)*9-q.vel.x)*k;q.vel.z+=(vz+(tz-q.pos.z)*9-q.vel.z)*k;if(q.pos.y<BR+.4)q.vel.y=min(q.vel.y,0);q.ang.set(q.vel.z/BR,0,-q.vel.x/BR)}
  const carry=(p,dt)=>sur(p,dt,p.sp,p.yaw,p.vx,p.vz)
  // havadaki top gövdeye çarpar; bot uygun yükseklikteki topa kafa vurur
@@ -278,7 +278,7 @@ export function makeMatch(ctx,F){
   // görüntü
   for(const p of M.pl){p.ring.position.set(p.x,.018,p.z);p.ring.scale.setScalar(p.me?1.18:M.owner===p?1.12:1);if(!p.actor)continue;const o=p.actor.object;o.position.set(p.x,0,p.z);o.rotation.y=p.yaw;if(p.actor.shade){p.actor.shade.visible=true;p.actor.shade.position.set(O.x+p.x,.012,O.z+p.z)}p.fight.emote=p.cheer>0?'Dance_Loop':'';p.actor.animate(dt,performance.now()/1000,p.cheer>0?0:p.sp,0,false,0,0,0,p.fight)}
   // pas hedefi oku
-  {const t=m&&live()&&(M.owner===m||st.ctrl)?mateFor(m,-sin(c.yaw),-cos(c.yaw)):null;mark.visible=!!t;if(t){mark.position.set(t.x,2.18+sin(performance.now()*.007)*.06,t.z);mark.rotation.y+=dt*3}}
+  {const t=m&&live()&&(M.owner===m||st.ctrl)?mateFor(m,-sin(c.yaw),-cos(c.yaw)):null;mark.visible=!!t;pasT=t;if(t){mark.position.set(t.x,2.18+sin(performance.now()*.007)*.06,t.z);mark.rotation.y+=dt*3}}
   hud.show(c.page==='play'&&!M.open&&(!!m||hypot(P.x-O.x-CX,P.z-O.z-CZ)<30));hud.tick(dt)
  }
  function host(dt,c){
@@ -308,8 +308,10 @@ export function makeMatch(ctx,F){
  function isaret(cam){
   const g=hud.on&&live()&&!!st.ball;if(!g)return im.kare(cam,null)
   const o=tutan(),q=ball(),m=me(),px=o?.me?ctx.P().x:O.x+(o?.x||0),pz=o?.me?ctx.P().z:O.z+(o?.z||0)
-  im.kare(cam,{top:q.pos,tasiyan:o&&{id:o.id,ben:!!o.me,dost:!!m&&o.team===m.team,ad:o.name,renk:TEAMS[o.team].c,x:px,y:.02,z:pz},acik:!!m&&!!o&&o.team!==m.team&&kapma(m,o)==='tamam'&&hypot(bx()-m.x,bz()-m.z)<1.75,dusen:q.pos.y>1.2?dusecek(q.pos,q.vel,chaos.G,BR):null})
+  im.kare(cam,{top:q.pos,tasiyan:o&&{id:o.id,ben:!!o.me,dost:!!m&&o.team===m.team,ad:o.name,renk:TEAMS[o.team].c,x:px,y:.02,z:pz},acik:!!m&&!!o&&o.team!==m.team&&kapma(m,o)==='tamam'&&hypot(bx()-m.x,bz()-m.z)<1.75,dusen:q.pos.y>1.2?dusecek(q.pos,q.vel,chaos.G,BR):null,guc:st.charging&&m?st.charge:null,yon:cam.rotation.y,pas:mark.visible&&pasT?{x:O.x+pasT.x,y:.024,z:O.z+pasT.z}:null,
+   kapti:(a,b)=>{for(let i=0;i<14;i++)chaos.sparks.emit(q.pos.x,q.pos.y+.05,q.pos.z,(rnd()-.5)*4,.6+rnd()*2.2,(rnd()-.5)*4,{color:i%3?'#fff2b0':a.renk,s:.03,life:.35,g:7,d:2});if(M.host)say('<b style="color:'+a.renk+'">'+esc(a.ad)+'</b> topu '+esc(den(b.ad))+' kaptı')}})
  }
+ let pasT=null
  // ── skor levhası ve panel
  const el=document.createElement('div');el.id='matchHud';el.innerHTML='<div class="mh"><b class="a"></b><i class="sa"></i><span></span><i class="sb"></i><b class="b"></b></div><div class="mtop"></div><p></p><div class="mf"></div>';document.body.append(el)
  const q$=s=>el.querySelector(s);q$('.a').textContent=TEAMS[0].n;q$('.b').textContent=TEAMS[1].n;el.style.setProperty('--ta',TEAMS[0].c);el.style.setProperty('--tb',TEAMS[1].c)
