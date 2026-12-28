@@ -689,6 +689,7 @@ batch(A)
 const xmas=makeTree(A,8.16,4.07)
 const walls=[[-9,4.65,-.11,.11],[7.05,9,-.11,.11],...partitions,[-9.2,-8.86,0,8],[8.86,9.2,0,8]],hut=[]
 const objects=[...walls,...furn,[8.92,9.08,8,13.64],[8.92,9.08,15.96,20.34],[8.92,9.08,22.66,24],[-7.38,-3.42,.26,1.61],[-6.79,-4.01,6.62,7.87],[-1.12,2.46,2.44,3.64],[-1.85,3.19,.095,2.225],[-2.99,-1.99,.65,1.67],[3.32,4.34,.65,1.67],[-8.95,-7.99,1.18,6.82],[4.16,7.1,6.86,7.89],icebox.bounds,[7.62,8.84,3.17,4.96],[7.35,8.74,.13,.7],[-2.5,-.1,7.27,8],[-8.5,-7.91,7.11,7.76]]
+const furnObj=objects.slice(walls.length)
 const camHit=(x,y,z,p)=>garden?G.camHit(x,y,z,p):hit(occluders,x,z,p)
 function hit(list,x,z,p){return list.some(([a,b,c,d])=>x>a-p&&x<b+p&&z>c-p&&z<d+p)}
 const gndAt=(x,z)=>garden&&G.ready?G.y(x,z):0
@@ -702,6 +703,19 @@ function basilan(x,z,y=P.y){
  return z<0||y<.12?0:katMax(x,z,.14,y+ADIM)
 }
 let gndS=0,jumpBase=0
+// yürüyüş adımı (v71). Düz duvarda eksen boyunca kayar; yuvarlak ve çapraz kenarda (korkuluk, masa, ağaç) takılmaz, en yakın açık yöne döner
+const KAY=[.3,-.3,.6,-.6,.9,-.9,1.15,-1.15,1.32,-1.32]
+function ilerle(dt){
+ const dx=vx*dt,dz=vz*dt,L=Math.hypot(dx,dz);if(L<1e-6)return
+ const bx=!free(P.x+dx,P.z);if(!bx)P.x+=dx
+ const bz=!free(P.x,P.z+dz);if(!bz)P.z+=dz
+ if(!bx&&!bz)return
+ const gitti=Math.hypot(bx?0:dx,bz?0:dz)
+ if(gitti<L*.72){if(!bx)P.x-=dx;if(!bz)P.z-=dz
+  for(const a of KAY){const c=cos(a),n=sin(a),k=c>.2?c:.2;if(k*L<=gitti)break;const ex=(dx*c-dz*n)*k,ez=(dx*n+dz*c)*k;if(free(P.x+ex,P.z+ez)){P.x+=ex;P.z+=ez;vx=ex/dt;vz=ez/dt;return}}
+  if(!bx)P.x+=dx;if(!bz)P.z+=dz}
+ if(bx)vx=0;if(bz)vz=0
+}
 let bmxDur=()=>{} // bisiklet kurulunca dolar; ilk reset() ondan önce çalışır
 // me: oyuncunun kendisi; yüksekteyken eşyanın üstünden geçer
 function ok(x,z,me){
@@ -2224,7 +2238,18 @@ const bank=soundBank(getAC);window.__bank=bank
 // ── v6 kaos motoru ve atari köşesi
 const scores=makeScores({name:()=>account.profile().name,notify:(t,ms)=>notify(t,ms),bank})
 const inBuilding=(x,z)=>x>-9.6&&x<9.5&&z>-.45&&z<24.6
-const chaos=makeChaos({scene,cam,free:(x,z)=>ok(x,z),inBuilding,notify,icon,audio:()=>loud&&ac&&ac.state==='running'?ac:null,reward:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}},getMode:()=>mode,getWeather:()=>weather,sfx:bank,mods:{chaos:()=>statsRef?statsRef.mult.chaos():1,combo:()=>statsRef?statsRef.mult.combo():1,confetti:()=>statsRef?statsRef.mult.confetti():1,bigFw:()=>statsRef?statsRef.mult.bigFw():1,mvp:()=>statsRef?statsRef.mult.mvp():1},onEvent:(k,pts)=>{statsRef?.onEvent(k,k==='dart'?pts/2:0);if(pts)scores.stat('chaos',Math.round(pts));if(k==='ko')scores.stat('ko');if(k==='monsterBeat')scores.stat('ko');if(k==='firework'||k==='indoorBoom'||k==='explode'){lifeRef?.scare();rivalsRef?.scare()}}})
+// evin içi eşyalar için (v71). dolu: altı y yüksekliğinde duran r yarıçaplı cisim (x,z) noktasına sığmıyor. y: altındaki yüzey
+const masaUst=(x,z,p)=>hit(furnObj,x,z,p)||Math.hypot(x-cx,z-cz)<=1.23+p
+const evTop={dolu(x,z,r,y){
+ const e=.32-min(r,.32);if(hit(walls,x,z,r))return true
+ if(x>=8.64)return !ok(x,z)
+ if(slide<.76&&z<.36-e&&z>-.36+e)return true
+ if(z<0)return false
+ if(abs(x)>=8.67+e||z>=23.55+e||!(z<8||x>1.25-e||z>=12.6-e&&x> -2.5-e||x> -1.49-e&&z>9.13-e))return true
+ if(abs(x-1.25)<.05+r&&abs(z-14.8)<.9&&wcSlide<.9||wcSlide>.88&&x>-.74&&x<1.41&&abs(z-13.965)<.03+r)return true
+ return masaUst(x,z,r)&&katMax(x,z,max(.05,r*.7))>y+.05},
+ y:(x,z,ust)=>z>0&&masaUst(x,z,.02)?katMax(x,z,.05,ust):0}
+const chaos=makeChaos({scene,cam,ev:evTop,free:(x,z)=>ok(x,z),inBuilding,notify,icon,audio:()=>loud&&ac&&ac.state==='running'?ac:null,reward:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}},getMode:()=>mode,getWeather:()=>weather,sfx:bank,mods:{chaos:()=>statsRef?statsRef.mult.chaos():1,combo:()=>statsRef?statsRef.mult.combo():1,confetti:()=>statsRef?statsRef.mult.confetti():1,bigFw:()=>statsRef?statsRef.mult.bigFw():1,mvp:()=>statsRef?statsRef.mult.mvp():1},onEvent:(k,pts)=>{statsRef?.onEvent(k,k==='dart'?pts/2:0);if(pts)scores.stat('chaos',Math.round(pts));if(k==='ko')scores.stat('ko');if(k==='monsterBeat')scores.stat('ko');if(k==='firework'||k==='indoorBoom'||k==='explode'){lifeRef?.scare();rivalsRef?.scare()}}})
 window.__tone=o=>chaos.tone(o)
 const arcade=makeArcade({bank,ballModel:g=>heldModel('basketbol',g),score:(g,v,t)=>scores.submit(g,v,t),who:()=>scores.me(),env:o=>addEnv(o),mods:{wobble:()=>statsRef?statsRef.mult.wobble():1,drunkAim:()=>statsRef?statsRef.mult.drunkAim():1,basketZone:()=>statsRef?statsRef.mult.basketZone():1,basketSide:()=>statsRef?statsRef.mult.basketSide():1,three:()=>statsRef?statsRef.mult.three():false},chaos,skill,notify,icon,reward:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}},getDrunk:()=>drunk,getHigh:()=>high,getP:()=>P,face:(x,z)=>{yaw=Math.atan2(-(x-P.x),-(z-P.z));hero.rotation.y=yaw}})
 // savrulan top: konduğu yerde uzaklık yazar
@@ -2261,7 +2286,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v70';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v71';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2859,8 +2884,7 @@ function physics(dt){
  if(air&&kanat.el&&kanat.dene(x*cos(yaw)-z*sin(yaw),-z*cos(yaw)-x*sin(yaw)))return
  // korkuluğa dayanınca hız sıfırlanır; bu yüzden itilen yön esas alınır
  if(air&&!garden&&P.y>.45&&(x||z)){const ix=(x*cos(yaw)-z*sin(yaw))*v,iz=(-z*cos(yaw)-x*sin(yaw))*v,l=Math.hypot(ix,iz)||1,s=max(.34,l*dt);if(dalis?.over(P.x+ix/l*s,P.z+iz/l*s,ix,iz,vy))return}
- if(free(P.x+vx*dt,P.z))P.x+=vx*dt;else vx=0
- if(free(P.x,P.z+vz*dt))P.z+=vz*dt;else vz=0
+ ilerle(dt)
  pace=Math.hypot(vx,vz);walked+=pace*dt
  const gnd=basilan(P.x,P.z),base=gndAt(P.x,P.z)
  if(chaos.player(P,pace)==='slip'){knock(max(3,pace*1.5));startFall();shake=max(shake,.7)}
