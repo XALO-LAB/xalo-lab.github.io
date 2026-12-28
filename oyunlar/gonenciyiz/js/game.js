@@ -2099,10 +2099,10 @@ $('belt').oncontextmenu=e=>{
  const cell=e.target.closest('.cell')
  if(cell&&!task&&!menuDef)openLoot('bag',+cell.dataset.slot)
 }
-let mouseHeld=false
-addEventListener('pointerup',e=>{if(e.button===0||!e.buttons){mouseHeld=false;bmx.tik(0,false)}})
+let mouseHeld=false,vurP=null
+addEventListener('pointerup',e=>{if(vurP===null&&(e.button===0||!e.buttons)){mouseHeld=false;bmx.tik(0,false)}})
 addEventListener('mouseup',e=>{if(e.button===0){mouseHeld=false;bmx.tik(0,false);G.foot?.release(P)}})
-canvas.onpointerdown=e=>{if(e.button===0)mouseHeld=true;
+canvas.onpointerdown=e=>{if(e.button===0&&e.pointerType==='mouse')mouseHeld=true;
  if(page==='play'&&skill.active){if(e.button===0)skill.press();return}
  if(menuDef){if(e.button!==2)closeMenu();return}
  if(page!=='play')return
@@ -2229,7 +2229,15 @@ function swoosh(n){
  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.12+.04*n,t+len*.6);g.gain.exponentialRampToValueAtTime(.0001,t+len)
  src.connect(band).connect(g).connect(ac.destination);src.start(t,Math.random()*2);src.stop(t+len+.02)
 }
-$('punch').onclick=strike
+// dokunmatikte Vur sol tuşun, Nişan sağ tuşun yerini tutar (v71): basılı tutunca şut, fırlatma ve otomatik ateş çalışır
+{const b=$('punch'),a=$('nisanBtn'),birakV=e=>{if(e.pointerId!==vurP)return;vurP=null;b.classList.remove('active');mouseHeld=false;bmx.tik(0,false);G.foot?.release(P)}
+ b.onpointerdown=e=>{e.preventDefault();if(vurP!==null||page!=='play'||menuDef)return;b.setPointerCapture?.(e.pointerId);vurP=e.pointerId;b.classList.add('active')
+  if(sak?.on)return sak.click(e);if(dol?.on)return dol.korna();if(pvp?.click())return;if(dial.active()||task&&!mobileTask())return;mouseHeld=true;primary()}
+ b.onpointerup=b.onpointercancel=birakV
+ // kısa dokunuş nişanı açık bırakır, basılı tutunca bırakınca kapanır
+ let t0=0;a.onpointerdown=e=>{e.preventDefault();if(page!=='play'||menuDef)return;a.setPointerCapture?.(e.pointerId);if(rmbOn){t0=-1;rmbUp()}else{t0=performance.now();rmbDown()}a.classList.toggle('active',rmbOn)}
+ a.onpointerup=a.onpointercancel=()=>{if(t0>=0&&(bmx.on||performance.now()-t0>260||!rmbOn))rmbUp();a.classList.toggle('active',rmbOn)}
+ for(const q of [a,b])q.oncontextmenu=e=>e.preventDefault()}
 {const b=$('osurBtn');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);osur.basla()};b.onpointerup=b.onpointercancel=()=>osur.birak();b.oncontextmenu=e=>e.preventDefault()}
 const free=(x,z)=>gmState.ghost?garden?x>548&&x<1258&&abs(z-1000)<244:abs(x)<70&&abs(z)<70:ok(x,z,true)&&!(lifeRef&&!garden&&lifeRef.blocked(x,z))&&(!sak?.on||sak.yer(x,z))
 let lifeRef=null,rivalsRef=null,statsRef=null,sfxWarm=false
