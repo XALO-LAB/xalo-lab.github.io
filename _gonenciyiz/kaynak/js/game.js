@@ -910,7 +910,7 @@ function sit(){
  returnPoint=P.clone();glide.set(P.x-x,0,P.z-z);P.set(x,gndAt(x,z),z);hero.rotation.y=a
  yaw=a+(seat<6?2.68:seat<9?.72:seat<11?-.53:2.77)
  pitch=.19;smoothedDistance=1.9
- first=view=false;turn=pace=vx=vy=vz=queued=wave=gesture=land=zoomLift=0;account.reward(2)
+ first=view=false;turn=pace=vx=vy=vz=queued=wave=gesture=land=0;zoomLift=P.y;account.reward(2)
  clearInput()
 }
 const atTable=()=>garden?G.ready&&Math.hypot(P.x-995.6,P.z-995.75)<1.75:P.z>.22&&(Math.hypot(P.x-2.58,P.z-1.24)<2.06||Math.hypot(P.x-1.96,P.z-1.31)<1.88)
@@ -2854,7 +2854,7 @@ let walked=0
 function physics(dt){
  if(dalis?.on)return dalis.step(dt)
  if(dol?.kare(dt)){vx=vz=vy=turn=0;pace=dol.hiz;air=false;queued=0;jumpBase=P.y;zoomLift=gndS=P.y;return}
- if(!fight.hp){dunk=null;jump.reset();air=false;clearInput();pace=vx=vz=vy=zoomLift=0;P.y=basilan(P.x,P.z);return}
+ if(!fight.hp){dunk=null;jump.reset();air=false;clearInput();pace=vx=vz=vy=0;P.y=basilan(P.x,P.z);zoomLift=follow(zoomLift,P.y,dt,14);return}
  let visitors=team.positions().filter(v=>!v[8]);let open=!garden&&(abs(P.x-5.85)<1.76&&abs(P.z)<2.22||visitors.some(v=>abs(v[0]-5.85)<1.76&&abs(v[2])<2.22))
  slide=clamp(slide+(open?1:-1)*dt*3.7,0,1);slider.position.x=5.85-2.43*slide
  let sideNear=!garden&&(abs(P.x-9)<2.18&&abs(P.z-14.8)<1.78||visitors.some(v=>abs(v[0]-9)<2.18&&abs(v[2]-14.8)<1.78))

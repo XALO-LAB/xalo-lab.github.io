@@ -11,6 +11,8 @@ export const seats=[null,
  [-2.27,1.16,-PI/2,.70,'Sandalye'],[3.61,1.16,PI/2,.70,'Sandalye'],
  ...[8.35,10.1].map(x=>[x,1.6,PI,.44,'Şezlong'])]
 export const gestures=['Selam','Dans','Alkış','Evet','Hayır','Kolları bağla','Asker selamı','Tezahürat']
+// Gönen salıncağı: ön arka kayma (m) ve üstünde birinin oturduğu son an. Oturan beden salıncakla gider
+export const salla={f:0,t:-9e9}
 export const sitOffset=id=>id?seats[id][3]-.825:0
 const smooth=(x,l,h)=>T.MathUtils.smoothstep(x,l,h)
 // Nefes: çek (0-.75 sn), tut, bırak (1.45-2.3 sn). Görev 3.3 sn sürer.
