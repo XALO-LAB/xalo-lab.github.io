@@ -1371,7 +1371,7 @@ function candidates(){
   return list.sort((a,b)=>a.d-b.d)
 }
 // kullanılan şeye el uzanır: yerdekine eğilir, duvardakine kol kalkar
-const UZAN=new Set('pickup fridge lamp feed radio toys art mop mopBack terlikAl kapi dolap sandik gunluk tel ankesor mantar zates zradyo zanahtar zkal havuzIsik havuzRenk ordek acik masaCig somine mangal kampAtes dipdudk dipbomba'.split(' '))
+const UZAN=new Set('pickup fridge lamp feed radio toys art mop mopBack terlikAl kapi dolap sandik gunluk tel ankesor mantar zates zradyo zanahtar zkal havuzIsik havuzRenk ordek acik masaCig somine kaz kedi asansor tamharita mangal kampAtes dipdudk dipbomba'.split(' '))
 function uzan(c){
  if(air||swim||task||fallT||climbT>0||skate.on||bmx.on||G.foot?.match?.on||bm.on||fight.foot?.hold)return
  const q=posOf(c);if(!q)return;const x=q.x-P.x,z=q.z-P.z,kos=pace>.9,p=clamp(q.y-P.y,.08,1.75)
@@ -1664,7 +1664,7 @@ const team=party($,{
  },
  create:buildActor,remove:removeActor,notify,
  lamps(bits){circuits.forEach((l,i)=>{const on=!!(bits&(1<<i));if(on!==l.on){setLight(l,on);force=true}})},
- gnd:(x,z)=>gndAt(x,z),pose:wirePose,receive:(parcel,now)=>bag.receive(parcel,now),
+ uku:(n,p)=>ukuCal(n,p),gnd:(x,z)=>gndAt(x,z),pose:wirePose,receive:(parcel,now)=>bag.receive(parcel,now),
  blocked(from,to,g){
   if(g){const d=from.distanceTo(to),n=Math.ceil(d/.4);for(let i=2;i<n;i++){const t=i/n;if(G.solidAt(from.x+(to.x-from.x)*t,from.y+(to.y-from.y)*t,from.z+(to.z-from.z)*t))return true}return false}
   const delta=to.clone().sub(from),n=Math.ceil(delta.length()/.15)
@@ -3030,12 +3030,22 @@ function placeBoards(){
  const s0=showers[0];boards.mount('dus',s0.x+.35,1.85,s0.z,-1,0,.8,3)
 }
 // ukulele: Karplus–Strong tel, pentatonik cümle
-let ukT=0
+// Ezgi tohumdan kurulur: odadaki herkes aynı cümleyi, uzaklığa göre kısılmış duyar
+let ukT=0,ukB=null
 function ukulele(){
- if(!ac||performance.now()<ukT)return;ukT=performance.now()+3400;const sr=ac.sampleRate,sc=[392,440,523.25,587.33,659.25,783.99,880],pick=[];let k=2;for(let i=0;i<13;i++){pick.push(k);k=clamp(k+Math.floor(Math.random()*5)-2,0,6)}
- pick.forEach((n,i)=>{const N=Math.round(sr/sc[n]),L=Math.floor(sr*1.5),b=ac.createBuffer(1,L,sr),d=b.getChannelData(0);for(let j=0;j<N;j++)d[j]=Math.random()*2-1;for(let j=N;j<L;j++)d[j]=(d[j-N]+d[j-N+1>=0?j-N+1:0])*.4975;const q=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=3600;q.buffer=b;g.gain.value=.22*(GS.sfx??1);q.connect(f).connect(g).connect(ac.destination);q.start(ac.currentTime+i*.235+(i%2?.03:0))})
- for(let i=0;i<6;i++)setTimeout(()=>chaos.floatText('♪',P.x+(Math.random()-.5),P.y+1.9,P.z+(Math.random()-.5)),i*520)
+ if(performance.now()<ukT||air||task||seat)return;ukT=performance.now()+3500;const n=1+Math.floor(Math.random()*9998)
+ fight.el=ukB={k:'uku',w:1,n,h:1};vx=vz=0;ukB.sus=ukuCal(n,P)
 }
+function ukuCal(tohum,yer){
+ const uz=Math.hypot(yer.x-P.x,yer.z-P.z);if(uz>28)return null;let s=tohum;const R=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<4;i++)R()
+ const p0=yer;for(let i=0;i<6;i++)setTimeout(()=>chaos.floatText('♪',p0.x+(Math.random()-.5),p0.y+1.9,p0.z+(Math.random()-.5)),i*520)
+ if(!ac)return null;const ana=ac.createGain();ana.gain.value=1/(1+uz*.28);ana.connect(ac.destination)
+ const sr=ac.sampleRate,sc=[392,440,523.25,587.33,659.25,783.99,880],pick=[];let k=2;for(let i=0;i<13;i++){pick.push(k);k=clamp(k+Math.floor(R()*5)-2,0,6)}
+ pick.forEach((n,i)=>{const N=Math.round(sr/sc[n]),L=Math.floor(sr*1.5),b=ac.createBuffer(1,L,sr),d=b.getChannelData(0);for(let j=0;j<N;j++)d[j]=Math.random()*2-1;for(let j=N;j<L;j++)d[j]=(d[j-N]+d[j-N+1>=0?j-N+1:0])*.4975;const q=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=3600;q.buffer=b;g.gain.value=.22*(GS.sfx??1);q.connect(f).connect(g).connect(ana);q.start(ac.currentTime+i*.235+(i%2?.03:0))})
+ return()=>ana.gain.setTargetAtTime(0,ac.currentTime,.08)
+}
+// yürüyünce, vurulunca ya da cümle bitince elden bırakılır
+function ukBak(){if(!ukB)return;const erken=pace>.6||air||swim||task||seat||!fight.hp||fight.el!==ukB;if(erken||performance.now()>ukT-150){if(erken){ukB.sus?.();ukT=0}if(fight.el===ukB)fight.el=null;ukB=null}}
 let gBoards=false
 function placeG(){gBoards=true;const a=(g,x,y,z,nx,nz,w,l)=>{boards.add(g,new V(x+1000,y,z+1000),new V(nx,0,nz),w,l).garden=true};a('futbol',-.8,2.2,13.0,0,-1,2.1,true);a('poligon',40.6,1.95,16.62,0,1,1.7,true);a('strike',bowling.PANO.x,1.72,bowling.PANO.z-.01,0,1,1.45,false)}
 crossDraw();placeMop()
@@ -3296,7 +3306,7 @@ function frame(now){
   splash.position.copy(P);splash.rotation.y=yaw
   splash.children.forEach((o,i)=>o.position.set(-.24+sin(i*121)*trail*.32,1.29+cos(i*77)*trail*.3,-.81-trail*19+i*.069))
  }
- bowlKol(sim);playerMotion(sim,time.value,pace,vy,air,land,turn,wave,{...fight,gesture,seat,task,elapsed,jump2:jump.count===2,dunk,dive:dalis?.pose(),onBounce:(p,v)=>bank.play('dribble',{vol:(P.z<0||P.x>9?.5:.62)+min(.25,v*.04),rate:.96+v*.012,jitter:.05}),sk:skate.on?skate.pose():null,bmx:bmx.on?{...bmx.poz(),r:bmxRenk()}:null,kn:kanat.poz(),dl:dol?.poz(),holdBall:guard.on,flip:jump.flip,gear:currentGear(),held:activeItem(),ride:skate.on?1:0,emote:emoteNow?.clip||'',shotSet:charging?Math.min(1,charge):0,shotRel:shotRel>0?shotRel/.75:0,dartAim:arcade.mode==='dart'||aiming&&bag.heldEntry().type==='throw',gunAim:aiming&&/gun|squirt/.test(bag.heldEntry().type)?pitch:null,sitH:seat?seats[seat][3]:0,sitZ:seat&&seat<4?-.42:seat?-.2:0,emoteRate:emoteNow?.rate||1,passAngle:passYaw-hero.rotation.y,fall:fallT})
+ bowlKol(sim);ukBak();playerMotion(sim,time.value,pace,vy,air,land,turn,wave,{...fight,gesture,seat,task,elapsed,jump2:jump.count===2,dunk,dive:dalis?.pose(),onBounce:(p,v)=>bank.play('dribble',{vol:(P.z<0||P.x>9?.5:.62)+min(.25,v*.04),rate:.96+v*.012,jitter:.05}),sk:skate.on?skate.pose():null,bmx:bmx.on?{...bmx.poz(),r:bmxRenk()}:null,kn:kanat.poz(),dl:dol?.poz(),holdBall:guard.on,flip:jump.flip,gear:currentGear(),held:activeItem(),ride:skate.on?1:0,emote:emoteNow?.clip||'',shotSet:charging?Math.min(1,charge):0,shotRel:shotRel>0?shotRel/.75:0,dartAim:arcade.mode==='dart'||aiming&&bag.heldEntry().type==='throw',gunAim:aiming&&/gun|squirt/.test(bag.heldEntry().type)?pitch:null,sitH:seat?seats[seat][3]:0,sitZ:seat&&seat<4?-.42:seat?-.2:0,emoteRate:emoteNow?.rate||1,passAngle:passYaw-hero.rotation.y,fall:fallT})
  icebox.update(dt,remoteFridge);if(doorTimer>0){doorTimer-=dt;if(doorTimer<=0)closeFridge()}
  // Kokular azalır; pislik güncellenir
  for(const k in smell)smell[k]=max(0,smell[k]-sim*.45)
@@ -3476,7 +3486,7 @@ function help(){$('helpCard').hidden=!$('helpCard').hidden}
 $('helpBtn').onclick=help;$('helpCard').onclick=e=>{if(e.target.closest('[data-close]'))help()}
 setTimeout(kat,5000)
 pencereler({bank,sakin:()=>GS.reduceMotion})
-window.__dbg={konsol,openKonsol,account,dol,sak,dip,bowling,get ozel(){return ozel},bomba,bombaCtx,firlat,saka,osur,get ihtiyac(){return ihtiyac},ilk,islak,vurul:(...a)=>hurtPlayer(...a),evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
+window.__dbg={konsol,openKonsol,account,dol,sak,dip,bowling,get ozel(){return ozel},bomba,bombaCtx,firlat,saka,osur,get ihtiyac(){return ihtiyac},ilk,islak,vurul:(...a)=>hurtPlayer(...a),evS,kanat,gemiler:()=>updateCoast.gemiler,bmx,bmxBin,bmxIn,get bmxP(){return bmxP},mrt,basilan,free,katMax,kat,akan:(h,x)=>account.world({auto:true,oh:true,hs:h,o:offsetFor(h,gunNow()),...x}),saat:h=>account.world({auto:false,oh:false,weather:0,sky:h>=20.4||h<5.2?2:h<7.4||h>=17.6?0:1,hs:h}),get hizK(){return hizK},get masa(){return masa},masaGit,bm,gun,sun,vol:()=>volume(),dmg:n=>damage(n,"npc"),fallTest(h){jump.reset();air=true;jump.count=1;jump.y=h;jump.org=0;jump.speed=0;P.y=gndAt(P.x,P.z)+h},guns:GUNS,ammo,reload,tv,pvp,raid,dalis,net,circuits,team,queasy(v){queasy=v},gmud:()=>gardenMud,G,travel,gndAt,skate,loot,dial,scores,boards,mud,guard,xmas,get target(){return target},get dunk(){return dunk},get guardE(){return guardE},startDunk,dunkReady,interact,primary,rmbDown,rmbUp,rootMenu,optionsFor,aimPoint,throwVector,planShot,chargeStart,chargeRelease,fart,placeBoards,get mopAt(){return mopAt},get peeing(){return peeing},set charge(v){charge=v},get charge(){return charge},hurtPlayer,physics,jump,get air(){return air},updateNeeds,canvas,r,scene,hero,rivals,swing,life,bank,chaos,arcade,bag,toss,ukulele,candidates,get yaw(){return yaw},set yaw(v){yaw=v;hero.rotation.y=v},hours:n=>hours(n,true),skill,needs,smell,P,shower,roll,
  fight,seats,reset,sit,stand,ok,free,kinds,mini,cam,toilets,beds,showers,GS,startTask,endTask,doGesture,useHeld,gmState,page:()=>page,get pitch(){return pitch},set pitch(v){pitch=v},get swim(){return swim},get riding(){return G.riding},get menu(){return menuDef?.title||''},setPage,get aiming(){return aiming},setNeed(k,v){needs[k]=v},get fightNow(){return fight},
  state:()=>({task,seat,page,hits,weather,mode,garden,drunk,high,fallT,blackout,air,pace,hp:fight.hp,elapsed,sunI:sun.intensity,fog:scene.fog.density,drops:drops.visible,t:time.value})}
 

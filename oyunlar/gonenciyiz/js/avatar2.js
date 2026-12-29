@@ -455,6 +455,12 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    const u=elT<1?e(elT/.26)*(1-e((elT-.46)/.4)):0,y=root.parent.getWorldPosition(new V()).y,s=wp('pelvis');egil(.16+.74*u,-.05*u)
    for(const [sd,q] of [['l',-1],['r',1]]){const z=q>0?u:0,h=at(s,0,.47+.42*z,q*(.17-.12*z));h.y=y+.835+.05*Math.sin(Math.PI*Math.min(1,z))+.006*Math.sin(now*1.3+q);ik(sd,h,up.clone().multiplyScalar(-.8).addScaledVector(right,q*.8),w);palm(sd,fwd.clone().addScaledVector(right,-q*.35).addScaledVector(up,-.08),up.clone().multiplyScalar(-1),w)}
    m.visible=false;if(heldObj)heldObj.visible=false;return}
+  if(elK==='uku'){ // ukulele: sağ el telleri tarar, sol el perdelerde gezer, gövde ritimle sallanır
+   const r=now*13.4,L=right.clone().multiplyScalar(-1),kl=Math.floor(now*2.1)%3;egil(.05,.05*Math.sin(now*6.7));aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.26).addScaledVector(L,.14),w*.8);scene.updateMatrixWorld(true)
+   const y=L.clone().addScaledVector(up,.34).addScaledVector(fwd,.12).normalize(),z=fwd.clone().addScaledVector(up,.22);z.addScaledVector(y,-z.dot(y)).normalize();const x=y.clone().cross(z),C=at(wp('spine_03'),-.17,.235,.07)
+   ik('r',C.clone().addScaledVector(z,.075).addScaledVector(y,-.03).addScaledVector(x,.035*Math.sin(r)).addScaledVector(right,.055),right.clone().addScaledVector(up,-.35),w);palm('r',L.clone().addScaledVector(up,-.45-.3*Math.sin(r)),z.clone().multiplyScalar(-1),w);kapat('r',w,.35)
+   kavra('l',C.clone().addScaledVector(y,.30-.035*kl),z.clone().addScaledVector(up,.35),up.clone().addScaledVector(right,.2),L.clone().addScaledVector(up,-1),w,.75)
+   m.position.copy(C);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
   if(elK==='ok'){ // dart: dirsek önde sabit, güç doldukça ön kol geri kırılır, bırakınca öne açılır
    const q=elT<.55?1:0,on=e(elT/.08),don=e((elT-.3)/.25),kur=q?1-on:.35+.65*elP,ile=q?on*(1-don):0,s=wp('upperarm_r')
    egil(.04+.05*ile,0);ik('r',at(s,.15+.05*kur-.07*ile,.32-.10*kur+.18*ile,.03),up.clone().multiplyScalar(-.75).addScaledVector(fwd,.65).addScaledVector(right,.2),w);kapat('r',w,q?.15:.7)
