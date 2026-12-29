@@ -431,6 +431,11 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    const Dx=fwd.clone().multiplyScalar(Math.cos(A)).addScaledVector(up,Math.sin(A)),N=fwd.clone().multiplyScalar(Math.sin(A)).addScaledVector(up,-Math.cos(A)),as=up.clone().multiplyScalar(-1)
    kavra('l',alt,N,right,as.clone().addScaledVector(right,-.9),w);kavra('r',alt.clone().addScaledVector(Dx,.36-.2*vur),N,right.clone().multiplyScalar(-1),as.addScaledVector(right,.9),w)
    m.position.copy(alt);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(oX.copy(Dx).cross(N),Dx,N);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
+  if(elK==='ok'){ // dart: dirsek önde sabit, güç doldukça ön kol geri kırılır, bırakınca öne açılır
+   const q=elT<.55?1:0,on=e(elT/.08),don=e((elT-.3)/.25),kur=q?1-on:.35+.65*elP,ile=q?on*(1-don):0,s=wp('upperarm_r')
+   egil(.04+.05*ile,0);ik('r',at(s,.15+.05*kur-.07*ile,.32-.10*kur+.18*ile,.03),up.clone().multiplyScalar(-.75).addScaledVector(fwd,.65).addScaledVector(right,.2),w);kapat('r',w,q?.15:.7)
+   const h=wp('hand_r');m.position.copy(h).addScaledVector(h.clone().sub(wp('lowerarm_r')).normalize(),.10).addScaledVector(fwd,.035);m.visible=gor&&!!o.h&&!q;if(heldObj)heldObj.visible=false
+   const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(oX.copy(right).multiplyScalar(-1),up,fwd);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
   if(elK==='bow'){ // bowling: top arkaya sallanır, sol ayak öne kayar, bırakınca kol ileri ve yukarı devam eder
    const q=elT<.8?1:0,on=e(elT/.15),so=e((elT-.13)/.25),don=e((elT-.5)/.3),kur=q?1-on:elP,ile=q?on*(1-don):0,cok=Math.max(kur,ile)
    root.position.y-=.13*cok*w;root.updateMatrixWorld(true);egil(.16+.34*kur+.42*ile,.05*cok);const s=wp('spine_03'),c=wp('pelvis')

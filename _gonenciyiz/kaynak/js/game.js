@@ -2821,8 +2821,9 @@ function aimUpdate(){
  a.needsUpdate=true;aimLine.geometry.setDrawRange(0,Math.min(60,n+1));aimLine.computeLineDistances();aimLine.userData.dot.position.set(p.x,Math.max(.03,p.y)+.02,p.z)
 }
 // bowling: nişan alırken kol geri çekilir, atınca öne savrulur
-let bwl=null,bwlT=0
+let bwl=null,bwlT=0,okEl=null
 function bowlKol(dt){
+ {const o=arcade.dartEl;if(o)fight.el=okEl=o;else if(okEl){if(fight.el===okEl)fight.el=null;okEl=null}}
  const at=garden&&bwlT<=0&&bowling.nisanda();bwlT-=dt
  if(at&&(!fight.el||fight.el===bwl)){if(!bwl||bwl.n)bwl={k:'bow',w:0,n:0,h:1};bwl.w=min(1,bwl.w+dt*2.4);fight.el=bwl}
  else if(bwl&&bwlT<=0){if(fight.el===bwl)fight.el=null;bwl=null}
