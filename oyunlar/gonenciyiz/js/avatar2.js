@@ -212,6 +212,8 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   offY+=(sy-offY)*k;offZ+=(sz-offZ)*k;rideW+=((fight.ride?1:0)-rideW)*k
     root.rotation.set(0,Math.PI+rideW*1.15,0);if(rideW>.02&&sk)root.quaternion.premultiply(qa.setFromAxisAngle(ZA,-(sk.lean*.24+sk.bal*.2)*rideW))
   root.position.set(0,offY,offZ)
+  // eğilerek yürürken baş kalkık: yere değil gittiği yere bakar
+  egW+=((fight.egil&&!lock?1:0)-egW)*(1-Math.exp(-dt*12));if(egW>.02){const {up,fwd}=frame_();aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.22),egW*.85)}
   // ağza götürme: iç / ye / çek
   const mt=fight.task>=2&&fight.task<=4?fight.elapsed||0:-1,L=fight.task===2?3.3:fight.task===3?1.9:1.6
   const mw=mt<0?0:Math.min(1,mt/.35,(L-mt)/.35)
@@ -264,7 +266,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const OUT=armOut(look.build)
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
- let poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
+ let egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
  let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,oltaW=0,oltaL=null,oltaM=null,oltaA=.8,oltaB=0,elW=0,elK='',elL=null,elN=0,elT=9,elP=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur

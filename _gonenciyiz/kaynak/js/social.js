@@ -6,9 +6,9 @@ const {PI,sin,cos}=Math,V=T.Vector3
 // The network ID is the index. The height is the top of the cushion.
 export const seats=[null,
  ...[-6.43,-5.4,-4.37].map(x=>[x,1.17,PI,.71,'Koltuk']),
- ...[-5.92,-4.88].map(x=>[x,7.05,0,.69,'Koltuk']),
- ...[-.43,.67,1.77].map(x=>[x,2.89,0,.65,'Hasır koltuk']),
- [-2.44,1.16,-PI/2,.624,'Sandalye'],[3.78,1.16,PI/2,.624,'Sandalye'],
+ ...[-5.92,-4.88].map(x=>[x,6.90,0,.73,'Koltuk']),
+ ...[-.43,.67,1.77].map(x=>[x,2.71,0,.72,'Hasır koltuk']),
+ [-2.27,1.16,-PI/2,.70,'Sandalye'],[3.61,1.16,PI/2,.70,'Sandalye'],
  ...[8.35,10.1].map(x=>[x,1.6,PI,.44,'Şezlong'])]
 export const gestures=['Selam','Dans','Alkış','Evet','Hayır','Kolları bağla','Asker selamı','Tezahürat']
 export const sitOffset=id=>id?seats[id][3]-.825:0
