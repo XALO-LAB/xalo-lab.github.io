@@ -506,6 +506,11 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(f.k==='el'||f.k==='sicra'){ // kollar yukarı (savunma) · havada tek el uzanır
    const w=t,s=f.k==='sicra',j=.03*Math.sin(performance.now()*.011);lean(s?-.04:.10,0,w*.6);ik('r',at(wp('upperarm_r'),s?.62:.55+j,s?.16:.20,.10),right.clone().addScaledVector(up,.2),w);ik('l',at(wp('upperarm_l'),s?.30:.55-j,s?.20:.20,s?-.26:-.12),L.clone().addScaledVector(up,.1),w);openHand('r',w);openHand('l',w);palm('r',fwd,up,w*.8);palm('l',fwd,up,w*.8)
    if(!s)for(const q of ['l','r']){const h=wp('foot_'+q);leg(q,h.addScaledVector(right,(q==='l'?-1:1)*.07*w),fwd.clone().addScaledVector(right,(q==='l'?-1:1)*.2),w*.8)}else aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,-.25),w*.6)}
+  else if(f.k==='firlat'){ // eşya atma: kol başın arkasından öne savrulur, el açılır, gövde döner
+   const w=foW(t,.05,.42),c=k(.04,.30),s=k(.24,.52);lean(-.20*(1-c)+.40*c,.10*(1-c)-.14*c,w*.85)
+   ik('r',at(wp('upperarm_r'),.40+.14*Math.sin(Math.PI*c)-.62*s,-.20+.66*c-.12*s,.16-.10*c-.24*s),right.clone().addScaledVector(up,.25-.5*s),w)
+   palm('r',up.clone().multiplyScalar(1-1.5*c).addScaledVector(fwd,-.3+1.2*c),fwd.clone().addScaledVector(up,-1.2*c),w);kapat('r',w,.55*(1-c)+.08)
+   ik('l',at(wp('upperarm_l'),.06-.30*c,.42-.52*c,-.14-.16*c),L.clone().addScaledVector(up,-.5),w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.08),w*.7)}
   else if(f.k==='savur'){const w=foW(t,.10,.4),c=k(.05,.45);lean(-.1+.34*c,-.1*c,w*.8);ik('r',at(wp('upperarm_r'),.62-.55*c,.05+.50*c,.12-.22*c),right.clone().addScaledVector(up,.2),w);openHand('r',w);arm('l',.1,.2,.4,w)}
   else if(f.k==='uzan'){const w=foW(t,.16,.42),c=k(.02,.4);lean(.42,0,w*.85);ik('r',at(wp('upperarm_r'),-.36,.30+.28*c,-.02-.14*c),right.clone().addScaledVector(up,-.3),w);openHand('r',w);arm('l',-.1,-.12,.42,w)}
   else if(f.k==='pasat'){const w=foW(t,.08,.4),c=k(.02,.30);lean(-.06+.26*c,0,w*.7);for(const [q,s] of [['r',1],['l',-1]]){ik(q,at(wp('spine_03'),.02,.24+.36*c,s*(.10+.06*c)),right.clone().multiplyScalar(s).addScaledVector(up,-.4),w);palm(q,fwd.clone().addScaledVector(up,.2*(1-c)),up,w)}openHand('r',w);openHand('l',w)}

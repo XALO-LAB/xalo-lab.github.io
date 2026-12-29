@@ -2643,7 +2643,7 @@ const bombaCtx={scene,cam,P,bank,chaos,net,notify:(t,ms)=>notify(t,ms),fight,G,h
  sulu:(x,z)=>garden&&G.ready&&!!G.water(x,z),yagmur:()=>weather===2,peers:()=>team.peers,hiz:()=>({x:vx,z:vz}),comeldi:()=>!!fight.egil,suda:()=>!!swim,
  degdi(a,b){const d=bv1.copy(b).sub(a),l=d.length();if(l<.001)return false;d.divideScalar(l);return !!(life.cast(a,d,l+.1)||!garden&&(dip.kav.cast(a,d,l+.1)||dip.son.cast(a,d,l+.1))||garden&&!G.zone&&G.wild?.cast?.(a,d,l+.1)||!garden&&rivals.list.some(n=>Math.hypot(b.x-n.pos.x,b.z-n.pos.z)<.42&&b.y>n.pos.y&&b.y<n.pos.y+1.85))},
  vektor(k,sp){const from=new T.Vector3(P.x-sin(yaw)*.38+cos(yaw)*.22,P.y+1.55,P.z-cos(yaw)*.38-sin(yaw)*.22),to=aimPoint(from);return {from,to,vel:chaos.solve(from,to,sp||10)}},coz:(a,b,s)=>chaos.solve(a,b,s),
- yaw:()=>yaw,elde:()=>bag.heldEntry().kind,basili:()=>mouseHeld||!!keys.KeyH,don(){if(!seat)hero.rotation.y=yaw},atti(){const t=performance.now();hero.rotation.y=yaw;fight.strike=t;fight.combo=2;fight.dur=.42;nextPunch=t+430;scores.stat('throw')},
+ yaw:()=>yaw,elde:()=>bag.heldEntry().kind,basili:()=>mouseHeld||!!keys.KeyH,don(){if(!seat)hero.rotation.y=yaw},atti(){const t=performance.now();hero.rotation.y=yaw;fight.foot={k:'firlat',t0:t,d:.52};nextPunch=t+430;scores.stat('throw')},
  namlu:()=>avatarV2?.muzzle?.(),kancaBas(){closeMenu();air=true}}
 Object.assign(bombaCtx,{ac:getAC,avatar:()=>avatarV2,ilkKisi:()=>first,govde:()=>hero.rotation.y,yakit:k=>magOf(k),harca:(k,n)=>ammo[k]=max(0,magOf(k)-n),doldur:()=>reload(),dolan:()=>!!reloadT,
  hazir(serbest){const t=performance.now();hero.rotation.y=yaw;if(!serbest)nextPunch=max(nextPunch,t+130);if(t-fight.strike>420){fight.strike=t;fight.combo=2;fight.dur=.32}},
@@ -2836,7 +2836,7 @@ function toss(e){
  hero.rotation.y=yaw
  const {dir,from,vel}=throwVector()
  if(e.type==='squirt'){bank.play('squirt',{vol:.55});chaos.squirt(from,dir);GONENCIYIZ_ORTAK.su(from,dir);rivals.spray(from,dir);nextPunch=t+140}
- else{chaos.throwItem(e.kind,from,dir,vel);pvp?.thrown(e.kind,from,vel);scores.stat('throw');bank.play('swing2',{vol:.5});if(e.kind==='bowling'&&bwl){bwl.n++;bwl.h=0;bwlT=.85}else{fight.strike=t;fight.combo=2;fight.dur=.42}nextPunch=t+430}
+ else{chaos.throwItem(e.kind,from,dir,vel);pvp?.thrown(e.kind,from,vel);scores.stat('throw');bank.play('swing2',{vol:.5});if(e.kind==='bowling'&&bwl){bwl.n++;bwl.h=0;bwlT=.85}else fight.foot={k:'firlat',t0:t,d:.52};nextPunch=t+430}
  bag.consume()
 }
 // v41: patlama, zıpzıp ve kanca oyuncuyu havaya atar; havada tuşlar savrulmayı az değiştirir
