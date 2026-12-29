@@ -292,7 +292,7 @@ export async function buildEstate(root){
  // geçit: tavan ışığı, askılık, yolluk
  {const gx=(WC.x0+WC.x1)/2,z=(WC.z1+Q.f)/2;B.cyl(gx,WALLH-.05,z,.13,.13,.05,M.lamp,{n:24});B.box(gx,FY+1.62,Q.f-.09,1.0,.09,.03,M.woodL);for(let i=0;i<4;i++)B.tube([gx-.36+i*.24,FY+1.62,Q.f-.1],[gx-.36+i*.24,FY+1.6,Q.f-.19],.009,M.black,5);B.box(gx,FY+.008,z,.72,.012,2.1,M.rug)}
  // yatak odası
- {J.push(loadModel('Bed').then(m=>{if(!m)return;const o=fit(m.scene,1.35);o.scale.multiply(new T.Vector3(1.12,.95,1.0));o.position.set(-7.5,FY,-9.88);root.add(o)}));solid(-8.32,-6.68,-10.8,-8.95,.3,FY+.55);out.beds.push({x:-7.5,z:-9.7,y:FY+.52,rot:0,box:[-8.4,-6.6,-10.85,-8.8]})
+ {J.push(loadModel('Bed').then(m=>{if(!m)return;const o=fit(m.scene,1.35);o.scale.multiply(new T.Vector3(1.12,.95,1.0));o.position.set(-7.5,FY,-9.88);root.add(o)}));solid(-8.32,-6.68,-10.8,-8.95,.3,FY+.55);out.beds.push({x:-7.5,z:-9.26,y:FY+.52,rot:0,box:[-8.4,-6.6,-10.85,-8.8]})
   B.box(-8.72,FY+.25,-10.62,.4,.48,.36,M.pvc,{b:.015});B.box(-8.72,FY+.3,-10.43,.32,.13,.02,M.pvc);B.cyl(-8.72,FY+.58,-10.62,.045,.06,.18,M.steel);B.geo(new T.CylinderGeometry(.09,.13,.18,20,1,true),MAT.curtain,-8.72,FY+.74,-10.62);B.sph(-8.72,FY+.72,-10.62,.045,M.lamp);solid(-8.95,-8.5,-10.8,-10.4,.3,FY+.5)
   B.box(-8.82,FY+1.0,-7.6,.52,2.0,1.6,M.pvc);for(let i=0;i<3;i++){B.box(-8.55,FY+1.0,-8.13+i*.53,.025,1.92,.51,M.pvc);B.box(-8.53,FY+1.0,-8.13+i*.53+(i%2?-.18:.18),.02,.24,.02,M.steel)}solid(-9.08,-8.54,-8.42,-6.78,.3,FY+2);out.spots.wardrobe={x:-8.05,z:-7.6}
   out.lamps.push({x:-7,y:WALLH-.5,z:-8.4,r:6,i:5.5});J.push(put('CeilLamp',-6.9,-8.3,.5,0,{y:WALLH-.52}))

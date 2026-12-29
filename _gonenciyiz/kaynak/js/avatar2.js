@@ -247,6 +247,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   {const o=fight.hp===0||fall>0||fight.swim||lock?null:fight.el;elW+=((o?1:0)-elW)*(1-Math.exp(-dt*10));if(o&&elK!==o.k){elK=o.k;for(const k in elM)elM[k].visible=false;if(!elM[elK])root.parent.add(elM[elK]=eldeEsya(elK));elN=o.n;elT=9;elP=0}if(elK){if(elW>.03&&(o||elL))elPose(elL=o||elL,elW,dt,speed);else{elM[elK].visible=false;elK='';elL=null;if(heldObj)heldObj.visible=true}}}
   // otururken ayaklar yere basar
   legW+=((fight.seat&&!lock?1:0)-legW)*(1-Math.exp(-dt*7))
+  {const y=t_===7&&(fight.elapsed||0)>1.25;yatW=y?yatW+(1-yatW)*(1-Math.exp(-dt*3.2)):0;if(yatW>.02)yatPose(yatW,time)}
   const uz=!lock&&seats[fight.seat]?.[4]==='Şezlong';uzW+=((uz?1:0)-uzW)*(1-Math.exp(-dt*6));if(uzW>.02&&fight.seat)uzanPose(uzW,time)
   else if(legW>.02){const {fwd,up}=frame_(),gy=group_y();for(const sd of ['l','r']){let f=wp('foot_'+sd);if(salN){const b=root.parent.getWorldPosition(new V()),y=new V().crossVectors(fwd,up);f=b.addScaledVector(fwd,.36).addScaledVector(y,sd==='r'?.13:-.13);f.y=gy+.115}if(salN||f.y>gy+.13)leg(sd,new V(f.x,gy+.115,f.z).addScaledVector(fwd,.02),fwd.clone().addScaledVector(up,.3),legW)}}
   // parmaklar eldeki eşyanın kalınlığı kadar kapanır
@@ -269,7 +270,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const OUT=armOut(look.build)
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
- let salN=0,uzW=0,egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
+ let yatW=0,salN=0,uzW=0,egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
  let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,oltaW=0,oltaL=null,oltaM=null,oltaA=.8,oltaB=0,elW=0,elK='',elL=null,elN=0,elT=9,elP=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
@@ -541,6 +542,15 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   for(const [sd,s] of [['l',-1],['r',1]]){leg(sd,at(pv,-.18,.30,s*.10),fwd.clone().addScaledVector(up,1.1),w);ik(sd,at(pv,.06,.44,s*.14),right.clone().multiplyScalar(s).addScaledVector(up,-.2),w)}
  }
  let workT=0
+ // yatak: baş yastıkta, bir el karında, öteki başın yanında, bir diz hafif kırık
+ function yatPose(w,t){
+  const {up,fwd,right,at}=frame_(),n=Math.sin(t*1.55),d=fwd.clone().multiplyScalar(-1).addScaledVector(up,.05)
+  for(const [p,c] of [['spine_01','spine_02'],['spine_02','spine_03'],['spine_03','neck_01']])aim(B(p),B(c),d,w)
+  aim(B('neck_01'),B('Head'),d.clone().addScaledVector(up,.38),w);scene.updateMatrixWorld(true)
+  const o=wp('pelvis');for(const [sd,s,f,k] of [['r',1,.68,.5],['l',-1,.84,.1]]){leg(sd,at(o,-.02,f,s*.10),up.clone().addScaledVector(right,s*k),w);aim(B('foot_'+sd),B('ball_'+sd),up.clone().addScaledVector(fwd,.7).addScaledVector(right,s*.35),w)}
+  ik('r',at(wp('spine_02'),.135+.008*n,-.02,.06),right.clone(),w);palm('r',right.clone().multiplyScalar(-1).addScaledVector(fwd,.35),up.clone().multiplyScalar(-1),w);kapat('r',w,.15)
+  ik('l',at(wp('Head'),-.03,.02,-.26),right.clone().multiplyScalar(-1).addScaledVector(fwd,.5),w);palm('l',fwd.clone().multiplyScalar(-1).addScaledVector(right,.25),up,w);kapat('l',w,.35)
+ }
  // şezlong: sırt arkalığa yaslı, bir bacak uzun, öteki dizden kırık, bir el başın arkasında
  function uzanPose(w,t){
   const {up,fwd,right,at}=frame_(),n=.02*Math.sin(t*1.3),d=up.clone().multiplyScalar(.62).addScaledVector(fwd,-.78)

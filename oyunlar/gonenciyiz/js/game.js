@@ -1292,12 +1292,14 @@ function vanityMenu(v){
  ]})
 }
 const wardrobes=[{x:6.01,z:18.25}]
-const beds=[{x:5,z:21.25,y:.9,rot:0,box:[3.55,6.45,20.75,23.9]},{x:6.89,z:10.45,y:.9,rot:pi,box:[6.03,7.75,8.08,11.14]}]
+const beds=[{x:5,z:21.95,y:.9,rot:0,yan:[-.68,.68],box:[3.55,6.45,20.75,23.9]},{x:6.89,z:9.85,y:.9,rot:pi,box:[6.03,7.75,8.08,11.14]}]
 const showers=[{x:-1.31,z:13.33,from:{x:-.35,z:13.4}},{x:-1.66,z:22.8,from:{x:-.6,z:22.4}}]
 const stove={x:4.78,z:6.35},kitchenSink={x:6.44,z:6.4},stoves=[stove],sinks=[kitchenSink]
 const rectDist=(b,x,z)=>Math.hypot(max(b[0]-x,0,x-b[1]),max(b[2]-z,0,z-b[3]))
 function sleep(b){
- returnPoint=P.clone();P.set(b.x,b.y,b.z);hero.rotation.y=b.rot;yaw=b.rot+pi*.72;pitch=.3;smoothedDistance=2.2;zoomLift=b.y
+ // çift yastıklı yatakta yakındaki boş yastık
+ const dx=b.yan?[...b.yan].sort((u,v)=>abs(P.x-b.x-u)-abs(P.x-b.x-v)).find(u=>!team.positions().some(v=>Math.hypot(v[0]-b.x-u,v[2]-b.z)<.5))??b.yan[0]:0
+ returnPoint=P.clone();P.set(b.x+dx,b.y,b.z);hero.rotation.y=b.rot;yaw=b.rot+pi*.72;pitch=.3;smoothedDistance=2.2;zoomLift=b.y
  fight.lie=true;startTask(7);notify('Uyuyorsun…',2200)
 }
 function shower(s){
