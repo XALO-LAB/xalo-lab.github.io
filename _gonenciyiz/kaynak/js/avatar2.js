@@ -1,5 +1,6 @@
 
 import {kanatDon,KY,BAR} from './kanat.js'
+import {oltaKamis} from './olta.js'
 import {don,OLCU} from './bisiklet.js'
 import {GUNS,gunPoint} from './guns.js'
 import {shieldModel} from './items.js'
@@ -234,6 +235,8 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const fl=fight.flip||0;if(fl>0&&fl<1)flipPose(fl);if(fight.puke>0)pukePose(fight.puke)
   // futbol: ayak, kafa, el hareketleri
   {const f=fight.foot;if(f&&fight.hp!==0){const t=(performance.now()-f.t0)/1000/(f.d||.5);if(t<1||f.hold)footPose(f,Math.max(0,f.hold?Math.min(1,t):t));else fight.foot===f&&(f.k='')}}
+  // olta: kamış iki elde, ucu ipi çizene bildirilir
+  {const o=fight.hp===0||fall>0||fight.swim?null:fight.olta;oltaW+=((o?1:0)-oltaW)*(1-Math.exp(-dt*(o?12:9)));if(o){if(!oltaM){oltaM=oltaKamis();root.parent.add(oltaM)}oltaL=o}if(oltaW>.03&&oltaL&&!lock)oltaPose(oltaL,oltaW,dt);else if(oltaM)oltaM.visible=false;if(oltaL&&(!o||lock)&&oltaL.uc)oltaL.uc.on=0;if(!o&&oltaW<.03&&oltaL){oltaL=null;if(heldObj)heldObj.visible=true}}
   // otururken ayaklar yere basar
   legW+=((fight.seat&&!lock?1:0)-legW)*(1-Math.exp(-dt*7))
   if(legW>.02){const {fwd,up}=frame_(),gy=group_y();for(const sd of ['l','r']){const f=wp('foot_'+sd);if(f.y>gy+.13)leg(sd,new V(f.x,gy+.115,f.z).addScaledVector(fwd,.02),fwd.clone().addScaledVector(up,.3),legW)}}
@@ -258,7 +261,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
  let poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
- let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
+ let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,oltaW=0,oltaL=null,oltaM=null,oltaA=.8,oltaB=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
  const hit={x:0,z:0,vx:0,vz:0,hx:0,hz:0,hvx:0,hvz:0}
@@ -391,6 +394,27 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const LEG={0:[.30,.12,.18,-.05],1:[.42,.30,.34,-.34],2:[.40,-.30,.40,-.30],3:[.34,.10,.22,-.18],4:[.10,.55,.34,-.42],5:[.42,.62,.14,-.18],6:[.36,-.25,.20,-.1],7:[.50,.34,.50,.34]}[V_]
   for(const [sd,u,f] of [['l',LEG[0],LEG[1]],['r',LEG[2],LEG[3]]]){const h=wp('thigh_'+sd),q=h.clone().addScaledVector(up,-.80+u*kn*air_).addScaledVector(fwd,sw*(1-kn*.6)+f*kn*air_-.1);leg(sd,q,fwd.clone().addScaledVector(up,.2),w)}
   if(heldObj){heldObj.visible=t<.42}if(ballObj)ballObj.visible=false
+ }
+ // ── olta: savururken kamış omzun arkasına gider ve öne vurur; çekişmede gerilim arttıkça gövde geriye yaslanır, kamış bükülür; balık çıkınca kamış kalkar
+ const oV=new V(),oX=new V(),oZ=new V(),oM=new T.Matrix4()
+ function oltaPose(o,w,dt){
+  const s=(performance.now()-o.t0)/1000,e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},k=(a,b)=>e((s-a)/(b-a)),c=o.st===1,g=o.st===4?Math.max(0,Math.min(1,o.g||0)):0,now=performance.now()*.001
+  // kamışın yatayla açısı ve bükülmesi
+  const A=c?.8+1.35*k(0,.26)-1.8*k(.28,.44)+.45*k(.55,.95):o.st===4?.72+.42*g+.03*Math.sin(now*13)*g:o.st===5?.8+.42*k(0,.4):o.st===3?.66:.76+.02*Math.sin(now*1.4)
+  const Bk=c?.5*k(.22,.34)*(1-k(.40,.58))-.28*k(.42,.5)*(1-k(.5,.8)):o.st===4?.12+.72*g+.05*Math.sin(now*17)*g:o.st===5?.42-.12*k(.3,1)+.07*Math.sin(s*13)*Math.max(0,1-s/1.8):o.st===3?.3+.12*Math.sin(now*24):.05
+  const q=1-Math.exp(-dt*(c?60:12));oltaA+=(A-oltaA)*q;oltaB+=(Bk-oltaB)*q
+  const {up,fwd,right,at}=frame_(),lean=o.st===4?-.10-.22*g:c?-.12*k(0,.26)+.24*k(.28,.44)-.1*k(.6,.95):o.st===5?-.1:0
+  if(lean){const d=up.clone().addScaledVector(fwd,lean);for(const [p,n,m] of [['spine_01','spine_02',.6],['spine_02','spine_03',.9],['spine_03','neck_01',1]])aim(B(p),B(n),d,w*m);scene.updateMatrixWorld(true)}
+  const geri=Math.max(0,oltaA-1.25),D=oV.copy(fwd).multiplyScalar(Math.cos(oltaA)).addScaledVector(up,Math.sin(oltaA)).addScaledVector(right,c?-.05:o.st===5?.62*k(0,.5):.16).normalize(),N=fwd.clone().multiplyScalar(Math.sin(oltaA)).addScaledVector(up,-Math.cos(oltaA))
+  const K=at(wp('spine_03'),-.17+.30*geri,.30-.20*geri-.05*g,.10+.05*geri)
+  kavra('r',K,N,right.clone().multiplyScalar(-1),right.clone().multiplyScalar(.9).addScaledVector(up,-.5),w)
+  const sar=o.st===4&&o.sar?now*13:0,L_=K.clone().addScaledVector(D,.25).addScaledVector(N,-.035)
+  if(o.st===4)L_.addScaledVector(D,-.035*Math.sin(sar)).addScaledVector(N,-.03-.035*Math.cos(sar))
+  kavra('l',L_,N,right,right.clone().multiplyScalar(-.9).addScaledVector(up,-.5),w)
+  // kamış: +y yönü D, bükülme öne ve aşağı
+  oZ.copy(N).multiplyScalar(-1).addScaledVector(D,N.dot(D)).normalize();oX.copy(D).cross(oZ).normalize();oM.makeBasis(oX,D,oZ);const m=oltaM,P_=m.parent;m.visible=w>.25;m.userData.bend(oltaB);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.updateMatrixWorld(true);m.position.copy(P_.worldToLocal(K.clone()));m.userData.kol.rotation.x=sar;m.updateMatrixWorld(true)
+  if(heldObj)heldObj.visible=false
+  const uc=o.uc||(o.uc=new V());m.userData.uc.getWorldPosition(uc);uc.on=m.visible?1:0
  }
  // ── futbol. t 0–1. pas, sut, vole, mudahale, kayma, kafa, cagri, tac (topu başının üstünde tutar), tacat, dur
  const foW=(t,a,b)=>Math.max(0,Math.min(1,t/a,(1-t)/b))
