@@ -1,0 +1,19 @@
+import * as T from './three.js'
+import {ball,stick,join,paint} from './gcan.js'
+// ═══════════════ v72 etkinlikte elde duran eşya: taş, nal, posta kutusu, ateş böceği kavanozu ═══════════════
+// Duruşu avatar2 kurar (elPose). fight.el={k,w,n,h}: k tür, w kurulma 0–1 (kutuda kaç paket, kavanozda doluluk), n atış sayacı, h elde mi
+const {PI:pi,sin,cos}=Math,mat=(o)=>new T.MeshStandardMaterial(o),kutuG=()=>{const g=(w,h,d,x,y,z,c)=>paint(new T.BoxGeometry(w,h,d).translate(x,y,z),c);return join([g(.4,.27,.31,0,0,0,'#c4965a'),g(.404,.274,.055,0,0,0,'#e6d2a4'),g(.12,.004,.085,.11,.137,.075,'#f6f3ea'),g(.07,.0045,.01,.11,.1375,.06,'#3a3a3a'),g(.07,.0045,.01,.11,.1375,.085,'#3a3a3a')])}
+let KG=null;export const kutuMesh=()=>{const m=new T.Mesh(KG||=kutuG(),kutuMesh.m||=mat({vertexColors:true,roughness:.88}));m.castShadow=m.receiveShadow=true;m.userData.noStream=1;return m}
+export function eldeEsya(k){
+ const g=new T.Group(),ekle=(geo,m)=>{const q=new T.Mesh(geo,m);q.castShadow=true;q.userData.noStream=1;/* gizliyken eski yerinde uzak sayılıp ayıklanmasın */g.add(q);return q};g.userData.set=()=>{}
+ if(k==='tas'){const m=ekle(new T.SphereGeometry(.055,14,10),mat({color:'#6d7278',roughness:.6}));m.scale.y=.4}
+ else if(k==='nal'){const s=new T.Shape();s.absarc(0,0,.085,-1,pi+1,false);s.absarc(0,0,.058,pi+1,-1,true);ekle(new T.ExtrudeGeometry(s,{depth:.014,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:18}).translate(0,-.07,-.007),mat({color:'#6f757c',metalness:.85,roughness:.38}))}
+ else if(k==='kutu'){const a=kutuMesh(),b=kutuMesh();b.scale.setScalar(.78);b.position.set(.02,.24,0);b.rotation.y=.22;g.add(a,b);g.userData.set=w=>{b.visible=w>1}}
+ else{ // kavanoz: cam gövde, kapak, içinde toplandıkça çoğalan ışıklar
+  ekle(new T.CylinderGeometry(.058,.055,.135,20,1,true),new T.MeshStandardMaterial({color:'#cfe9ee',transparent:true,opacity:.26,roughness:.08,side:T.DoubleSide,depthWrite:false})).castShadow=false
+  ekle(join([paint(new T.CylinderGeometry(.056,.056,.008,20).translate(0,-.066,0),'#a9c4c8'),paint(new T.CylinderGeometry(.061,.061,.026,20).translate(0,.078,0),'#b5793a'),paint(new T.TorusGeometry(.059,.004,6,20).rotateX(pi/2).translate(0,.062,0),'#dcebee')]),mat({vertexColors:true,roughness:.4,metalness:.2}))
+  const I=[],m=new T.MeshBasicMaterial({color:new T.Color(1.9,2.6,.5)}),G=new T.SphereGeometry(.0085,8,6);for(let i=0;i<14;i++){const q=new T.Mesh(G,m);q.visible=false;q.userData.noStream=1;g.add(q);I.push(q)}
+  g.userData.set=(w,t)=>{const n=Math.ceil(w*14);I.forEach((q,i)=>{q.visible=i<n&&sin(t*2.3+i*1.9)>-.55;const a=t*(.7+i%3*.35)+i*2.4;q.position.set(cos(a)*.032,-.045+.1*((i*.618+.06*sin(t*1.3+i))%1),sin(a*1.1)*.032)})}
+ }
+ return g
+}
