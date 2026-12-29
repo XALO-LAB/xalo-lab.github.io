@@ -7,6 +7,12 @@ let KG=null;export const kutuMesh=()=>{const m=new T.Mesh(KG||=kutuG(),kutuMesh.
 export function eldeEsya(k){
  const g=new T.Group(),ekle=(geo,m)=>{const q=new T.Mesh(geo,m);q.castShadow=true;q.userData.noStream=1;/* gizliyken eski yerinde uzak sayılıp ayıklanmasın */g.add(q);return q};g.userData.set=()=>{}
  if(k==='masa'||k==='bow')return g
+ // ev işleri: sarma kâğıdı ve tütün, tava ile yumurta, spatula, sabun
+ if(k==='kagit'){const m=ekle(new T.CylinderGeometry(.013,.013,.078,12,1,true,pi*.55,pi*.9+.35).rotateZ(pi/2),mat({color:'#f7f4ea',roughness:.9,side:T.DoubleSide}));m.position.y=.006;ekle(new T.CapsuleGeometry(.0062,.058,3,8).rotateZ(pi/2),mat({color:'#7a4f24',roughness:1}));return g}
+ if(k==='tava'){ekle(new T.LatheGeometry([[0,0],[.092,0],[.112,.034],[.116,.034],[.096,-.006],[0,-.006]].map(p=>new T.Vector2(...p)),28),mat({color:'#24262a',roughness:.5,metalness:.55,side:T.DoubleSide}));const s=ekle(new T.CylinderGeometry(.0095,.012,.17,8).rotateZ(pi/2),mat({color:'#1a1a1c',roughness:.7}));s.position.set(-.195,.034,0);s.rotation.z=-.10
+  for(const [x,z,r] of [[-.034,.012,.036],[.036,-.014,.033]]){const a=ekle(new T.SphereGeometry(r,16,8),mat({color:'#fbf8ef',roughness:.45}));a.scale.y=.10;a.position.set(x,.003,z);const b=ekle(new T.SphereGeometry(.0125,12,8),mat({color:'#f2a31b',roughness:.3}));b.scale.y=.62;b.position.set(x,.008,z)}return g}
+ if(k==='spatula'){ekle(join([stick(0,.03,0,0,-.13,0,.006,.0045,'#2a2a2c',6),paint(new T.BoxGeometry(.05,.066,.0035).translate(0,-.16,0),'#b9bec4')]),mat({vertexColors:true,roughness:.4,metalness:.4}));return g}
+ if(k==='sabun'){const m=ekle(new T.CapsuleGeometry(.02,.035,4,12).rotateZ(pi/2),mat({color:'#f3b7c6',roughness:.35}));m.scale.y=.75;return g}
  if(k==='tas'){const m=ekle(new T.SphereGeometry(.055,14,10),mat({color:'#6d7278',roughness:.6}));m.scale.y=.4}
  else if(k==='nal'){const s=new T.Shape();s.absarc(0,0,.085,-1,pi+1,false);s.absarc(0,0,.058,pi+1,-1,true);ekle(new T.ExtrudeGeometry(s,{depth:.014,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:18}).translate(0,-.07,-.007),mat({color:'#6f757c',metalness:.85,roughness:.38}))}
  else if(k==='kutu'){const a=kutuMesh(),b=kutuMesh();b.scale.setScalar(.78);b.position.set(.02,.24,0);b.rotation.y=.22;g.add(a,b);g.userData.set=w=>{b.visible=w>1}}

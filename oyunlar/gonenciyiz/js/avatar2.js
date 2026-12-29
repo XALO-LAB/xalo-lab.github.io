@@ -223,6 +223,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(act_)workId=act_
   workW+=((act_&&![22,24,25,26].includes(act_)?1:0)-workW)*(1-Math.exp(-dt*10))
   if(workW>.01)workPose(workId,workW,time)
+  isEsya(act_===workId&&workW>.45?workId:0,time)
   if(rideW>.05&&!lock)ridePose(rideW,sk,time)
   horseW+=((fight.horse?1:0)-horseW)*(1-Math.exp(-dt*12));if(horseW>.02&&!lock)horsePose(horseW,fight.cart?0:speed,fight.hoof||0,fight.cart)
   {const n=fight.kn&&!fight.kn.el?fight.kn:null;knW+=((n?1:0)-knW)*(1-Math.exp(-dt*(n?9:16)));if(n)knL=n;if(knW>.02&&knL&&!lock)kanatPose(knW,knL,time)}
@@ -421,6 +422,16 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  }
  // ── etkinlik eşyası. Taş yandan savrulur, nal kolun sarkacıyla atılır: kol, göstergedeki güç kadar geri çekilir. Kutu iki kolda, kavanoz sol elde
  const elM={}
+ // ev işlerinde eldeki eşya: 1 sarma kâğıdı, 8 sabun, 9 tava ve spatula. Yer, ellerin o karedeki yerinden çıkar
+ const isM={},IS={1:['kagit'],8:['sabun'],9:['tava','spatula']};let isK=0
+ function isEsya(k,t){
+  if(!IS[k])k=0;if(k!==isK){for(const n of IS[isK]||[])if(isM[n])isM[n].visible=false;isK=k}if(!k)return
+  for(const n of IS[k])if(!isM[n])root.parent.add(isM[n]=eldeEsya(n));const {up,fwd,right,at}=frame_(),R=wp('middle_01_r'),L=wp('middle_01_l'),P_=root.parent,koy=(m,p,x,y)=>{m.visible=true;const z=x.clone().cross(y);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));m.position.copy(P_.worldToLocal(p))}
+  P_.updateMatrixWorld(true);const x=right.clone().multiplyScalar(-1).normalize()
+  if(k===1)koy(isM.kagit,at(R.add(L).multiplyScalar(.5),.028,.03,0),x,up.clone())
+  else if(k===8)koy(isM.sabun,at(R,.01,.035,-.01),x,up.clone())
+  else{const T_=at(L,-.055,.0,.235);koy(isM.tava,T_.clone(),right.clone(),up.clone());const y=up.clone().addScaledVector(right,.55).addScaledVector(fwd,-.35).normalize(),xx=fwd.clone().cross(y).normalize();koy(isM.spatula,at(R,0,.02,0),xx,y)}
+ }
  function elPose(o,w,dt,yuru){
   const m=elM[elK],now=performance.now()*.001;if(o.n!==elN){elN=o.n;elT=0}elT+=dt;elP+=((o.w||0)-elP)*(1-Math.exp(-dt*18))
   const e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},{up,fwd,right,at}=frame_(),egil=(a,b)=>{const d=up.clone().addScaledVector(fwd,a).addScaledVector(right,b);for(const [p,n,k] of [['spine_01','spine_02',.6],['spine_02','spine_03',.9],['spine_03','neck_01',1]])aim(B(p),B(n),d,w*k);scene.updateMatrixWorld(true)}
@@ -529,7 +540,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const s1=Math.sin(t*9),s2=Math.cos(t*9)
   if(id===1){ik('r',at(c,-.14+.012*s1,.34,.055),pr,w);ik('l',at(c,-.14-.012*s1,.34,-.055),pl,w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.35),w*.6)}
   else if(id===8){ik('r',at(wp('Head'),.13+.03*s1,.05+.04*s2,.1),pr.clone().addScaledVector(right,.8),w);ik('l',at(c,-.02+.09*s2,.2,.04),pl,w)}
-  else if(id===9){ik('r',at(c,-.17,.42+.06*s1,.16+.06*s2),pr,w);ik('l',at(c,-.22,.4,-.2),pl,w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.3),w*.6)}
+  else if(id===9){ik('r',at(c,-.10,.38+.03*s1,.17+.03*s2),pr,w);ik('l',at(c,-.24,.34+.015*Math.sin(t*4.5),-.20),pl,w);palm('l',fwd.clone().addScaledVector(right,.25),up.clone().multiplyScalar(-1).addScaledVector(right,.35),w);kapat('l',w);kapat('r',w,.8);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.3),w*.6)}
   else if(id===10){ik('r',at(wp('Head'),-.02,.15,.03),pr,w);ik('l',at(wp('Head'),-.02,.15,-.03),pl,w);aim(B('spine_03'),B('neck_01'),up.clone().addScaledVector(fwd,.45),w*.6)}
   else if(id===40){const r=heldKind==='bowling'?.1:.115;ik('r',at(c,-.2,.3,r+.035),pr,w);ik('l',at(c,-.2,.3,-r-.035),pl,w);aim(B('hand_r'),B('middle_01_r'),fwd.clone().addScaledVector(up,.25).addScaledVector(right,-.1),w);aim(B('hand_l'),B('middle_01_l'),fwd.clone().addScaledVector(up,.25).addScaledVector(right,.1),w)}
   else if(id===21){ik('r',at(wp('upperarm_r'),.42,.12,.16+.09*Math.sin(t*8)),pr.clone().addScaledVector(right,.6),w)}
