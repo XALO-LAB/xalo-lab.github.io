@@ -9,7 +9,7 @@ export function eldeEsya(k){
  if(k==='tas'){const m=ekle(new T.SphereGeometry(.055,14,10),mat({color:'#6d7278',roughness:.6}));m.scale.y=.4}
  else if(k==='nal'){const s=new T.Shape();s.absarc(0,0,.085,-1,pi+1,false);s.absarc(0,0,.058,pi+1,-1,true);ekle(new T.ExtrudeGeometry(s,{depth:.014,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:18}).translate(0,-.07,-.007),mat({color:'#6f757c',metalness:.85,roughness:.38}))}
  else if(k==='kutu'){const a=kutuMesh(),b=kutuMesh();b.scale.setScalar(.78);b.position.set(.02,.24,0);b.rotation.y=.22;g.add(a,b);g.userData.set=w=>{b.visible=w>1}}
- else{ // kavanoz: cam gövde, kapak, içinde toplandıkça çoğalan ışıklar
+ else if(k==='kavanoz'){ // kavanoz: cam gövde, kapak, içinde toplandıkça çoğalan ışıklar
   ekle(new T.CylinderGeometry(.058,.055,.135,20,1,true),new T.MeshStandardMaterial({color:'#cfe9ee',transparent:true,opacity:.26,roughness:.08,side:T.DoubleSide,depthWrite:false})).castShadow=false
   ekle(join([paint(new T.CylinderGeometry(.056,.056,.008,20).translate(0,-.066,0),'#a9c4c8'),paint(new T.CylinderGeometry(.061,.061,.026,20).translate(0,.078,0),'#b5793a'),paint(new T.TorusGeometry(.059,.004,6,20).rotateX(pi/2).translate(0,.062,0),'#dcebee')]),mat({vertexColors:true,roughness:.4,metalness:.2}))
   const I=[],m=new T.MeshBasicMaterial({color:new T.Color(1.9,2.6,.5)}),G=new T.SphereGeometry(.0085,8,6);for(let i=0;i<14;i++){const q=new T.Mesh(G,m);q.visible=false;q.userData.noStream=1;g.add(q);I.push(q)}

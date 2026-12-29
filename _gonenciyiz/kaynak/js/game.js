@@ -2820,12 +2820,19 @@ function aimUpdate(){
  for(let i=n;i<60;i++)a.setXYZ(i,p.x,Math.max(.02,p.y),p.z)
  a.needsUpdate=true;aimLine.geometry.setDrawRange(0,Math.min(60,n+1));aimLine.computeLineDistances();aimLine.userData.dot.position.set(p.x,Math.max(.03,p.y)+.02,p.z)
 }
+// bowling: nişan alırken kol geri çekilir, atınca öne savrulur
+let bwl=null,bwlT=0
+function bowlKol(dt){
+ const at=garden&&bwlT<=0&&bowling.nisanda();bwlT-=dt
+ if(at&&(!fight.el||fight.el===bwl)){if(!bwl||bwl.n)bwl={k:'bow',w:0,n:0,h:1};bwl.w=min(1,bwl.w+dt*2.4);fight.el=bwl}
+ else if(bwl&&bwlT<=0){if(fight.el===bwl)fight.el=null;bwl=null}
+}
 function toss(e){
  const t=performance.now()
  hero.rotation.y=yaw
  const {dir,from,vel}=throwVector()
  if(e.type==='squirt'){bank.play('squirt',{vol:.55});chaos.squirt(from,dir);GONENCIYIZ_ORTAK.su(from,dir);rivals.spray(from,dir);nextPunch=t+140}
- else{chaos.throwItem(e.kind,from,dir,vel);pvp?.thrown(e.kind,from,vel);scores.stat('throw');bank.play('swing2',{vol:.5});fight.strike=t;fight.combo=2;fight.dur=.42;nextPunch=t+430}
+ else{chaos.throwItem(e.kind,from,dir,vel);pvp?.thrown(e.kind,from,vel);scores.stat('throw');bank.play('swing2',{vol:.5});if(e.kind==='bowling'&&bwl){bwl.n++;bwl.h=0;bwlT=.85}else{fight.strike=t;fight.combo=2;fight.dur=.42}nextPunch=t+430}
  bag.consume()
 }
 // v41: patlama, zıpzıp ve kanca oyuncuyu havaya atar; havada tuşlar savrulmayı az değiştirir
@@ -3262,7 +3269,7 @@ function frame(now){
   splash.position.copy(P);splash.rotation.y=yaw
   splash.children.forEach((o,i)=>o.position.set(-.24+sin(i*121)*trail*.32,1.29+cos(i*77)*trail*.3,-.81-trail*19+i*.069))
  }
- playerMotion(sim,time.value,pace,vy,air,land,turn,wave,{...fight,gesture,seat,task,elapsed,jump2:jump.count===2,dunk,dive:dalis?.pose(),onBounce:(p,v)=>bank.play('dribble',{vol:(P.z<0||P.x>9?.5:.62)+min(.25,v*.04),rate:.96+v*.012,jitter:.05}),sk:skate.on?skate.pose():null,bmx:bmx.on?{...bmx.poz(),r:bmxRenk()}:null,kn:kanat.poz(),dl:dol?.poz(),holdBall:guard.on,flip:jump.flip,gear:currentGear(),held:activeItem(),ride:skate.on?1:0,emote:emoteNow?.clip||'',shotSet:charging?Math.min(1,charge):0,shotRel:shotRel>0?shotRel/.75:0,dartAim:arcade.mode==='dart'||aiming&&bag.heldEntry().type==='throw',gunAim:aiming&&/gun|squirt/.test(bag.heldEntry().type)?pitch:null,sitH:seat?seats[seat][3]:0,sitZ:seat&&seat<4?-.42:seat?-.2:0,emoteRate:emoteNow?.rate||1,passAngle:passYaw-hero.rotation.y,fall:fallT})
+ bowlKol(sim);playerMotion(sim,time.value,pace,vy,air,land,turn,wave,{...fight,gesture,seat,task,elapsed,jump2:jump.count===2,dunk,dive:dalis?.pose(),onBounce:(p,v)=>bank.play('dribble',{vol:(P.z<0||P.x>9?.5:.62)+min(.25,v*.04),rate:.96+v*.012,jitter:.05}),sk:skate.on?skate.pose():null,bmx:bmx.on?{...bmx.poz(),r:bmxRenk()}:null,kn:kanat.poz(),dl:dol?.poz(),holdBall:guard.on,flip:jump.flip,gear:currentGear(),held:activeItem(),ride:skate.on?1:0,emote:emoteNow?.clip||'',shotSet:charging?Math.min(1,charge):0,shotRel:shotRel>0?shotRel/.75:0,dartAim:arcade.mode==='dart'||aiming&&bag.heldEntry().type==='throw',gunAim:aiming&&/gun|squirt/.test(bag.heldEntry().type)?pitch:null,sitH:seat?seats[seat][3]:0,sitZ:seat&&seat<4?-.42:seat?-.2:0,emoteRate:emoteNow?.rate||1,passAngle:passYaw-hero.rotation.y,fall:fallT})
  icebox.update(dt,remoteFridge);if(doorTimer>0){doorTimer-=dt;if(doorTimer<=0)closeFridge()}
  // Kokular azalır; pislik güncellenir
  for(const k in smell)smell[k]=max(0,smell[k]-sim*.45)

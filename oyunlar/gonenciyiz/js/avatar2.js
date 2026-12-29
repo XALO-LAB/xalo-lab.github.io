@@ -425,6 +425,13 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const m=elM[elK],now=performance.now()*.001;if(o.n!==elN){elN=o.n;elT=0}elT+=dt;elP+=((o.w||0)-elP)*(1-Math.exp(-dt*18))
   const e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},{up,fwd,right,at}=frame_(),egil=(a,b)=>{const d=up.clone().addScaledVector(fwd,a).addScaledVector(right,b);for(const [p,n,k] of [['spine_01','spine_02',.6],['spine_02','spine_03',.9],['spine_03','neck_01',1]])aim(B(p),B(n),d,w*k);scene.updateMatrixWorld(true)}
   let K,D=fwd,gor=w>.3
+  if(elK==='bow'){ // bowling: top arkaya sallanır, sol ayak öne kayar, bırakınca kol ileri ve yukarı devam eder
+   const q=elT<.8?1:0,on=e(elT/.15),so=e((elT-.13)/.25),don=e((elT-.5)/.3),kur=q?1-on:elP,ile=q?on*(1-don):0,cok=Math.max(kur,ile)
+   root.position.y-=.13*cok*w;root.updateMatrixWorld(true);egil(.16+.34*kur+.42*ile,.05*cok);const s=wp('spine_03'),c=wp('pelvis')
+   ik('r',at(s,-.56+.22*kur+.30*so*ile,.06-.52*kur+.44*ile,.20),fwd.clone().multiplyScalar(-1).addScaledVector(right,.3),w)
+   const h=wp('hand_r'),kol=h.clone().sub(wp('lowerarm_r'));palm('r',kol,kur>.5?fwd:fwd.clone().addScaledVector(up,.8*ile),w);kapat('r',w,q?.2:.45)
+   ik('l',at(s,-.20,-.05+.16*cok,-.20-.34*cok),up.clone().multiplyScalar(-1).addScaledVector(fwd,-.6),w)
+   leg('l',at(c,-.70,.12+.34*cok,-.09),fwd,w*cok);leg('r',at(c,-.68,-.12-.40*cok,.10-.26*ile),fwd.clone().addScaledVector(right,.2),w*cok);return}
   if(elK==='tas'||elK==='nal'){
    const nal=elK==='nal',q=elT<.7?1:0,on=e(elT/.11),so=e((elT-.11)/.24),don=e((elT-.4)/.3),kur=q?1-on:o.h?elP:.15,ile=q?on*(1-don):0
    egil(nal?.10+.10*kur+.16*ile:.16+.06*ile,nal?0:.10*kur-.10*ile)
