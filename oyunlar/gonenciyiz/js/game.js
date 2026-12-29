@@ -878,8 +878,8 @@ try{Object.assign(needs,JSON.parse(localStorage.getItem('gz-needs'))||{})}catch{
 const smell={wc:0,bath:0,air:0},warned={}
 let peeing=0,peeDrip=0,fartCd=0,farts_=[]
 let pendingBurst='',contact='',stuckT=0,deathCause='',occupant=[null,null,null,null],menuDef=null,menuTab=0,useDone=false,showerDrops=null,saveClock=0,finished=0
-seats.push([-1.15,15.075,-pi/2,.69,'Klozet','wc'],[.17,23.08,0,.69,'Klozet','wc'])
-const toilets=[{seat:seats.length-2,room:'wc',node:'W',x:-1.15,z:15.075,yaw:pi*.25},{seat:seats.length-1,room:'bath',node:'M3',x:.17,z:23.08,yaw:2.6}]
+seats.push([-.98,15.075,-pi/2,.77,'Klozet','wc'],[.17,22.91,0,.77,'Klozet','wc'])
+const toilets=[{seat:seats.length-2,room:'wc',node:'W',x:-1.15,z:15.075,yaw:pi-.3},{seat:seats.length-1,room:'bath',node:'M3',x:.17,z:23.08,yaw:2.6}]
 toilets.forEach((t,i)=>t.free=()=>!occupant[i]&&smell[t.room]<85)
 const rooms={wc:[-2.5,1.25,12.6,17],bath:[-2.5,1,17,24]}
 const roomAt=(x,z)=>Object.keys(rooms).find(k=>{const r=rooms[k];return x>r[0]&&x<r[1]&&z>r[2]&&z<r[3]})
