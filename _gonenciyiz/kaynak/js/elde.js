@@ -6,6 +6,7 @@ const {PI:pi,sin,cos}=Math,mat=(o)=>new T.MeshStandardMaterial(o),kutuG=()=>{con
 let KG=null;export const kutuMesh=()=>{const m=new T.Mesh(KG||=kutuG(),kutuMesh.m||=mat({vertexColors:true,roughness:.88}));m.castShadow=m.receiveShadow=true;m.userData.noStream=1;return m}
 export function eldeEsya(k){
  const g=new T.Group(),ekle=(geo,m)=>{const q=new T.Mesh(geo,m);q.castShadow=true;q.userData.noStream=1;/* gizliyken eski yerinde uzak sayılıp ayıklanmasın */g.add(q);return q};g.userData.set=()=>{}
+ if(k==='masa'||k==='bow')return g
  if(k==='tas'){const m=ekle(new T.SphereGeometry(.055,14,10),mat({color:'#6d7278',roughness:.6}));m.scale.y=.4}
  else if(k==='nal'){const s=new T.Shape();s.absarc(0,0,.085,-1,pi+1,false);s.absarc(0,0,.058,pi+1,-1,true);ekle(new T.ExtrudeGeometry(s,{depth:.014,bevelEnabled:true,bevelSize:.003,bevelThickness:.003,bevelSegments:1,curveSegments:18}).translate(0,-.07,-.007),mat({color:'#6f757c',metalness:.85,roughness:.38}))}
  else if(k==='kutu'){const a=kutuMesh(),b=kutuMesh();b.scale.setScalar(.78);b.position.set(.02,.24,0);b.rotation.y=.22;g.add(a,b);g.userData.set=w=>{b.visible=w>1}}

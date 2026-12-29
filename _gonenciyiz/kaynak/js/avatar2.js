@@ -431,6 +431,10 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    const Dx=fwd.clone().multiplyScalar(Math.cos(A)).addScaledVector(up,Math.sin(A)),N=fwd.clone().multiplyScalar(Math.sin(A)).addScaledVector(up,-Math.cos(A)),as=up.clone().multiplyScalar(-1)
    kavra('l',alt,N,right,as.clone().addScaledVector(right,-.9),w);kavra('r',alt.clone().addScaledVector(Dx,.36-.2*vur),N,right.clone().multiplyScalar(-1),as.addScaledVector(right,.9),w)
    m.position.copy(alt);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(oX.copy(Dx).cross(N),Dx,N);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
+  if(elK==='masa'){ // masada otururken: kollar masanın kıyısında, hamlede sağ el ortaya uzanıp döner
+   const u=elT<1?e(elT/.26)*(1-e((elT-.46)/.4)):0,y=root.parent.getWorldPosition(new V()).y,s=wp('pelvis');egil(.16+.74*u,-.05*u)
+   for(const [sd,q] of [['l',-1],['r',1]]){const z=q>0?u:0,h=at(s,0,.47+.42*z,q*(.17-.12*z));h.y=y+.835+.05*Math.sin(Math.PI*Math.min(1,z))+.006*Math.sin(now*1.3+q);ik(sd,h,up.clone().multiplyScalar(-.8).addScaledVector(right,q*.8),w);palm(sd,fwd.clone().addScaledVector(right,-q*.35).addScaledVector(up,-.08),up.clone().multiplyScalar(-1),w)}
+   m.visible=false;if(heldObj)heldObj.visible=false;return}
   if(elK==='ok'){ // dart: dirsek önde sabit, güç doldukça ön kol geri kırılır, bırakınca öne açılır
    const q=elT<.55?1:0,on=e(elT/.08),don=e((elT-.3)/.25),kur=q?1-on:.35+.65*elP,ile=q?on*(1-don):0,s=wp('upperarm_r')
    egil(.04+.05*ile,0);ik('r',at(s,.15+.05*kur-.07*ile,.32-.10*kur+.18*ile,.03),up.clone().multiplyScalar(-.75).addScaledVector(fwd,.65).addScaledVector(right,.2),w);kapat('r',w,q?.15:.7)
