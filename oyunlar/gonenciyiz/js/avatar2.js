@@ -168,7 +168,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(fight.swim)want=fight.swim===2?'Swim_Fwd_Loop':'Swim_Idle_Loop',opt={fade:.3}
   else if(fight.dunk||fight.flip>0&&fight.flip<1)want='Jump_Loop',opt={fade:.1}
   else if(fight.roll>0)want='Roll',opt={once:true,rate:1.9,fade:.08}
-  else if(strikeNew){
+  else if(strikeNew&&fight.el?.k!=='balta'){
    const c=Math.max(1,Math.min(3,fight.combo||1))
    if(GUNS[kind])gunShot=performance.now()/1000
    want=GUNS[kind]?'':gun?'Pistol_Shoot':melee?(WEAPON[kind]||SWORD)[c-1]:held?.type==='bball'?'':held?.type==='throw'||held?.type==='bomba'?'OverhandThrow':/drink|food|smoke/.test(held?.type||'')?'':fight.variant?'Melee_Hook':FIST[c-1]
@@ -425,6 +425,12 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const m=elM[elK],now=performance.now()*.001;if(o.n!==elN){elN=o.n;elT=0}elT+=dt;elP+=((o.w||0)-elP)*(1-Math.exp(-dt*18))
   const e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},{up,fwd,right,at}=frame_(),egil=(a,b)=>{const d=up.clone().addScaledVector(fwd,a).addScaledVector(right,b);for(const [p,n,k] of [['spine_01','spine_02',.6],['spine_02','spine_03',.9],['spine_03','neck_01',1]])aim(B(p),B(n),d,w*k);scene.updateMatrixWorld(true)}
   let K,D=fwd,gor=w>.3
+  if(elK==='balta'){ // odun: balta omzun üstünden iner. w=1 ise kütüğe takılı kalır, çekiştirilir
+   const kay=e(elT/.07),in_=e((elT-.06)/.085),kal=(o.w>.5)?1-e((elT-.62)/.2):1-e((elT-.24)/.22),vur=elT<1?in_*kal:0,kur=elT<1?kay*(1-in_):0,cek=o.w>.5&&vur>.9?Math.sin(now*34)*.05:0
+   egil(-.10*kur+.34*vur+.04,0);const s=wp('spine_03'),A=1.95+.35*kur-(1.86+.35*kur)*vur+cek*.6,alt=at(s,-.16+.40*kur+.02*vur+cek*.4,.27-.05*kur+.17*vur,.02)
+   const Dx=fwd.clone().multiplyScalar(Math.cos(A)).addScaledVector(up,Math.sin(A)),N=fwd.clone().multiplyScalar(Math.sin(A)).addScaledVector(up,-Math.cos(A)),as=up.clone().multiplyScalar(-1)
+   kavra('l',alt,N,right,as.clone().addScaledVector(right,-.9),w);kavra('r',alt.clone().addScaledVector(Dx,.36-.2*vur),N,right.clone().multiplyScalar(-1),as.addScaledVector(right,.9),w)
+   m.position.copy(alt);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(oX.copy(Dx).cross(N),Dx,N);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
   if(elK==='bow'){ // bowling: top arkaya sallanır, sol ayak öne kayar, bırakınca kol ileri ve yukarı devam eder
    const q=elT<.8?1:0,on=e(elT/.15),so=e((elT-.13)/.25),don=e((elT-.5)/.3),kur=q?1-on:elP,ile=q?on*(1-don):0,cok=Math.max(kur,ile)
    root.position.y-=.13*cok*w;root.updateMatrixWorld(true);egil(.16+.34*kur+.42*ile,.05*cok);const s=wp('spine_03'),c=wp('pelvis')
