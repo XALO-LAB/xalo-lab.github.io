@@ -1505,7 +1505,8 @@ function meters(){
  $('muck').style.opacity=stuckT>0?.55:0
 }
 function xKey(){if(passing)return;if(task)endTask(true);else if(bag.heldEntry()?.lit)bag.snuff();else cancelFX()}
-$('seatBtn').onclick=sit;$('rollBtn').onclick=roll;$('clearBtn').onclick=xKey;$('interact').onclick=useBest;$('useBtn').onclick=useHeld
+$('seatBtn').onclick=sit;$('rollBtn').onclick=roll;$('clearBtn').onclick=xKey;$('interact').onclick=useBest;{const b=$('interact');b.addEventListener('pointerdown',()=>keys.KeyE=true);for(const t of ['pointerup','pointercancel','pointerleave'])b.addEventListener(t,()=>keys.KeyE=false)} /* oltayı sarmak basılı tutmak ister */
+ $('useBtn').onclick=useHeld
 $('swapBtn').onclick=()=>passItem(true);$('yesTrade').onclick=()=>respond(true);$('noTrade').onclick=()=>respond(false)
 $('passBtn').onclick=()=>passItem(false);$('snuffBtn').onclick=bag.snuff
 const smoke=makeSmoke(A,gl,bulb)
