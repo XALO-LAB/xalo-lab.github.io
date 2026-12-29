@@ -10,9 +10,13 @@ const W=760,H=460,LIME='#d4ff1e',CREAM='#f4ead2',INK='#141416',RED='#ff3d5a',BRO
 const rnd=Math.random,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),TAU=Math.PI*2
 export function makeMini({sfx,tone,sakin}={}){
  const el=document.createElement('div');el.id='mini';el.hidden=true
- el.innerHTML=`<div class="miCard"><div class="miTop"><b class="miTitle"></b><span class="miStep"></span></div><canvas width="${W*2}" height="${H*2}"></canvas><div class="miHint"></div></div>`
+ el.innerHTML=`<div class="miCard"><div class="miTop"><b class="miTitle"></b><span class="miStep"></span></div><canvas width="${W*2}" height="${H*2}"></canvas><div class="miTus" hidden></div><div class="miHint"></div></div>`
  document.body.append(el)
- const cv=el.querySelector('canvas'),c=cv.getContext('2d'),$t=el.querySelector('.miTitle'),$s=el.querySelector('.miStep'),$h=el.querySelector('.miHint')
+ const cv=el.querySelector('canvas'),c=cv.getContext('2d'),$t=el.querySelector('.miTitle'),$s=el.querySelector('.miStep'),$h=el.querySelector('.miHint'),$b=el.querySelector('.miTus')
+ // dokunmatik ekranda klavye yok (v71): her aşama kendi tuşlarını düğme olarak verir; [kod, yazı]
+ const dokunmatik=matchMedia('(pointer:coarse)').matches,parmak=new Map();let tusIz=''
+ function tuslar(){const L=dokunmatik&&g&&!son?[...(g.tus?.()||[]),['KeyB','Vazgeç','cik']]:[],iz=L.join();if(iz===tusIz)return;tusIz=iz;parmak.clear();for(const k in keys)keys[k]=false;$b.hidden=!L.length;$b.innerHTML=L.map(([k,t,c])=>`<button data-k="${k}" class="${c||''}">${t}</button>`).join('')}
+ function bas(k){if(k==='KeyB'){end({ok:false,reason:'Vazgeçtin',cancel:true});return}keys[k]=true;g.key?.(k,true)}
  c.scale(2,2)
  const R=miniResim(c,'assets/mini/',{sakin})
  let son=null // bitiş karesi: {r:sonuç,t:kalan süre}
@@ -25,10 +29,10 @@ export function makeMini({sfx,tone,sakin}={}){
  function toCanvas(e){const r=cv.getBoundingClientRect();return {x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
  // pointerdown iptal edilince tarayıcı basılıyken mousemove göndermez: sürükleme pointermove ile izlenir
  addEventListener('mousemove',e=>{if(g)e.stopImmediatePropagation()},true)
- addEventListener('pointermove',e=>{if(!g)return;e.stopImmediatePropagation();if(document.pointerLockElement){const r=cv.getBoundingClientRect();cur.x=clamp(cur.x+e.movementX*W/r.width,0,W);cur.y=clamp(cur.y+e.movementY*H/r.height,0,H)}else{const p=toCanvas(e);cur.x=p.x;cur.y=p.y}},true)
- const down=e=>{if(!g)return;e.stopImmediatePropagation();e.preventDefault();if(e.button!==0)return;cur.down=true;if(!son)g.mouse?.('down')}
- const up=e=>{if(!g)return;if(cur.down){cur.down=false;if(!son)g.mouse?.('up')}}
- addEventListener('pointerdown',down,true);addEventListener('mousedown',e=>{if(g){e.stopImmediatePropagation();e.preventDefault()}},true);addEventListener('pointerup',up,true)
+ addEventListener('pointermove',e=>{if(!g)return;e.stopImmediatePropagation();if(parmak.has(e.pointerId))return;if(document.pointerLockElement){const r=cv.getBoundingClientRect();cur.x=clamp(cur.x+e.movementX*W/r.width,0,W);cur.y=clamp(cur.y+e.movementY*H/r.height,0,H)}else{const p=toCanvas(e);cur.x=p.x;cur.y=p.y}},true)
+ const down=e=>{if(!g)return;e.stopImmediatePropagation();e.preventDefault();if(e.button!==0)return;const tb=e.target.closest?.('.miTus button');if(tb){if(!son){parmak.set(e.pointerId,[tb.dataset.k,tb]);tb.classList.add('bas');bas(tb.dataset.k)}return}if(son&&dokunmatik&&son.t<.55)return end(son.r);if(e.pointerType==='touch'){const p=toCanvas(e);cur.x=p.x;cur.y=p.y}cur.down=true;if(!son)g.mouse?.('down')}
+ const up=e=>{if(!g)return;const q=parmak.get(e.pointerId);if(q){parmak.delete(e.pointerId);q[1].classList.remove('bas');keys[q[0]]=false;if(!son)g.key?.(q[0],false);return}if(cur.down){cur.down=false;if(!son)g.mouse?.('up')}}
+ addEventListener('pointerdown',down,true);addEventListener('mousedown',e=>{if(g){e.stopImmediatePropagation();e.preventDefault()}},true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
  addEventListener('keydown',e=>{if(!g)return;e.stopImmediatePropagation();e.preventDefault();if(e.repeat)return
   if(son){if(son.t<.55)end(son.r);return}
   if(e.code==='Escape'||e.code==='KeyB'){end({ok:false,reason:'Vazgeçtin',cancel:true});return}
@@ -55,7 +59,8 @@ export function makeMini({sfx,tone,sakin}={}){
   const fail=r=>({ok:false,reason:r,hits:0})
   return {title:'Ciguranzi',steps:stages,get step(){return st},
    probe:()=>({st,t,pull,speed,torn,seg:[...seg],tip:{...tip},roll,tight,tongue,gum,tries}),
-   hint(){return ['Kağıdın ucunu tut, yavaşça yukarı çek. Hızlı çekersen yırtılır.','Basılı tutup kağıt boyunca gezdir. Her bölüm dolsun, taşırma.','Filtreyi sürükle, kağıdın sol ucuna bırak.','A ve D sırayla: ritmi koru. Sıkılık yeşilde kalsın.','Dil şeridin ortasına gelince tıkla ya da Boşluk.'][st]},
+   tus:()=>st===3?[['KeyA','A'],['KeyD','D']]:st===4?[['Space','Yala']]:[],
+   hint(){return ['Kağıdın ucunu tut, yavaşça yukarı çek. Hızlı çekersen yırtılır.','Basılı tutup kağıt boyunca gezdir. Her bölüm dolsun, taşırma.','Filtreyi sürükle, kağıdın sol ucuna bırak.','A ve D sırayla: ritmi koru. Sıkılık yeşilde kalsın.',dokunmatik?'Dil şeridin ortasına gelince dokun.':'Dil şeridin ortasına gelince tıkla ya da Boşluk.'][st]},
    mouse(k){
     if(st===0&&k==='down'&&Math.hypot(cur.x-W/2,cur.y-(300-pull))<46){grab=true;lastY=cur.y}
     if(st===0&&k==='up')grab=false
@@ -141,7 +146,9 @@ export function makeMini({sfx,tone,sakin}={}){
   let strain=0,green=0,prompt=null,hits=0,misses=0,t=0,vein=0,poops=[],farts=[],win=1.5
   return {title:'Ikınma',steps:['1','2','3'],get step(){return hits},
    probe:()=>({strain,prompt,hits,misses,t}),
-   hint(){return 'Boşluk basılı: ıkın. Kıvam yeşildeyken çıkan tuşa bas. Fazla ıkınma!'},
+   tus:()=>[['Space','Ikın']],
+   hint(){return dokunmatik?'Ikın düğmesini basılı tut. Kıvam yeşildeyken çıkan harfe dokun. Fazla ıkınma!':'Boşluk basılı: ıkın. Kıvam yeşildeyken çıkan tuşa bas. Fazla ıkınma!'},
+   mouse(k){if(dokunmatik&&k==='down'&&prompt&&Math.hypot(cur.x-prompt.x,cur.y-prompt.y)<80)return g.key(prompt.k,true)},
    key(k,d){
     if(!d||k==='Space')return
     if(!prompt)return
@@ -185,7 +192,8 @@ export function makeMini({sfx,tone,sakin}={}){
   let press=0,water=.2,lastK='',lastT=0,t=0,plY=0,strokes=0
   return {title:'Pompala!',steps:['•'],get step(){return 0},
    probe:()=>({press,water,t}),
-   hint(){return 'W ve S sırayla. Ritim tut: çok hızlı basarsan su taşar.'},
+   tus:()=>[['KeyW','Yukarı'],['KeyS','Aşağı']],
+   hint(){return dokunmatik?'Yukarı ve Aşağı, sırayla. Ritim tut: çok hızlı basarsan su taşar.':'W ve S sırayla. Ritim tut: çok hızlı basarsan su taşar.'},
    key(k,d){if(!d||(k!=='KeyW'&&k!=='KeyS'))return
     if(k===lastK){water+=.04;return}
     const dtk=t-lastT;lastT=t;lastK=k;plY=k==='KeyS'?1:0;strokes++
@@ -207,7 +215,8 @@ export function makeMini({sfx,tone,sakin}={}){
   for(const [x,y] of [...KIR].sort(()=>rnd()-.5).slice(0,5))dirt.push({x,y,a:1})
   return {title:'Duş',steps:['•'],get step(){return 0},
    probe:()=>({mix,temp,lo,hi,comfort,dirt,t}),
-   hint(){return 'A soğuk · D sıcak (su geç tepki verir). Fareyle kirleri ov. Konforda kal.'},
+   tus:()=>[['KeyA','Soğuk'],['KeyD','Sıcak']],
+   hint(){return dokunmatik?'Soğuk ve Sıcak ile ayarla (su geç tepki verir). Parmağınla kirleri ov.':'A soğuk · D sıcak (su geç tepki verir). Fareyle kirleri ov. Konforda kal.'},
    update(dt){
     t+=dt;if(keys.KeyA)mix-=dt*.45;if(keys.KeyD)mix+=dt*.45;mix=clamp(mix,0,1)
     drift+=(rnd()-.5)*dt*.6;drift=clamp(drift,-.12,.12)
@@ -241,7 +250,7 @@ export function makeMini({sfx,tone,sakin}={}){
   c.clearRect(0,0,W,H);g.draw()
   for(const p of pop){p.t+=dt;c.globalAlpha=clamp((1.1-p.t)*4,0,1);txt(p.s,p.x,p.y-p.t*30,30,p.col,'center','Marker',1);c.globalAlpha=1}
   while(pop.length&&pop[0].t>1.1)pop.shift()
-  if(!son)cursor()
+  if(!son&&!dokunmatik)cursor();tuslar()
   $s.innerHTML=g.steps.map((s,i)=>`<i class="${i<g.step?'on':i===g.step?'cur':''}">${s}</i>`).join('');$h.textContent=son?'':g.hint()||''
  }
  // step ve active canlı okunur: kopyalamak yerine üstüne yazılır
@@ -249,7 +258,7 @@ export function makeMini({sfx,tone,sakin}={}){
  const sonuc=()=>son&&(son.r.ok?'ok':'kotu')
  // sonuç belli olunca kare bir saniyeye yakın açık kalır: ne olduğu ve neden görünür
  function bitti(r){if(son)return;if(!R.hazir(tur))return end(r);son={r,t:r.ok?.95:1.25};cur.down=false;for(const k in keys)keys[k]=false;play(r.ok?'ui_confirmation_001':'ui_error_004',{vol:.5});if(!r.ok){pop.length=0;say(r.reason||'Olmadı',W/2,96,RED);el.firstChild.classList.add('kotu')}}
- function end(r){if(!g)return;const f=cb,bitmis=son;g=null;son=null;el.firstChild.classList.remove('kotu');cb=null;cancelAnimationFrame(raf);el.hidden=true;for(const k in keys)keys[k]=false;cur.down=false;pop.length=0
+ function end(r){if(!g)return;const f=cb,bitmis=son;g=null;son=null;el.firstChild.classList.remove('kotu');cb=null;tuslar();cancelAnimationFrame(raf);el.hidden=true;for(const k in keys)keys[k]=false;cur.down=false;pop.length=0
   if(!r.cancel&&!bitmis)play(r.ok?'ui_confirmation_001':'ui_error_004',{vol:.5});f?.(r)}
  return {
   start(kind,opts={},done){if(g)end({ok:false,cancel:true});tur=kind;R.basla();R.yukle(kind).catch(()=>{});g=wrap(GAMES[kind](opts));cb=done;$t.textContent=g.title;el.hidden=false;cur.x=W/2;cur.y=H/2;last=0;raf=requestAnimationFrame(frame)},

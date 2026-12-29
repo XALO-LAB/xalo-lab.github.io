@@ -5,6 +5,7 @@
 //  mash    : süre bitmeden hızlı hızlı bas (pompa)
 // Oyun saati dışarıdan update(dt) ile ilerler; tuşlar press()/release() ile gelir.
 const TAU=Math.PI*2
+const dokun=matchMedia('(pointer:coarse)').matches
 const wrap=a=>((a%TAU)+TAU)%TAU
 const gap=(a,b)=>{const d=Math.abs(wrap(a)-wrap(b));return Math.min(d,TAU-d)}
 export function skillGame(sfx){
@@ -12,18 +13,23 @@ export function skillGame(sfx){
  el.innerHTML=`<div class="skTop"><b class="skTitle"></b><span class="skDots"></span></div>
  <svg class="skRing" viewBox="-60 -60 120 120"><circle r="46" class="skTrack"/><path class="skArc"/><circle r="46" class="skTrail"/><line x1="0" y1="0" x2="0" y2="-52" class="skNeedle"/><circle r="6" class="skHub"/><text y="4" class="skCenter"></text></svg>
  <div class="skBar"><i class="skZone"></i><i class="skFill"></i><b class="skMark"></b></div>
- <svg class="skAim" viewBox="-110 -110 220 220"><g class="skBoard"></g><g class="skCross"><circle r="9"/><line x1="-16" x2="-5"/><line x1="5" x2="16"/><line y1="-16" y2="-5"/><line y1="5" y2="16"/></g></svg>
+ <svg class="skAim" viewBox="-110 -110 220 220"><g class="skBoard"></g><g class="skCross"><g class="skGuc" transform="rotate(-90)"><circle r="24" class="gz"/><circle r="24" class="gy" pathLength="100" stroke-dasharray="7.6 92.4" stroke-dashoffset="-67.7"/><circle r="24" class="gd" pathLength="100"/></g><circle r="9"/><line x1="-16" x2="-5"/><line x1="5" x2="16"/><line y1="-16" y2="-5"/><line y1="5" y2="16"/></g></svg>
  <div class="skHint"></div>`
  document.body.append(el)
  el.onpointerdown=e=>{e.preventDefault();e.stopPropagation();api.press()}
- addEventListener('pointerup',()=>api.release())
+ addEventListener('pointerup',()=>{if(par===null)api.release()})
+ // dokunmatikte dart (v71): parmak sürüklenir nişan alır, güç dolar, bırakınca atar. Nefes parmak basılıyken tutulur
+ let par=null,sonX=0,sonY=0
+ addEventListener('pointerdown',e=>{if(e.pointerType!=='touch'||!g||g.over||g.type!=='aim'||par!==null||e.target.closest?.('button'))return;e.preventDefault();e.stopImmediatePropagation();par=e.pointerId;sonX=e.clientX;sonY=e.clientY;g.hold=true;api.press()},true)
+ addEventListener('pointermove',e=>{if(e.pointerId!==par||!g||g.over||g.type!=='aim')return;e.stopImmediatePropagation();const k=1.6/el.clientWidth;g.ux+=(e.clientX-sonX)*k;g.uy+=(e.clientY-sonY)*k;sonX=e.clientX;sonY=e.clientY},true)
+ for(const t of ['pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerId!==par)return;par=null;if(g){g.hold=false;if(t==='pointerup')api.release();else g.charge=false}},true)
  addEventListener('mousemove',e=>{if(g&&!g.over&&g.type==='aim'){const k=document.pointerLockElement?.0026:.0045;g.ux+=e.movementX*k;g.uy+=e.movementY*k}})
  addEventListener('keydown',e=>{if(g&&g.type==='aim'&&(e.code==='ShiftLeft'||e.code==='ShiftRight'))g.hold=true})
  addEventListener('keyup',e=>{if(g&&g.type==='aim'&&(e.code==='ShiftLeft'||e.code==='ShiftRight'))g.hold=false})
  const $=s=>el.querySelector(s)
  const ring=$('.skRing'),arc=$('.skArc'),needle=$('.skNeedle'),center=$('.skCenter'),bar=$('.skBar'),zone=$('.skZone'),fill=$('.skFill'),mark=$('.skMark'),hint=$('.skHint'),dots=$('.skDots'),title=$('.skTitle')
  let g=null
- const aim=$('.skAim'),cross=$('.skCross')
+ const aim=$('.skAim'),cross=$('.skCross'),guc=$('.skGuc'),gucD=$('.skGuc .gd')
  const ORDER=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5]
  {const B=$('.skBoard');let h='<circle r="104" fill="#151515"/>'
   const seg=(r0,r1,a0,a1,c)=>{const p=(r,a)=>(Math.sin(a)*r).toFixed(2)+' '+(-Math.cos(a)*r).toFixed(2);return '<path fill="'+c+'" d="M '+p(r0,a0)+' L '+p(r1,a0)+' A '+r1+' '+r1+' 0 0 1 '+p(r1,a1)+' L '+p(r0,a1)+' A '+r0+' '+r0+' 0 0 0 '+p(r0,a0)+' Z"/>'}
@@ -61,7 +67,7 @@ export function skillGame(sfx){
    if(def.type==='ring')newStage()
    if(def.type==='balance'){g.lo=def.lo??.55;g.hi=def.hi??.74;zone.style.left=g.lo*100+'%';zone.style.width=(g.hi-g.lo)*100+'%';title.textContent=def.title;dots.innerHTML='';hint.textContent=def.hint||'Basılı tut: sıcak · bırak: soğuk'}
    if(def.type==='power'){g.lo=def.lo??.45;g.hi=def.hi??.57;zone.style.left=g.lo*100+'%';zone.style.width=(g.hi-g.lo)*100+'%';title.textContent=def.title;dots.innerHTML=def.dots||'';fill.style.width='0';hint.textContent=def.hint||'Güç yeşilde iken bas';g.v=0}
-   if(def.type==='aim'){title.textContent=def.title;dots.innerHTML=def.dots||'';hint.textContent=def.hint||'Fareyle nişan al · Shift: nefesini tut · basılı tut, yeşilde bırak';g.ux=(Math.random()-.5)*.5;g.uy=(Math.random()-.5)*.5;g.ax=g.ux;g.ay=g.uy;g.seed=Math.random()*9;g.breath=1;g.hold=false;g.pow=0;g.charge=false}
+   if(def.type==='aim'){title.textContent=def.title;dots.innerHTML=def.dots||'';hint.textContent=dokun?'Parmağını sürükle, nişan al. Güç yeşildeyken bırak.':def.hint||'Fareyle nişan al · Shift: nefesini tut · basılı tut, yeşilde bırak';g.ux=(Math.random()-.5)*.5;g.uy=(Math.random()-.5)*.5;g.ax=g.ux;g.ay=g.uy;g.seed=Math.random()*9;g.breath=1;g.hold=false;g.pow=0;g.charge=false}
    if(def.type==='mash'){title.textContent=def.title;dots.innerHTML='';arc.setAttribute('d','');hint.textContent=def.hint||'Hızlı hızlı bas!'}
   },
   cancel(){if(g){el.hidden=true;g=null}},
@@ -125,7 +131,7 @@ export function skillGame(sfx){
    if(g.type==='aim'){
     const hold=g.hold&&g.breath>0;g.breath=Math.max(0,Math.min(1,g.breath+(hold?-dt*.7:dt*.13)))
     const w=(g.wobble||.18)*(hold?.38:1)*(g.breath<=0&&g.hold?1.8:1)*(g.charge?1.2:1),t=g.clock+g.seed
-    if(g.charge){g.pow+=g.dirP*dt*1.7;if(g.pow>1){g.pow=1;g.dirP=-1}if(g.pow<0){g.pow=0;g.dirP=1}}mark.style.left=g.pow*100+'%'
+    if(g.charge){g.pow+=g.dirP*dt*1.7;if(g.pow>1){g.pow=1;g.dirP=-1}if(g.pow<0){g.pow=0;g.dirP=1}}mark.style.left=g.pow*100+'%';guc.style.opacity=g.charge?1:0;gucD.setAttribute('stroke-dasharray',(g.pow*100).toFixed(1)+' 200');gucD.classList.toggle('tam',g.pow>=.677&&g.pow<=.753)
     const sx=Math.sin(t*1.7)*.55+Math.sin(t*3.9)*.25+Math.sin(t*.6)*.2,sy=Math.cos(t*1.3)*.5+Math.sin(t*4.4)*.22+Math.cos(t*.8)*.25
     g.ux=Math.max(-1.3,Math.min(1.3,g.ux));g.uy=Math.max(-1.3,Math.min(1.3,g.uy))
     g.ax=g.ux+sx*w*.55;g.ay=g.uy+sy*w*.55
