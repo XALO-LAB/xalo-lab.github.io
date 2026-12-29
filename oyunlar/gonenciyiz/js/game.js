@@ -1361,13 +1361,22 @@ function candidates(){
   showers.forEach(s=>{const d=dist(s.from.x,s.from.z);if(d<1.2)list.push({key:'shower',label:'Duş al',d:d-.2,act:()=>shower(s),ic:'shower-head'})})
   for(const c of arcade.candidates(P))list.push(c)
   for(const c of life.candidates(P))list.push(c.act==='dogMenu'?{...c,act:dogMenu}:c)
-  const pk=chaos.nearestPickup(P,-sin(yaw),-cos(yaw));if(pk)list.push({key:'pickup',label:kinds[pk.kind].name+' al',d:pk.d-.9,act:()=>{if(bag.add(pk.kind,true)>=0){chaos.take(pk.b);bank.play('rpg_cloth1',{vol:.35})}},ic:kinds[pk.kind].icon})
+  const pk=chaos.nearestPickup(P,-sin(yaw),-cos(yaw));if(pk)list.push({key:'pickup',label:kinds[pk.kind].name+' al',d:pk.d-.9,act:()=>{if(pk.b.alT>performance.now())return;pk.b.alT=performance.now()+400;setTimeout(()=>{if(chaos.bodies.includes(pk.b)&&bag.add(pk.kind,true)>=0){chaos.take(pk.b);bank.play('rpg_cloth1',{vol:.35})}},150)},ic:kinds[pk.kind].icon})
   const ch=arcade.chest;if(ch&&dist(ch.x,ch.z)<1.35)list.push({key:'toys',label:'Oyuncak sandığı',d:dist(ch.x,ch.z)-.35,act:()=>{arcade.openChest();openMenu(toyMenu())},ic:'swords'})
   if(!garden&&mopAt&&!bag.has('vileda')&&dist(mopAt.x,mopAt.z)<1.15)list.push({key:'mop',label:'Viledayı al',d:dist(mopAt.x,mopAt.z)-.3,act:()=>{if(bag.add('vileda',true)>=0){bank.play('bucket',{vol:.5});notify('Vileda elinde. Lekenin üstünde basılı tut.',2200)}},ic:'spray-can'})
   if(!garden&&mopAt&&bag.heldEntry().kind==='vileda'&&dist(mopAt.x,mopAt.z)<1.15)list.push({key:'mopBack',label:'Viledayı kovaya bırak',d:dist(mopAt.x,mopAt.z)-.3,act:()=>{bag.drop(bag.held);bank.play('bucket',{vol:.5})},ic:'spray-can'})
   for(const kitchenSink of sinks)if(dist(kitchenSink.x,kitchenSink.z)<.95)list.push({key:'sink',label:'Musluktan su iç',d:dist(kitchenSink.x,kitchenSink.z)-.2,act:()=>{hero.rotation.y=garden?0:pi;startTask(10)},ic:'glass-water'})
  }
+  for(const c of list)if(UZAN.has(c.key)&&c.act&&!seat){const a=c.act;c.act=()=>{uzan(c);return a()}}
   return list.sort((a,b)=>a.d-b.d)
+}
+// kullanılan şeye el uzanır: yerdekine eğilir, duvardakine kol kalkar
+const UZAN=new Set('pickup fridge lamp feed radio toys art mop mopBack terlikAl kapi dolap sandik gunluk tel ankesor mantar zates zradyo zanahtar zkal havuzIsik havuzRenk ordek acik masaCig somine mangal kampAtes dipdudk dipbomba'.split(' '))
+function uzan(c){
+ if(air||swim||task||fallT||climbT>0||skate.on||bmx.on||G.foot?.match?.on||bm.on||fight.foot?.hold)return
+ const q=posOf(c);if(!q)return;const x=q.x-P.x,z=q.z-P.z,kos=pace>.9,p=clamp(q.y-P.y,.08,1.75)
+ if(!kos&&Math.hypot(x,z)>.12)hero.rotation.y=Math.atan2(-x,-z)
+ fight.foot={k:'al',t0:performance.now(),d:c.key==='pickup'?.55:.5,p:+(kos?max(.8,p):p).toFixed(2),s:c.key!=='pickup'&&bag.heldEntry().kind!=='fist'?'l':'r'}
 }
 function dogMenu(){
  const d=life.dog;if(!d||d.monster)return
