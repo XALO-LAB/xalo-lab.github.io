@@ -1,5 +1,6 @@
 
 import * as T from './three.js'
+import {dokunmatik} from './dokun.js'
 import {loadModel} from './assets.js'
 // ═══════════════ v16 orman hayvanları ═══════════════
 // Geyik sürüleri ve tilkiler kaçar, at/inek/eşek merada otlar, kurtlar gece ava çıkar ve ateşten uzak durur.
@@ -121,7 +122,7 @@ export async function wild(ctx,{W,F,H,B,O}){
  function melee(P,yaw,reach,dmg){let any=false;for(const a of all){if(a.st==='dead'||a===W.riding)continue;const dx=a.x+O.x-P.x,dz=a.z+O.z-P.z,d=hypot(dx,dz)-a.S.L*.6;if(d>reach||-dx*sin(yaw)-dz*cos(yaw)<hypot(dx,dz)*.45)continue;const l=hypot(dx,dz)||1;a.x+=dx/l*.35;a.z+=dz/l*.35;damage(a,dmg,{x:dx/l,z:dz/l});bank.play('impact_punch_heavy',{vol:.55});any=true}return any}
  // ── at binme
  const R={v:0,vy:0,y:0,air:false,hd:0,hoof:0}
- function mount(a){const P=ctx.P();W.riding=a;a.pen=false;R.v=0;R.vy=0;R.air=false;R.hd=a.yaw;P.x=a.x+O.x;P.z=a.z+O.z;P.y=a.y;ctx.setYaw(a.yaw+pi);bank.play('rpg_cloth1',{vol:.5});say(a,'neigh',.6,50);notify('W/S gaz, A/D yön, Shift dörtnal, Boşluk zıpla, E in.',3200);fight.horse=1}
+ function mount(a){const P=ctx.P();W.riding=a;a.pen=false;R.v=0;R.vy=0;R.air=false;R.hd=a.yaw;P.x=a.x+O.x;P.z=a.z+O.z;P.y=a.y;ctx.setYaw(a.yaw+pi);bank.play('rpg_cloth1',{vol:.5});say(a,'neigh',.6,50);notify(dokunmatik?'Çubuk ileri gaz, yana yön. Koş dörtnal, Zıpla zıplar.':'W/S gaz, A/D yön, Shift dörtnal, Boşluk zıpla, E in.',3200);fight.horse=1}
  function dismount(quiet){const a=W.riding;if(!a)return;const P=ctx.P();W.riding=null;fight.horse=0;a.v=a.vt=0;a.st='idle';a.t=6;a.home={x:a.x,z:a.z};a.range=8;a.x=P.x-O.x;a.z=P.z-O.z;a.pen=inMera(a.x,a.z,2);if(a.pen){a.home={x:M.x,z:M.z};a.range=24}
   if(!quiet){for(const s of [1,-1,.5,-.5,2,0]){const q=a.yaw+pi/2*s,x=P.x+sin(q)*1.15,z=P.z+cos(q)*1.15;if(W.ok(x,z,P.y)){P.x=x;P.z=z;break}}P.y=W.y(P.x,P.z);bank.play('rpg_cloth3',{vol:.5})}}
  const can=(x,z,y)=>{if(x<F.LIM.x0||x>F.LIM.x1||abs(z)>F.LIM.z1)return false;if(F.lakeQ(x,z)<.97||W.roofed(x+O.x,z+O.z))return false;const p=H.POOL_L;if(x>p.x0-.9&&x<p.x1+.9&&z>p.z0-.9&&z<p.z1+.9)return false;if(!H.walkable(x,z,y,.5))return false;for(const q of W.parts)if(q.blocks?.(x,z,y))return false;return W.y(x+O.x,z+O.z)<y+.55}

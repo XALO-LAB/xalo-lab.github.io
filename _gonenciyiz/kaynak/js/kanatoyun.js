@@ -1,4 +1,5 @@
 import * as T from './three.js'
+import {dokunmatik} from './dokun.js'
 import {net} from './net.js'
 import {makeKanat,kanatModeli,rulo,HIZ} from './kanat.js'
 import {DENIZ,TAVAN,BULUT,ISI,isi,HALKA,ITIS,TUR} from './kanatyol.js'
@@ -54,7 +55,7 @@ export function makeKanatOyun(c){
   if(!c.garden()){if(l<.05)return false;for(const s of [.35,.9])if(P.z<-.5){const x=P.x+dx*s,z=P.z+dz*s;if((x/8.55)**2+(z/10.29)**2>=1&&!(z>-3.2&&x>7.7)&&P.y>.3){P.x=P.x+dx*1.8;P.z=P.z+dz*1.8;return ucur(h,max(10,l*1.6),max(P.y,1.5)+.3)}}return false}
   for(const s of l<.05?[0]:[0,.7,1.5]){const x=P.x+dx*s,z=P.z+dz*s;if(P.y-max(G.y(x,z),G.top(x,z,P.y-.6))>3&&!G.solidAt(x,P.y+.9,z,.1)){P.x=x;P.z=z;return ucur(h,max(10,l*1.6),P.y+.5)}}
   return false}
- function ucur(h,v,y){c.temiz();model();kn.kalk(h,v,y);oy.yaw=c.yaw();c.setYaw(h,.2);chaos.event('kanat',20,P);bank.play('slingshot',{vol:.5,rate:.6});bank.play('rpg_cloth1',{vol:.7,rate:.6});oy.son=0;if(!oy.ipucu){oy.ipucu=1;notify('A/D yat, W dal, S yüksel, Boşluk fren. Beyaz bulut öbür haritaya götürür.',5200)}return true}
+ function ucur(h,v,y){c.temiz();model();kn.kalk(h,v,y);oy.yaw=c.yaw();c.setYaw(h,.2);chaos.event('kanat',20,P);bank.play('slingshot',{vol:.5,rate:.6});bank.play('rpg_cloth1',{vol:.7,rate:.6});oy.son=0;if(!oy.ipucu){oy.ipucu=1;notify(dokunmatik?'Çubuk yana yatar, ileri dalar, geri yükselir. Zıpla fren. Beyaz bulut öbür haritaya götürür.':'A/D yat, W dal, S yüksel, Boşluk fren. Beyaz bulut öbür haritaya götürür.',5200)}return true}
  // ── iniş
  const canK=n=>{fight.hp=max(1,fight.hp-n);fight.hurt=performance.now();chaos.floatText('-'+n,P.x,P.y+1.7,P.z,true)}
  function olay(n){

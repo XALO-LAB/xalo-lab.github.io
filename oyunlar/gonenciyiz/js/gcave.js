@@ -1,4 +1,5 @@
 
+import {dokunmatik} from './dokun.js'
 import {ADIM} from './ustu.js'
 import * as T from './three.js'
 import {stoneMat} from './gdun.js'
@@ -108,7 +109,7 @@ export function mine(ctx,w,zs){
  {const g=new T.Group(),q=H.builder(g);for(const s of [-1,1])q.box(-5.0,1.25,5+s*1.05,.28,2.5,.28,wood);q.box(-5,2.6,5,.32,.28,2.7,wood);q.box(-5.35,1.25,5,.1,2.5,2.1,new T.MeshBasicMaterial({color:'#050403'}));for(const [x,v,s] of [[3.6,8,.45],[3.4,8.95,.38],[3.9,-3,.5]]){q.box(x,s,v,s*2,s*2,s*2,wood,{ry:.2});crates.push([x,v,s])}q.box(-3.2,1.3,-2.6,1.7,.9,.07,wood);for(const s of [-.7,.7])q.box(-3.2+s,.5,-2.6,.09,1.1,.09,wood);q.flush();root.add(g);const c=document.createElement('canvas');c.width=512;c.height=270;const k=c.getContext('2d');k.fillStyle='#3a2a1c';k.fillRect(0,0,512,270);k.fillStyle='#f3e6c8';k.font='900 58px Outfit,sans-serif';k.textAlign='center';k.fillText('VAGON TURU',256,72);k.font='700 32px Outfit,sans-serif';k.fillText('A / D  yana yat',256,130);k.fillText('Boşluk  kırık raydan atla',256,176);k.fillText('S  fren',256,222);const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(1.6,.84),new T.MeshStandardMaterial({map:t,roughness:.9}));m.position.set(-3.2,1.3,-2.56);root.add(m);z.lamps.push({x:-2,y:3,z:5,r:12,i:24,c:0xffb060},{x:2,y:3,z:-3,r:12,i:20,c:0xffb060})}
  // ── sürüş
  const rider={custom:true,ride,dismount}
- function mount(){D.on=true;D.s=st0;D.v=2.4;D.got=0;D.T=0;D.lap=0;D.hit=0;D.crash=0;D.hop=D.vh=0;for(const g of gold)g.on=false;W.riding=rider;fight.horse=1;fight.cart=1;bank.play('impact_metal_light',{vol:.6,rate:.6});ctx.setYaw(0);if(!store.d.madTip){store.d.madTip=1;store.save();notify('A/D yana yat, Boşluk kırık raydan atla, S fren.',3000)}}
+ function mount(){D.on=true;D.s=st0;D.v=2.4;D.got=0;D.T=0;D.lap=0;D.hit=0;D.crash=0;D.hop=D.vh=0;for(const g of gold)g.on=false;W.riding=rider;fight.horse=1;fight.cart=1;bank.play('impact_metal_light',{vol:.6,rate:.6});ctx.setYaw(0);if(!store.d.madTip){store.d.madTip=1;store.save();notify(dokunmatik?'Çubukla yana yat, Zıpla kırık raydan atlar, geri çekmek fren.':'A/D yana yat, Boşluk kırık raydan atla, S fren.',3000)}}
  function dismount(){if(!D.on)return;D.on=false;W.riding=null;fight.horse=0;fight.cart=0;D.v=0;D.s=st0;put(D.s);bank.level('skateroll',0,{tc:.1});const P=ctx.P();P.x=z.wx-1.7;P.z=z.wz+cart.position.z;P.y=0}
  function ride(dt,x,zz,run,jq){const P=ctx.P(),lift=(()=>{const d=df(D.s,st0);return d>=0&&d<sAt(18,-82)-st0-2})(),q=S[floor(wrap(D.s)/DS)%N];D.T+=dt;let a=-9.8*q.t.y-.012*D.v*abs(D.v)*.6-.16;if(lift&&D.v<5.2)a=max(a,(5.2-D.v)*3);if(zz<0)a-=7;else if(zz>0&&D.v<11)a+=2.2;if(D.v<3.2&&!lift)a=max(a,3);D.v=clamp(D.v+a*dt,2.2,24)
   D.lean+=((x||0)-D.lean)*min(1,dt*7);if(jq&&D.hop<=.01){D.vh=4.4;D.hop=.02;bank.play('ollie',{vol:.5})}if(D.hop>0){D.vh-=11*dt;D.hop+=D.vh*dt;if(D.hop<=0){D.hop=0;bank.play('impact_metal_light',{vol:.6,rate:.7});shake(.2);D.spk=.25}}
