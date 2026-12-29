@@ -220,7 +220,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   // iki elli işler ve jestler
   const carry=(heldKind==='basketbol'&&(air&&!fight.dunk||fight.holdBall)||heldKind==='bowling'&&!air)&&!set&&!rel&&!dart&&!lock&&!fight.seat&&!fight.ride
   const act_=carry?40:fight.task===1?1:t_===8?8:t_===9?9:t_===10?10:fight.gesture&&speed<.3&&!lock?20+fight.gesture:0
-  if(act_)workId=act_
+  if(act_){workId=act_;workT=fight.elapsed||0}
   workW+=((act_&&![22,24,25,26].includes(act_)?1:0)-workW)*(1-Math.exp(-dt*10))
   if(workW>.01)workPose(workId,workW,time)
   isEsya(act_===workId&&workW>.45?workId:0,time)
@@ -423,12 +423,13 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  // ── etkinlik eşyası. Taş yandan savrulur, nal kolun sarkacıyla atılır: kol, göstergedeki güç kadar geri çekilir. Kutu iki kolda, kavanoz sol elde
  const elM={}
  // ev işlerinde eldeki eşya: 1 sarma kâğıdı, 8 sabun, 9 tava ve spatula. Yer, ellerin o karedeki yerinden çıkar
- const isM={},IS={1:['kagit'],8:['sabun'],9:['tava','spatula']};let isK=0
+ const isM={},IS={1:['kagit'],8:['sabun'],10:['avucsu'],9:['tava','spatula']};let isK=0
  function isEsya(k,t){
   if(!IS[k])k=0;if(k!==isK){for(const n of IS[isK]||[])if(isM[n])isM[n].visible=false;isK=k}if(!k)return
   for(const n of IS[k])if(!isM[n])root.parent.add(isM[n]=eldeEsya(n));const {up,fwd,right,at}=frame_(),R=wp('middle_01_r'),L=wp('middle_01_l'),P_=root.parent,koy=(m,p,x,y)=>{m.visible=true;const z=x.clone().cross(y);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));m.position.copy(P_.worldToLocal(p))}
   P_.updateMatrixWorld(true);const x=right.clone().multiplyScalar(-1).normalize()
   if(k===1)koy(isM.kagit,at(R.add(L).multiplyScalar(.5),.028,.03,0),x,up.clone())
+  else if(k===10){koy(isM.avucsu,at(R.add(L).multiplyScalar(.5),.004,0,0),x,up.clone());isM.avucsu.scale.setScalar(Math.max(.01,Math.min(1,workT/.35)*(1-Math.min(1,Math.max(0,(workT-.72)/.4)))))}
   else if(k===8)koy(isM.sabun,at(R,.01,.035,-.01),x,up.clone())
   else{const T_=at(L,-.055,.0,.235);koy(isM.tava,T_.clone(),right.clone(),up.clone());const y=up.clone().addScaledVector(right,.55).addScaledVector(fwd,-.35).normalize(),xx=fwd.clone().cross(y).normalize();koy(isM.spatula,at(R,0,.02,0),xx,y)}
  }
@@ -534,6 +535,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   aim(B('spine_01'),B('spine_02'),sp,w);aim(B('spine_02'),B('spine_03'),sp,w);aim(B('spine_03'),B('neck_01'),sp,w);scene.updateMatrixWorld(true)
   for(const [sd,s] of [['l',-1],['r',1]]){leg(sd,at(pv,-.18,.30,s*.10),fwd.clone().addScaledVector(up,1.1),w);ik(sd,at(pv,.06,.44,s*.14),right.clone().multiplyScalar(s).addScaledVector(up,-.2),w)}
  }
+ let workT=0
  function workPose(id,w,t){
   const {up,fwd,right,at}=frame_(),c=wp('spine_03'),down=up.clone().multiplyScalar(-1)
   const pr=down.clone().addScaledVector(right,.7).addScaledVector(fwd,-.3),pl=down.clone().addScaledVector(right,-.7).addScaledVector(fwd,-.3)
@@ -541,11 +543,16 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(id===1){ik('r',at(c,-.14+.012*s1,.34,.055),pr,w);ik('l',at(c,-.14-.012*s1,.34,-.055),pl,w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.35),w*.6)}
   else if(id===8){ik('r',at(wp('Head'),.13+.03*s1,.05+.04*s2,.1),pr.clone().addScaledVector(right,.8),w);ik('l',at(c,-.02+.09*s2,.2,.04),pl,w)}
   else if(id===9){ik('r',at(c,-.10,.38+.03*s1,.17+.03*s2),pr,w);ik('l',at(c,-.24,.34+.015*Math.sin(t*4.5),-.20),pl,w);palm('l',fwd.clone().addScaledVector(right,.25),up.clone().multiplyScalar(-1).addScaledVector(right,.35),w);kapat('l',w);kapat('r',w,.8);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.3),w*.6)}
-  else if(id===10){ik('r',at(wp('Head'),-.02,.15,.03),pr,w);ik('l',at(wp('Head'),-.02,.15,-.03),pl,w);aim(B('spine_03'),B('neck_01'),up.clone().addScaledVector(fwd,.45),w*.6)}
+  else if(id===10){ // musluk: avuçlar suyun altında dolar, ağza kalkar
+   const e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},k=e((workT-.32)/.33)*(1-e((workT-1.15)/.35)),eg=.34-.14*k
+   aim(B('spine_01'),B('spine_02'),up.clone().addScaledVector(fwd,eg),w);aim(B('spine_03'),B('neck_01'),up.clone().addScaledVector(fwd,eg+.18),w);scene.updateMatrixWorld(true)
+   const a=at(wp('spine_03'),-.23,.40,0).lerp(at(wp('Head'),-.115,.15,0),k),f=fwd.clone().multiplyScalar(1-1.15*k).addScaledVector(up,.10+.55*k)
+   for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,a.clone().addScaledVector(right,s*(.036+.05*k)),down.clone().addScaledVector(right,s*.9),w);palm(sd,f.clone().addScaledVector(right,-s*(.25+.6*k)),up.clone().addScaledVector(right,-s*.55).addScaledVector(fwd,-.5*k),w);kapat(sd,w,.32)}
+   aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.45-.25*k),w*.8)}
   else if(id===40){const r=heldKind==='bowling'?.1:.115;ik('r',at(c,-.2,.3,r+.035),pr,w);ik('l',at(c,-.2,.3,-r-.035),pl,w);aim(B('hand_r'),B('middle_01_r'),fwd.clone().addScaledVector(up,.25).addScaledVector(right,-.1),w);aim(B('hand_l'),B('middle_01_l'),fwd.clone().addScaledVector(up,.25).addScaledVector(right,.1),w)}
-  else if(id===21){ik('r',at(wp('upperarm_r'),.42,.12,.16+.09*Math.sin(t*8)),pr.clone().addScaledVector(right,.6),w)}
-  else if(id===23){const o=.045+.055*Math.abs(Math.sin(t*11));ik('r',at(c,.02,.33,o),pr,w);ik('l',at(c,.02,.33,-o),pl,w)}
-  else if(id===27){ik('r',at(wp('Head'),.1,.07,.12),pr.clone().addScaledVector(right,1.6),w)}
+  else if(id===21){ik('r',at(wp('upperarm_r'),.42,.12,.16+.09*Math.sin(t*8)),pr.clone().addScaledVector(right,.6),w);palm('r',up.clone().addScaledVector(right,.55*Math.sin(t*8)),fwd,w);kapat('r',w,.06)}
+  else if(id===23){const o=.045+.055*Math.abs(Math.sin(t*11));ik('r',at(c,.02,.33,o),pr,w);ik('l',at(c,.02,.33,-o),pl,w);for(const [sd,s] of [['r',1],['l',-1]]){palm(sd,fwd.clone().addScaledVector(up,.75+s*.12),right.clone().multiplyScalar(-s),w);kapat(sd,w,.05)}}
+  else if(id===27){ik('r',at(wp('Head'),.085,.10,.185),pr.clone().addScaledVector(right,1.6),w);palm('r',right.clone().multiplyScalar(-1).addScaledVector(up,.42).addScaledVector(fwd,-.12),down.clone().addScaledVector(fwd,.35),w);kapat('r',w,.03)}
   else if(id===28){const o=.5+.08*Math.sin(t*10);ik('r',at(wp('upperarm_r'),o,.06,.14),right,w);ik('l',at(wp('upperarm_l'),1-o,.06,-.14),right.clone().multiplyScalar(-1),w)}
  }
  // at sırtı: bacaklar iki yanda, eller dizginde, dörtnalda öne eğil
