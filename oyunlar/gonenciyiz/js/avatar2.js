@@ -507,12 +507,12 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(f.k==='el'||f.k==='sicra'){ // kollar yukarı (savunma) · havada tek el uzanır
    const w=t,s=f.k==='sicra',j=.03*Math.sin(performance.now()*.011);lean(s?-.04:.10,0,w*.6);ik('r',at(wp('upperarm_r'),s?.62:.55+j,s?.16:.20,.10),right.clone().addScaledVector(up,.2),w);ik('l',at(wp('upperarm_l'),s?.30:.55-j,s?.20:.20,s?-.26:-.12),L.clone().addScaledVector(up,.1),w);openHand('r',w);openHand('l',w);palm('r',fwd,up,w*.8);palm('l',fwd,up,w*.8)
    if(!s)for(const q of ['l','r']){const h=wp('foot_'+q);leg(q,h.addScaledVector(right,(q==='l'?-1:1)*.07*w),fwd.clone().addScaledVector(right,(q==='l'?-1:1)*.2),w*.8)}else aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,-.25),w*.6)}
-  else if(f.k==='al'){ // bir şeye uzanma: p hedefin ayaktan yüksekliği. Alçaksa dizler kırılır, bel eğilir, ayaklar yerinde kalır
-   const w=foW(t,.30,.48),h=f.p??1,c=1-Math.min(1,h/.95),par=root.parent
+  else if(f.k==='al'||f.k==='sev'){ // bir şeye uzanma: p hedefin ayaktan yüksekliği. Alçaksa dizler kırılır, bel eğilir, ayaklar yerinde kalır
+   const sev=f.k==='sev',w=sev?foW(t,.14,.15):foW(t,.30,.48),ok=sev?Math.sin(t*22):0,h=f.p??1,c=1-Math.min(1,h/.95),par=root.parent
    if(c>.02){const F=['l','r'].map(q=>wp('foot_'+q)),p=wp('pelvis'),d=up.clone().multiplyScalar(-.48*c*w).addScaledVector(fwd,-.12*c*w);root.position.add(par.worldToLocal(p.clone().add(d)).sub(par.worldToLocal(p)));root.updateMatrixWorld(true);['l','r'].forEach((q,i)=>leg(q,F[i],fwd.clone().addScaledVector(right,i?.25:-.25),1))}
    lean(.10+1.45*c,0,w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.9*c),w*.8);scene.updateMatrixWorld(true)
-   ik(sd,par.getWorldPosition(new V()).addScaledVector(fwd,.52-.06*c).addScaledVector(up,h+.05).addScaledVector(right,S*.09),right.clone().multiplyScalar(S).addScaledVector(up,-.5),w)
-   palm(sd,fwd.clone().addScaledVector(up,.35-1.1*c),up.clone().multiplyScalar(-c).addScaledVector(fwd,.6*(1-c)).addScaledVector(right,-S*.3),w);kapat(sd,w,t<.42?.08:.08+.8*Math.min(1,(t-.42)/.12))}
+   ik(sd,par.getWorldPosition(new V()).addScaledVector(fwd,sev?.65+.09*ok:.52-.06*c).addScaledVector(up,h+(sev?.03-.02*ok:.05)).addScaledVector(right,S*.09),right.clone().multiplyScalar(S).addScaledVector(up,-.5),w)
+   palm(sd,fwd.clone().addScaledVector(up,sev?-.15:.35-1.1*c),up.clone().multiplyScalar(sev?-1.4:-c).addScaledVector(fwd,.6*(1-c)).addScaledVector(right,-S*.3),w);kapat(sd,w,sev?.14+.1*ok:t<.42?.08:.08+.8*Math.min(1,(t-.42)/.12))}
   else if(f.k==='firlat'){ // eşya atma: kol başın arkasından öne savrulur, el açılır, gövde döner
    const w=foW(t,.05,.42),c=k(.04,.30),s=k(.24,.52);lean(-.20*(1-c)+.40*c,.10*(1-c)-.14*c,w*.85)
    ik('r',at(wp('upperarm_r'),.40+.14*Math.sin(Math.PI*c)-.62*s,-.20+.66*c-.12*s,.16-.10*c-.24*s),right.clone().addScaledVector(up,.25-.5*s),w)
