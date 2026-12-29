@@ -268,7 +268,7 @@ export function makeChaos({scene,cam,free,ev,inBuilding,notify,audio,reward,icon
  // hafif toplar bir yere değdikten sonra havada yavaşlar (ilk uçuş nişangâhın gösterdiği yere gider). Yavaş top sürünmeden durur
  const HAVA={plajtop:.2,tenis:.02,futboltop:.012}
  const hava=(b,dt)=>{const k=HAVA[b.toy];if(k&&(b.degdi||!b.thrown))b.vel.multiplyScalar(Math.exp(-k*b.vel.length()*dt))}
- const dur=(b,dt)=>{if(b.match||b.soccer||b.kind==='bowling')return;const v=b.vel,s=hypot(v.x,v.z);if(s>1e-4){const k=max(0,1-.14*dt/s);v.x*=k;v.z*=k}}
+ const dur=(b,dt,a=.14)=>{if(b.match||b.soccer||b.kind==='bowling')return;const v=b.vel,s=hypot(v.x,v.z);if(s>1e-4){const k=max(0,1-a*dt/s);v.x*=k;v.z*=k}}
  function stepG(dt,P,pv){
   for(const b of bodies){if(b.dead)continue
    if(b.sleep){if(!P||abs(b.pos.y-P.y)>2)continue;const c=closest(b.pos.x,b.pos.z),dx=b.pos.x-c.x,dz=b.pos.z-c.z;if(dx*dx+dz*dz<(b.r+.4)**2&&hypot(pv.x,pv.z)>.3){wake(b);b.age=max(b.age,.3)}else continue}
@@ -280,8 +280,8 @@ export function makeChaos({scene,cam,free,ev,inBuilding,notify,audio,reward,icon
    if(b.kati)b.h=katiAlt(b);const f=zem(p.x,p.z),pi_=pist(p.x,p.z),w=env.water(p.x,p.z);b.airborne=p.y-b.h>f+.06?b.airborne+dt:0
    if(w&&p.y<w.w+b.r*.4){if(!b.wet){b.wet=true;burst(p.x,w.w+.03,p.z,10,{color:'#e8fbff',s:.04,life:.6,g:9},1.4,2);splash();b.onHit?.(b,'floor',Math.min(4,-v.y))}const fl=b.mass<.6?1:.2;v.y+=(G*1.25*fl*min(1,(w.w-p.y+b.r)/b.r*.6))*dt;v.multiplyScalar(Math.exp(-dt*2.4))}else b.wet=false
    if(p.y-b.h<f+(b.kati?.002:0)){b.degdi=1;const e=.25;if(pi_)nG.set(0,1,0);else nG.set(env.y(p.x-e,p.z)-env.y(p.x+e,p.z),2*e,env.y(p.x,p.z-e)-env.y(p.x,p.z+e)).normalize();if(nG.y<.6)nG.set(0,1,0);if(b.kati){const q=katiZemin(b,f,nG,dt);if(q>1.4)b.onHit?.(b,'floor',q)}else{const vn=v.dot(nG);p.y=f+b.h;if(vn<0){if(-vn>3.2)b.onHit?.(b,'floor',-vn);v.addScaledVector(nG,-(1+(-vn>1.1?b.bounce*soft(p.x,p.z):0))*vn)}
-    const fr=Math.exp(-b.friction*(pi_?1:env.drag?.(p.x,p.z,b)??1)*dt*(b.shape==='box'?3:1));v.x*=fr;v.z*=fr;if(b.roll){v.x+=nG.x*G*.6*dt;v.z+=nG.z*G*.6*dt}
-    if(b.roll&&b.shape==='sphere'&&-vn>1.1&&!b.match&&!b.soccer)surt(b,nG,-(1+b.bounce)*vn,pi_&&b.kind==='bowling'?.12:.5);else if(b.roll&&b.shape==='sphere'){dur(b,dt);b.ang.set(v.z/b.r,0,-v.x/b.r)}else b.ang.multiplyScalar(Math.exp(-dt*6))
+    const fr=Math.exp(-b.friction*(pi_?1:env.drag?.(p.x,p.z,b)??1)*dt*(b.shape==='box'?3:1));v.x*=fr;v.z*=fr;if(b.roll){const k=nG.y*G*.35*dt;v.x-=nG.x*k;v.z-=nG.z*k}
+    if(b.roll&&b.shape==='sphere'&&-vn>1.1&&!b.match&&!b.soccer)surt(b,nG,-(1+b.bounce)*vn,pi_&&b.kind==='bowling'?.12:.5);else if(b.roll&&b.shape==='sphere'){dur(b,dt,pi_?.14:.4);b.ang.set(v.z/b.r,0,-v.x/b.r)}else b.ang.multiplyScalar(Math.exp(-dt*6))
     if(b.shape!=='sphere'&&-vn<1.1){const e=new T.Euler().setFromQuaternion(b.mesh.quaternion,'YXZ');e.x=lerp(e.x,Math.round(e.x/(pi/2))*(pi/2),min(1,dt*8));e.z=lerp(e.z,Math.round(e.z/(pi/2))*(pi/2),min(1,dt*8));b.mesh.quaternion.setFromEuler(e)}}}
    if(guard.on&&P&&b.age>.1){const dx=p.x-P.x,dz=p.z-P.z,d=hypot(dx,dz),fx=-sin(guard.yaw),fz=-cos(guard.yaw),sp=v.length();if(d<b.r+.62&&p.y>P.y+.5&&p.y<P.y+2.1&&sp>3&&dx*fx+dz*fz>d*.35&&v.x*fx+v.z*fz<0){const n=ax.set(fx,.12,fz).normalize(),vn=v.dot(n);v.addScaledVector(n,-(1+(guard.perfect?1.05:.55))*vn);b.age=.12;guard.hit?.(b,sp);continue}}
    if(P&&!(env.noKick?.(b))){const c=closest(p.x,p.z),dx=p.x-c.x,dz=p.z-c.z,d=hypot(dx,dz),R=b.r+.36;if(d<R&&p.y-b.h<P.y+1.75&&p.y+b.h>P.y&&b.age>.25){const nx_=dx/(d||1),nz_=dz/(d||1),sp=hypot(pv.x,pv.z);p.x=c.x+nx_*R;p.z=c.z+nz_*R;const al=pv.x*nx_+pv.z*nz_;if(al>.4){const k=(1.25+sp*.2)/max(.3,b.mass)*.8;v.x=pv.x*k+nx_*sp*.4;v.z=pv.z*k+nz_*sp*.4;v.y=max(v.y,sp*(b.kind==='ball'?.35:.3));onKick(b,sp*k)}}}

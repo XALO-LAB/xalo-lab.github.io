@@ -55,12 +55,12 @@ registerTableGame({id:'poker',yukle:()=>tasYukle('fisler'),kam:[.98,.84,50,.10],
  rename(S,p,name,bot){S.names[p]=name;S.bots[p]=bot;if(!bot&&S.stack[p]<=0)S.stack[p]=S.start},
  turn:S=>S.who,
  act(S,p,m,api){if(m.k==='al'){if(S.stack[p]>0||S.all[p]&&!S.res)return false;S.stack[p]=S.start;S.buy[p]++;S.lab[p]='Yeni fiş';return true}
-  if(S.who!==p||S.wait>0)return false;const need=S.cur-S.bet[p];S.turnKey++
+  if(S.who!==p||S.wait>0)return false;const need=S.cur-S.bet[p]
   if(m.k==='pas'){if(!need){S.lab[p]='Bekle'}else{S.fold[p]=true;S.lab[p]='Pas';olay(S,{t:'pas',p});api.sfx('kartkay')}}
   else if(m.k==='gor'){const v=pay(S,p,need);S.lab[p]=v?S.all[p]?'Hepsi':'Gördü':'Bekle';api.sfx(v?'fis':'tap')}
   else if(m.k==='artir'){let to=floor(+m.v);const mx=S.bet[p]+S.stack[p];if(!(to>S.cur)||!artirir(S,p))return false;to=min(to,mx);if(to<S.cur+S.minR&&to<mx)return false;const tam=to-S.cur>=S.minR;S.minR=max(S.minR,to-S.cur);pay(S,p,to-S.bet[p]);S.cur=to;if(tam)for(let q=0;q<S.n;q++)if(q!==p)S.acted[q]=false;S.lab[p]=S.all[p]?'Hepsi '+to:'Artırdı '+to;api.sfx('fis')}
   else return false
-  if(S.all[p])olay(S,{t:'hep',p,v:S.bet[p]});S.acted[p]=true;S.gor[p]=S.cur;advance(S,api);return true},
+  if(S.all[p])olay(S,{t:'hep',p,v:S.bet[p]});S.turnKey++;S.acted[p]=true;S.gor[p]=S.cur;advance(S,api);return true},
  next(S,api){if(S.idle){hand(S,api);return}if(S.go===1)return deal(S,api);if(S.go===2){S.go=0;return showdown(S,api)}S.show=false;hand(S,api)},
  auto:(S,p)=>({k:S.cur>S.bet[p]?'pas':'gor'}),
  view:(S,p)=>({n:S.n,names:S.names,stack:S.stack,bet:S.bet,fold:S.fold,all:S.all,out:S.out,lab:S.lab,btn:S.btn,who:S.wait>0?-1:S.who,cur:S.cur,minR:S.minR,art:S.who>=0&&artirir(S,S.who),bb:S.bb,h:S.h,board:S.board,pot:pot(S),pots:potlar(S),ol:S.ol,kur:p>=0&&S.hole[p].length&&!S.fold[p]?kuran(S.hole[p].concat(S.board)):[],res:S.res,idle:S.idle,
