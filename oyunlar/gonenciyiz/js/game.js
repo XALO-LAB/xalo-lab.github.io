@@ -641,7 +641,7 @@ try{let saved=localStorage.getItem(storageKey);if(saved?.startsWith('data:image/
 
 const updateCoast=coastline(A,!!gl)
 root=B
-let ozel=null,swim=0,swimKick=0,wakeT=0,climbT=0,climbFrom=null,climbTo=null,swimW=-.16
+let ozel=null,swim=0,swimKick=0,wakeT=0,dalU=1,dalD=0,dalV=0,climbT=0,climbFrom=null,climbTo=null,swimW=-.16
 function batch(world){
 let sets=new Map()
 for(let obj of [...world.children]){if(!obj.isMesh||obj.material.isShaderMaterial||obj.material.map)continue
@@ -1367,7 +1367,7 @@ function candidates(){
   if(!garden&&mopAt&&bag.heldEntry().kind==='vileda'&&dist(mopAt.x,mopAt.z)<1.15)list.push({key:'mopBack',label:'Viledayı kovaya bırak',d:dist(mopAt.x,mopAt.z)-.3,act:()=>{bag.drop(bag.held);bank.play('bucket',{vol:.5})},ic:'spray-can'})
   for(const kitchenSink of sinks)if(dist(kitchenSink.x,kitchenSink.z)<.95)list.push({key:'sink',label:'Musluktan su iç',d:dist(kitchenSink.x,kitchenSink.z)-.2,act:()=>{hero.rotation.y=garden?0:pi;startTask(10)},ic:'glass-water'})
  }
-  for(const c of list)if(UZAN.has(c.key)&&c.act&&!seat){const a=c.act;c.act=()=>{uzan(c);return a()}}
+  for(const c of list)if((UZAN.has(c.key)||c.key.startsWith('kapi'))&&c.act&&!seat){const a=c.act;c.act=()=>{uzan(c);return a()}}
   return list.sort((a,b)=>a.d-b.d)
 }
 // kullanılan şeye el uzanır: yerdekine eğilir, duvardakine kol kalkar
@@ -2951,16 +2951,18 @@ function physics(dt){
   zoomLift=follow(zoomLift,P.y,dt,14);return
  }
  if(water&&(!air||vy<0&&P.y<water.w-.25)&&(water.pool||water.depth>(swim?1.12:1.3))){swimW=water.w;if(air){air=false;jump.reset();jumpBase=gnd}
-  if(!swim){swim=1;const v=Math.abs(vy)+pace;chaos.burst(P.x,swimW+.05,P.z,Math.round(18+v*6),{color:'#e8fbff',s:.06,life:.9,g:9},2+v*.4,3+v*.5);chaos.splashFx?.();shake=max(shake,.15);chaos.event?.('splash',10,P)}
+  if(!swim){swim=1;const dv=max(-vy,dalV);dalD=dv>1.5?min(.85,dv*.14,water.pool?9:max(0,water.depth-1.2)):0;dalU=dalD?0:1;const v=dv+pace;chaos.burst(P.x,swimW+.05,P.z,Math.round(18+v*6),{color:'#e8fbff',s:.06,life:.9,g:9},2+v*.4,3+v*.5);chaos.splashFx?.();shake=max(shake,.15);chaos.event?.('splash',10,P)}
   if(queued>0){queued=0
    if(water.pool){const e=[[P.x-POOL.x0,-1,0],[POOL.x1-P.x,1,0],[P.z-POOL.z0,0,-1],[POOL.z1-P.z,0,1]].sort((a,b)=>a[0]-b[0])[0]
    if(e[0]<.75){climbT=1.3;climbFrom={x:P.x,y:P.y,z:P.z};climbTo={x:P.x+e[1]*(e[0]+.55),z:P.z+e[2]*(e[0]+.55),yk:(e[0]-.28)/(e[0]+.55)};climbTo.y=gndAt(climbTo.x,climbTo.z);hero.rotation.y=Math.atan2(-e[1],-e[2]);bank.play('rpg_cloth1',{vol:.4});return}}
    swimKick=.35;chaos.burst(P.x,swimW+.05,P.z,8,{color:'#e8fbff',s:.04,life:.6,g:9},1.2,1.6)
   }
-  swimKick=max(0,swimKick-dt)
+  swimKick=max(0,swimKick-dt);dalV=0
   const target=swimW+(pace>.35?.04:-.2)+Math.sin(time.value*2.2)*.035+swimKick*.35
-  P.y+=(target-P.y)*(1-Math.exp(-dt*5));vy=0
-  fight.swim=pace>.35?2:1;zoomLift=follow(zoomLift,P.y,dt,14)
+  // hızla düşen suya gömülür, sonra yüzeye çıkar
+  if(dalU<1){const a=dalU;dalU=min(1,dalU+dt/1.05);P.y+=(target-dalD*sin(pi*dalU**.75)-P.y)*(1-Math.exp(-dt*16));if(a<.72&&dalU>=.72)chaos.burst(P.x,swimW+.05,P.z,12,{color:'#e8fbff',s:.045,life:.7,g:9},1.2,1.7)}
+  else P.y+=(target-P.y)*(1-Math.exp(-dt*5));vy=0
+  fight.swim=pace>.35&&dalU>.5?2:1;zoomLift=follow(zoomLift,P.y,dt,14)
   wakeT-=dt;if(pace>.35&&wakeT<0){wakeT=.07;chaos.bits.emit(P.x+(Math.random()-.5)*.5,swimW+.03,P.z+(Math.random()-.5)*.5,(Math.random()-.5)*.8,.8+Math.random()*.8,(Math.random()-.5)*.8,{color:'#e8fbff',s:.04,life:.5,g:9})}
   return
  }else if(swim){swim=0;P.y=gndAt(P.x,P.z);fight.swim=0}
@@ -2972,7 +2974,7 @@ function physics(dt){
   jump.rebase(jumpBase-gnd);jumpBase=gnd;const sp0=-jump.speed,landed=jump.advance(dt,tavan)
   P.y=gnd+jump.y;vy=jump.speed
   if(landed){
-   air=false;land=1;savrul=0;footfall(true);stepDist=0
+   const suda=water&&(water.pool||water.depth>1.3);air=false;savrul=0;stepDist=0;if(suda)dalV=sp0;else{land=1;footfall(true)}
    const yum=yumusak;yumusak=false;if(garden&&sp0>21&&!gmState.god&&!yum){const n=Math.round((sp0-19)*4.6);bank.play('impact_soft_heavy',{vol:.9});knock(1.5);startFall();fight.hitDir={x:0,z:0};fight.hitPow=1.6;damage(n,'npc');chaos.floatText('-'+n,P.x,P.y+1.6,P.z,true);shake=max(shake,.8)}
   }
  }else if(P.y-gnd>.32){

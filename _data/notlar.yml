@@ -49,6 +49,7 @@
     - Havuzdan çıkarken karakter kenara tutunup kendini yukarı çekiyor, önce bir ayağını taşa basıp sonra doğruluyor.
     - Yerden bir şey alırken karakter dizini kırıp eğiliyor. Işık düğmesi, dolap ve benzerlerine elini uzatıyor.
     - Alice'i severken karakter yanına sokulup eğiliyor, sırtını okşuyor. Çiftlik hayvanlarında da aynı.
+    - Havuza atlayınca karakter önce suya gömülüyor, sonra yüzeye çıkıyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "71"
