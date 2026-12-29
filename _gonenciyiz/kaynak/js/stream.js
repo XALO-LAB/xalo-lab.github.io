@@ -1,5 +1,6 @@
 
 import * as T from './three.js'
+import {dk} from './dokun.js'
 // ═══════════════ v6 büyük dünya altyapısı ═══════════════
 // 1) Kayıt: ağlar bir listede durur, her kare yalnız bir bölümü yeniden değerlendirilir (zaman dilimli). Ekranda 1 pikselden küçük kalan nesneler katman 0'dan çıkarılır (detay ayıklama),
 //    uzaktaki nesnelerin gölge düşürmesi kapanır (gölge mesafesi). Sonradan yüklenen parçalar (Gönen) 12 saniyede bir taranıp eklenir.
@@ -85,8 +86,8 @@ export function makeLoader(el){
  el.innerHTML=`<div class="ldIn"><div class="ldLogo"><span>Gönenciyiz</span><b>Kartal · İstMarina</b><em>v22</em></div><div class="ldBar"><i></i></div><div class="ldStep">Dünya kuruluyor…</div><div class="ldTip"></div></div>`
  const bar=el.querySelector('.ldBar i'),step=el.querySelector('.ldStep'),tip=el.querySelector('.ldTip')
  let p=0,target=.15,shown=TIPS[Math.floor(Math.random()*TIPS.length)],done=false,tipT=0
- tip.textContent='İpucu · '+shown
- const tick=()=>{if(done)return;p+=(target-p)*.08;bar.style.transform=`scaleX(${p})`;tipT++;if(tipT%240===0){shown=TIPS[Math.floor(Math.random()*TIPS.length)];tip.textContent='İpucu · '+shown}requestAnimationFrame(tick)}
+ tip.textContent='İpucu · '+dk(shown)
+ const tick=()=>{if(done)return;p+=(target-p)*.08;bar.style.transform=`scaleX(${p})`;tipT++;if(tipT%240===0){shown=TIPS[Math.floor(Math.random()*TIPS.length)];tip.textContent='İpucu · '+dk(shown)}requestAnimationFrame(tick)}
  tick()
  return {
   set(t,text){target=Math.max(target,t);if(text)step.textContent=text},

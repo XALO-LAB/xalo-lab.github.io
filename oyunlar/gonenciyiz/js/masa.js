@@ -1,6 +1,7 @@
 
 import * as T from './three.js'
 import {net} from './net.js'
+import {dk} from './dokun.js'
 import {MASA,keceYazi} from './gmasa.js'
 import {tas,fis,resimAl} from './mtas.js'
 import {zarAt,zarKare} from './zarfizik.js'
@@ -192,7 +193,7 @@ export function makeMasa(ctx){
   let a=(H.btn||[]).map((b,i)=>'<button data-b="'+i+'" class="'+(b.c||'')+'"'+(b.renk?' style="background:'+b.renk+';color:'+(b.yazi||'#0b0b0d')+'"':'')+(b.off?' disabled':'')+'>'+b.t+'</button>').join('');if(H.num){num=clamp(num||H.num.v,H.num.min,H.num.max);if(H.num.key!==H.nk){}a+='<label class="mNum"><input type="range" min="'+H.num.min+'" max="'+H.num.max+'" step="'+H.num.step+'" value="'+num+'">'+(H.num.hazir||[]).map(([t,v])=>'<button data-n="'+v+'">'+t+'</button>').join('')+'<button data-b="num" class="ana">'+H.num.t+' <em>'+num+'</em></button></label>'}
   html('.mAct',a);{const h=$('.mAct').offsetHeight;$('.mBot').style.setProperty('--ah',(h?h+8:0)+'px')}const as=$('aside');as.hidden=!(help||sk||H.panel);if(!as.hidden)html('aside',sk?sakaPanel():help?(H.panel||'')+'<h3>'+d.name+'</h3>'+(d.help||'')+'<div class="asAlt"><button data-a="yardim" class="ana">Anladım</button></div>':H.panel);if(!as.hidden){const r=$('.mSira').getBoundingClientRect(),q=$('.mTags').parentNode&&as.getBoundingClientRect();as.style.maxHeight=r.height&&r.left<q.right&&innerWidth>700?max(170,r.top-q.top-14)+'px':''}
   html('.mTags',run.ids.map((s,p)=>{const t=(d.tags?.(run.v)||[])[p]||{},q=V.s[s];return '<div class="mTag'+(p===run.p?' kendi':'')+((run.bk||[run.who]).includes(p)?' sira':'')+(t.dim?' sonuk':'')+(t.win?' kazandi':'')+'" data-s="'+s+'"><b>'+(t.renk?'<s style="background:'+t.renk+'"></s>':'')+esc(q?.name||'')+'</b>'+(t.l!=null?'<span'+(t.saat?' data-saat="'+t.saat+'"':'')+'>'+t.l+'</span>':'')+(t.s?'<em>'+t.s+'</em>':'')+'<i></i></div>'}).join(''));yerles();if(oz){oz.guncelle(run.v,{me:run.p});yerles()}}
- const cache=new Map(),html=(s,h)=>{if(cache.get(s)===h)return;cache.set(s,h);$(s).innerHTML=h},put=(s,t)=>{const e=$(s);if(e.textContent!==t)e.textContent=t}
+ const cache=new Map(),html=(s,h)=>{h=dk(h);if(cache.get(s)===h)return;cache.set(s,h);$(s).innerHTML=h},put=(s,t)=>{const e=$(s);if(e.textContent!==t)e.textContent=t}
  // olay şeridi: ne olduğunu tek cümleyle söyler
  let seT=0;function serit(t,renk='',dl=0){clearTimeout(seT);seT=setTimeout(()=>{const e=$('.mOlay');e.textContent=t;e.style.background=renk||'';e.className='mOlay on';seT=setTimeout(()=>e.className='mOlay',2600)},dl*1000)}
  // süreli kart: teklifler ve sorular. Halka saniyede bir iner, son 5 saniyede kızarır

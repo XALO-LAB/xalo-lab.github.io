@@ -18,6 +18,16 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "72"
+  tarih: 29 Aralık 2026
+  notlar:
+    - "- PvP'de maç bitince \"Yeniden\" denince arkadaşın maçtan düşüyordu, düzeldi. Eşit biten maçta artık \"Berabere\" yazıyor."
+    - "- Kaykay hareketleri numpad olmadan da yapılıyor. Sol tık kickflip, yön tuşuyla birlikte öbür hareketler. Sağ tık havada tutma, yerde manual."
+    - "- Telefonda ipuçları tuş adları yerine ekrandaki düğmeleri söylüyor."
+    - "- Telefonda saklambaçta döndür, yaslan, sahte bırak ve öt düğmeleri geldi. Kaykay hareketleri de Vur, Nişan ve çubukla yapılıyor."
+    - "- Telefonda üst üste binen göstergeler ayrıldı, maç ekranları yatayda sığıyor."
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "71"
   tarih: 28 Aralık 2026
   notlar:

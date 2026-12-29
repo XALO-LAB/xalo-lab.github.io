@@ -1,4 +1,5 @@
 
+import {dk,dokunmatik} from './dokun.js'
 import {beat,length as rollLength} from './rhythm.js'
 import {skillGame} from './skill.js'
 import {snowField} from './weather.js'
@@ -821,7 +822,7 @@ const itemImg=k=>thumb('item',k)
 // kameriyeye gider ve boş sandalyeye oturur
 async function masaGit(){try{await pvpCtx.go('orman')}catch{return}if(seat)stand();pvpCtx.warp(1000+MASA.x-1.9,1000+MASA.z+.9,-pi/2);sit()}
 function gamesMenu(){return [
-  ...(garden&&G.foot?[{label:'Takım maçı',icon:'trophy',sub:G.foot.match.on?'Sürüyor':'Takım kur, 6–7 dk',act:()=>G.foot.match.open()}]:[]),
+  ...(garden&&G.foot&&!bm.on?[{label:'Takım maçı',icon:'trophy',sub:G.foot.match.on?'Sürüyor':'Takım kur, 6–7 dk',act:()=>G.foot.match.open()}]:[]),
   {label:'Basket maçı',icon:'circle-dot',sub:bm.on?'Sürüyor':'1v1, 2v2, 3v3',act:()=>{if((pvp?.on||sak?.on||dol?.on)||raid?.on||G.foot?.match?.on)return notify('Önce süren maçı bitir.');bm.open()}},
   {label:'Eşya saklambacı',icon:'eye',sub:sak?.on?'Sürüyor':'Eşyaya dön, kıpırdama',act:()=>sak.open()},
   {label:'PvP',icon:'crosshair',sub:pvp?.on?'Maç sürüyor':'Maç kur, botlarla ya da odayla',act:()=>pvp.open()},
@@ -998,7 +999,7 @@ function useHeld(){
  if(ozel?.donuk||deal||view||air&&e.type!=='bomba'&&!GUNS[e.kind]?.ozel||task||!fight.hp||fallT||blackout||performance.now()<nextPunch)return false
  if(e.type==='bomba')return bomba.bas(e.kind)
  if(e.type==='tool')return false
- if(e.type==='ride'){if(garden&&(G.riding||swim||climbT))return false;if(skate.on)skate.stop();else{guardOff();skate.start();chaos.event('skate',10,P)}return true}
+ if(e.type==='ride'){if(garden&&(G.riding||swim||climbT))return false;if(skate.on)skate.stop();else{guardOff();skate.start();chaos.event('skate',10,P);if(!store_.kay){store_.kay=1;try{localStorage.setItem('gz-kay','1')}catch{}notify(dokunmatik?'Zıpla ollie, Vur kickflip, çubukla başka hareketler. Nişan havada tutma, yerde manual.':'Boşluk ollie, sol tık kickflip, W A S D ile başka hareketler. Sağ tık havada tutma, yerde manual.',5200)}}return true}
  if(e.type==='mop')return true
  if(e.type==='bball'){return chargeStart()}
  if(GUNS[e.kind])return hunt(e);if(e.type==='gun')return fire(e)
@@ -1345,7 +1346,7 @@ function candidates(){
  if(!garden&&dist(3.77,11.05)<2.3)list.push({key:'art',hot:'T',label:'Tabloyu değiştir',d:dist(3.77,11.05)-.3,act:editArt,ic:'sparkles'})
  if(seat&&masa)for(const c of masa.candidates())list.push(c)
  if(!garden&&!seat)for(const c of [...mrt.candidates(),...dip.candidates()])list.push(c)
- if(garden&&!seat&&G.ready){for(const c of G.candidates(P))list.push(c);if(!G.zone)for(const c of bm.candidates(P.x-1000,P.z-1000))list.push(c)}
+ if(garden&&!seat&&G.ready){for(const c of G.candidates(P))list.push(c);if(!G.zone&&!G.foot?.match?.icinde)for(const c of bm.candidates(P.x-1000,P.z-1000))list.push(c)}
  if(!seat){
   {const c=railC();if(c)list.push({...c,d:-.2})}
   toilets.forEach((t,i)=>{const d=dist(t.x,t.z);if(d<1.35)list.push({key:'toilet',label:occupant[i]&&occupant[i]!=='sen'?'Klozet · dolu':'Klozet',d:d-.4,act:()=>toiletMenu(i),ic:'toilet'})})
@@ -1665,7 +1666,7 @@ function displayMedia(){
  }
 }
 
-function notify(text,ms=2400){if(/(^|\s)([A-Z]|Shift|Boşluk|Tab|Esc|Enter)\s?[·:]/.test(text))return;const tt=$('toast');tt.style.animation='none';void tt.offsetWidth;tt.style.animation='';tt.textContent=text;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',ms)}
+function notify(text,ms=2400){if(/(^|\s)([A-Z]|Shift|Boşluk|Tab|Esc|Enter)\s?[·:]/.test(text))return;const tt=$('toast');tt.style.animation='none';void tt.offsetWidth;tt.style.animation='';tt.textContent=dk(text);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',ms)}
 function itemAction(action,pid){
   if(action==='use'){if(!useHeld())notify('Şu anda kullanamıyorsun.');return}
   if(action==='gift'||action==='trade'){
@@ -2071,8 +2072,8 @@ document.addEventListener('mousemove',e=>{
 // Sağ tık: basılı tutunca nişan (yakınlaştırır); sopa, kılıç gibi yakın dövüş eşyasında savunma. Menü açmaz.
 let rmbOn=false
 const holdKind=()=>{const e=bag.heldEntry();return page!=='play'||task||!fight.hp||fallT||seat||skate.on||bmx.on||kanat.on||view?'':e.type==='melee'?'guard':'aim'}
-function rmbDown(){if(sak?.on)return page==='play'&&sak.sag();if(ozel?.sag())return;if(bmx.on&&page==='play')return bmx.tik(1,true);if(bm.on&&page==='play'){rmbOn=true;bm.aux();return}if(garden&&page==='play'&&!seat&&!task&&G.foot?.aux(P,bag.heldEntry().kind))return;if(bag.heldEntry().type==='bomba'&&page==='play'&&bombaCtx.izin(1)&&bomba.sag(bag.heldEntry().kind))return;rmbOn=true;const k=holdKind();if(k==='guard')guardOn();else if(k==='aim')setAim(true)}
-function rmbUp(){bmx.tik(1,false);rmbOn=false;setAim(false);guardOff()}
+function rmbDown(){if(sak?.on)return page==='play'&&sak.sag();if(ozel?.sag())return;if(bmx.on&&page==='play')return bmx.tik(1,true);if(skate.on&&page==='play')return skate.tik(1,true,...yonTus());if(bm.on&&page==='play'){rmbOn=true;bm.aux();return}if(garden&&page==='play'&&!seat&&!task&&G.foot?.aux(P,bag.heldEntry().kind))return;if(bag.heldEntry().type==='bomba'&&page==='play'&&bombaCtx.izin(1)&&bomba.sag(bag.heldEntry().kind))return;rmbOn=true;const k=holdKind();if(k==='guard')guardOn();else if(k==='aim')setAim(true)}
+function rmbUp(){bmx.tik(1,false);if(skate.on)skate.tik(1,false);rmbOn=false;setAim(false);guardOff()}
 // E: dokun → doğrudan yap, basılı tut → seçenekler (yakında bir şey yoksa yakındakiler listesi)
 var eT=0,eC=null,eDial=false
 function eDown(){
@@ -2146,8 +2147,10 @@ let trail=2
 const comboTime=[[.44,.49,.78],[.73,.75,.93],[1.03,1.06,1.2]]
 // sol tık: elinde bir şey varsa onu kullanır, boş elle bir hedefin üstündeyse etkileşim menüsü, değilse yumruk
 let lastClick=0
+const yonTus=()=>[(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy[0],(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy[1]]
 function primary(){
  if(bmx.on)return bmx.tik(0,true)
+ if(skate.on)return skate.tik(0,true,...yonTus())
  const t=performance.now(),dbl=t-lastClick<400;lastClick=t
  const e=bag.heldEntry()
  if(bm.on&&bm.press(air))return
@@ -2236,7 +2239,7 @@ function swoosh(n){
  b.onpointerup=b.onpointercancel=birakV
  // kısa dokunuş nişanı açık bırakır, basılı tutunca bırakınca kapanır
  let t0=0;a.onpointerdown=e=>{e.preventDefault();if(page!=='play'||menuDef)return;a.setPointerCapture?.(e.pointerId);if(rmbOn){t0=-1;rmbUp()}else{t0=performance.now();rmbDown()}a.classList.toggle('active',rmbOn)}
- a.onpointerup=a.onpointercancel=()=>{if(t0>=0&&(bmx.on||performance.now()-t0>260||!rmbOn))rmbUp();a.classList.toggle('active',rmbOn)}
+ a.onpointerup=a.onpointercancel=()=>{if(t0>=0&&(bmx.on||skate.on||performance.now()-t0>260||!rmbOn))rmbUp();a.classList.toggle('active',rmbOn)}
  for(const q of [a,b])q.oncontextmenu=e=>e.preventDefault()}
 {const b=$('osurBtn');b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);osur.basla()};b.onpointerup=b.onpointercancel=()=>osur.birak();b.oncontextmenu=e=>e.preventDefault()}
 const free=(x,z)=>gmState.ghost?garden?x>548&&x<1258&&abs(z-1000)<244:abs(x)<70&&abs(z)<70:ok(x,z,true)&&!(lifeRef&&!garden&&lifeRef.blocked(x,z))&&(!sak?.on||sak.yer(x,z))
@@ -2279,7 +2282,7 @@ function applySettings(S,k){
  if(k==='*'||k==='preset'||k==='shadows'||k==='shadowRes'){r.shadowMap.enabled=S.shadows;sun.castShadow=S.shadows;if(sun.shadow.mapSize.x!==S.shadowRes){sun.shadow.mapSize.set(S.shadowRes,S.shadowRes);sun.shadow.map?.dispose();sun.shadow.map=null}scene.traverse(o=>{if(o.material&&!Array.isArray(o.material))o.material.needsUpdate=true})}
  if(k==='master'&&ac?.master)ac.master.gain.setTargetAtTime(S.master,ac.currentTime,.05)
  if(k==='fps'||k==='*'){const on=streamer.toggleDev();if(on!==S.fps)streamer.toggleDev()}
- if(/^x|shoulder|skateHelp/.test(k)||k==='*'){crossDraw();if(skate.on)$('skateKeys').classList.toggle('on',S.skateHelp!==false)}
+ if(/^x|shoulder|skateHelp/.test(k)||k==='*'){crossDraw();if(skate.on)$('skateKeys').classList.toggle('on',S.skateHelp!==false&&!dokunmatik)}
  if(k==='ui'||k==='sfx')bank.play('ui_click_002',{vol:.5})
 }
 const settingsUI=makeSettings({icon,onApply:applySettings})
@@ -2294,7 +2297,7 @@ const settingsUI=makeSettings({icon,onApply:applySettings})
  const pp=document.getElementById('pausePanel'),ph=document.getElementById('pauseHelp');const set2=mk('pauseSettings','Ayarlar','settings');set2.onclick=open;if(ph)ph.before(set2);else pp?.append(set2)
  if(GS.fps)setTimeout(()=>streamer.toggleDev(),1500)
  loc.remove()
- {const v=document.createElement('div');v.id='verTag';v.textContent='v71';document.body.append(v)}
+ {const v=document.createElement('div');v.id='verTag';v.textContent='v72';document.body.append(v)}
  const IC={continueGame:'gamepad-2',pauseBag:'backpack',pauseCrew:'users',pauseHelp:'keyboard',pauseAudio:'volume-2',pauseGM:'crown'}
  for(const [id,ic] of Object.entries(IC)){const b=document.getElementById(id);if(!b)continue;b.querySelectorAll('kbd').forEach(k=>k.remove());const t=[...b.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();[...b.childNodes].filter(n=>n.nodeType===3).forEach(n=>n.remove());b.insertAdjacentHTML('afterbegin',icon(ic)+'<span>'+t+'</span>')}
  const tourBtn=document.createElement('button');tourBtn.id='pauseTour';tourBtn.innerHTML='<span class="ptIc">'+icon('sunset')+'</span><span><small>KARTAL SAHİLİ</small><b>Sahil turu</b></span>'+icon('arrow-up-from-line');tourBtn.onclick=()=>{if(garden)return;setPage('play');fly()};document.body.append(tourBtn)
@@ -2731,9 +2734,9 @@ function bmxBin(aci){
  if(task)endTask(true);if(seat)stand();if(skate.on)skate.stop(true);setAim(false);guardOff();closeMenu();if(first)first=false
  if(bmxP){if(Math.hypot(P.x-bmxP.x,P.z-bmxP.z)<2){hero.rotation.y=bmxP.a}bmxTopla()}else hero.rotation.y=yaw
  if(typeof aci==='number')hero.rotation.y=yaw=aci
- bmx.start();chaos.event('bmx',10,P);if(!store_.bmx){store_.bmx=1;try{localStorage.setItem('gz-bmx','1')}catch{}notify('W pedal, S fren, A/D gidon, Shift hızlı. Boşluk basılı tut, bırak: zıpla. Havada bir daha Boşluk: ikinci zıplama. Havada A/D, S/W ve fare tuşları hareket.',5200)}
+ bmx.start();chaos.event('bmx',10,P);if(!store_.bmx){store_.bmx=1;try{localStorage.setItem('gz-bmx','1')}catch{}notify(dokunmatik?'Çubuk ileri pedal, geri fren, yana gidon. Zıpla: havada bir daha basınca ikinci zıplama. Havada çubuk, Vur ve Nişan hareket.':'W pedal, S fren, A/D gidon, Shift hızlı. Boşluk basılı tut, bırak: zıpla. Havada bir daha Boşluk: ikinci zıplama. Havada A/D, S/W ve fare tuşları hareket.',5200)}
 }
-const store_=Object.fromEntries(['bmx','kanat'].map(k=>{try{return [k,+localStorage.getItem('gz-'+k)||0]}catch{return [k,0]}}))
+const store_=Object.fromEntries(['bmx','kanat','kay'].map(k=>{try{return [k,+localStorage.getItem('gz-'+k)||0]}catch{return [k,0]}}))
 function bmxIn(){
  const S=bmx.S;if(!bmx.on||S.air)return
  if(S.zincir){if(S.tak<0){S.tak=0;S.s=0}return}
@@ -2956,7 +2959,7 @@ function crossDraw(){
 }
 let crossT='';function crossPaint(){
  const on=!task&&!seat&&!view&&!fallT&&!blackout&&fight.hp&&!dial.active()&&!menuDef&&!photo&&!skate.on&&!bmx.on&&!kanat.on&&!skill.active&&!mini.active&&!dunk
- crossEl.classList.toggle('on',!!on);let t=target?icon(target.ic)+target.label:'';if(!target&&bag.heldEntry().type==='bball'&&dunkReady())t=jump.count===2?'Çift tıkla':'Smaç: çift zıpla'
+ crossEl.classList.toggle('on',!!on);let t=target?icon(target.ic)+target.label:'';if(!target&&bag.heldEntry().type==='bball'&&dunkReady())t=jump.count===2?dk('Çift tıkla'):'Smaç: çift zıpla'
  if(t!==crossT){crossT=t;crossEl.lastChild.innerHTML=t}
 }
 // nişangâh açılması (her atış) ve isabet çarpısı (yalnız vurunca) ayrı

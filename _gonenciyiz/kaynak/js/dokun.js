@@ -1,0 +1,4 @@
+// Dokunmatikte klavye ve fare adları ekrandaki düğmelere çevrilir (v72): sol tık = Vur, sağ tık = Nişan, Boşluk = Zıpla, Shift = Koş.
+export const dokunmatik=!!globalThis.matchMedia?.('(pointer:coarse)').matches
+const CEVIR=[[/çift tıkla/gi,'İki kez Vur'],[/Boşluk’a/g,'Zıpla’ya'],[/Boşluk/g,'Zıpla'],[/Shift/g,'Koş'],[/çift tık /gi,'iki kez Vur: '],[/basılı tut: güç/gi,'Vur basılı: güç'],[/basılı tut güçlü/gi,'basılı tut: güçlü'],[/^Basılı tut: /,'Vur basılı: '],[/[Dd]okun ya da sol tıkla /g,'Vur ile '],[/sağ tıkla/gi,'Nişan ile'],[/sağ tık/gi,'Nişan'],[/sol tıkla/gi,'Vur ile'],[/sol tık/gi,'Vur'],[/Nişan aşırtma/g,'Nişan: aşırtma'],[/(^|[\s>])[Tt]ık pas/g,'$1Vur: pas'],[/(^|[\s>])[Tt]ık(?:la)?:/g,'$1Vur:'],[/[Ff]areyle/g,'Parmağınla'],[/E: pas iste/g,'Vur: pas iste'],[/E ile /g,'çıkan düğmeyle '],[/Tıkla/g,'Dokun'],[/tıkla/g,'dokun']]
+export const dk=dokunmatik?s=>typeof s==='string'?CEVIR.reduce((t,[a,b])=>t.replace(a,b),s):s:s=>s

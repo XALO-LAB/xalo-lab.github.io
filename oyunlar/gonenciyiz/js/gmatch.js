@@ -1,4 +1,5 @@
 
+import {dk} from './dokun.js'
 import * as T from './three.js'
 import {makeTopIsaret,dusecek,den} from './topis.js'
 // ═══════════════ v17 takım maçı ═══════════════
@@ -318,7 +319,7 @@ export function makeMatch(ctx,F){
  const mmss=s=>floor(max(0,s)/60)+':'+String(floor(max(0,s)%60)).padStart(2,'0')
  const hud={on:false,show(v){if(v!==this.on){this.on=v;el.classList.toggle('on',v)}},feed(){q$('.mf').innerHTML=M.feed.filter(f=>f.t>0).slice(-3).map(f=>'<div>'+f.h+'</div>').join('')},
   tick(dt=0){const set=(s,v)=>{const e=q$(s);if(e.textContent!==v)e.textContent=v};set('.sa',String(M.score[0]));set('.sb',String(M.score[1]));set('.mh span',M.st==='count'?'Bekleniyor':mmss(M.clock));el.classList.toggle('gold',M.golden)
-   const m=me(),o=M.owner,h=M.st==='count'?eksik():!m?'Seyrediyorsun':M.re?(M.re.team===m?.team?(M.re.type==='orta'?'Başlama vuruşu sizde':(M.re.type==='faul'?'Serbest vuruş':M.re.type[0].toUpperCase()+M.re.type.slice(1))+' sizde'+(M.thr===m?' · tık: at':'')):(M.re.type==='faul'?'Serbest vuruş':M.re.type[0].toUpperCase()+M.re.type.slice(1))+' rakipte'):o===m&&m||st.ctrl?M.thr===m&&m?'Tık: taç at':'Tık pas · çift tık şut · basılı tut güçlü · sağ tık aşırtma':o&&m&&o.team===m.team?'E: pas iste':o&&m&&hypot(o.x-m.x,o.z-m.z)<4?'Tık: müdahale · sağ tık: kay':'';set('p',h)
+   const m=me(),o=M.owner,h=M.st==='count'?eksik():!m?'Seyrediyorsun':M.re?(M.re.team===m?.team?(M.re.type==='orta'?'Başlama vuruşu sizde':(M.re.type==='faul'?'Serbest vuruş':M.re.type[0].toUpperCase()+M.re.type.slice(1))+' sizde'+(M.thr===m?' · tık: at':'')):(M.re.type==='faul'?'Serbest vuruş':M.re.type[0].toUpperCase()+M.re.type.slice(1))+' rakipte'):o===m&&m||st.ctrl?M.thr===m&&m?'Tık: taç at':'Tık pas · çift tık şut · basılı tut güçlü · sağ tık aşırtma':o&&m&&o.team===m.team?'E: pas iste':o&&m&&hypot(o.x-m.x,o.z-m.z)<4?'Tık: müdahale · sağ tık: kay':'';set('p',dk(h))
    {const o=live()?tutan():null,t=!live()||M.re||M.dead?'':!o?'Top boşta':o.me?'Top sende':m?(o.team===m.team?'Top sizde · ':'Top rakipte · ')+o.name:'Top: '+o.name;set('.mtop',t);const c=o?TEAMS[o.team].c:'#ffffff';if(t&&this.tc!==c)q$('.mtop').style.setProperty('--c',this.tc=c)}
    let ch=false;for(const f of M.feed)if(f.t>0){f.t-=dt;if(f.t<=0)ch=true}if(ch)this.feed()}}
  const pn=document.createElement('div');pn.id='matchPanel';pn.hidden=true;document.body.append(pn)

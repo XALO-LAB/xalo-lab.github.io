@@ -1,4 +1,5 @@
 
+import {dk} from './dokun.js'
 import * as T from './three.js'
 import {loadModel} from './assets.js'
 import {net} from './net.js'
@@ -34,7 +35,7 @@ export async function etkinlik(ctx,w){
   const bark=M.beam,wood=std('#d9ab72',{roughness:.85}),lg=new T.Group(),mk=(a0)=>{const g=new T.Group(),c=new T.Mesh(new T.CylinderGeometry(.13,.14,.36,14,1,true,a0,pi),bark);const e=new T.CircleGeometry(.13,14,a0-pi/2,pi).rotateX(-pi/2),t=new T.Mesh(e,wood),f=new T.Mesh(new T.PlaneGeometry(.27,.36),wood);t.position.y=.18;f.rotation.y=a0+(a0?pi/2:pi/2)+pi;for(const q of [c,t,f]){q.castShadow=q.receiveShadow=true;g.add(q)}bark.side=T.DoubleSide;return g};for(const a of [0,pi]){const g=mk(a);half.push(g);lg.add(g)}lg.position.y=.66;kut.add(lg);F.addSolid(x,z,.32,.7);
   // istif
   for(let i=0;i<5;i++)for(let j=0;j<5-i;j++)b.cyl(x+2.1,y+.13+i*.22,z-.5+j*.25+i*.125,.12,.12,.55,M.beam,{n:10,rz:pi/2});F.addSolid(x+2.1,z,.7,1);tabela(x-1.9,z-1.5,['ODUN YARMA','45 saniye'],.5)
-  const parca=[];ekle({id:'odun',n:'Odun yarma',yer:'Köy girişi',br:'odun',x,z,at:[x,y+.8,z],r:2.3,ic:'axe',esik:[22,16,10],info:'Sol tıkla vur. İmleç yeşildeyken kütük ikiye ayrılır.',
+  const parca=[];ekle({id:'odun',n:'Odun yarma',yer:'Köy girişi',br:'odun',x,z,at:[x,y+.8,z],r:2.3,ic:'axe',esik:[22,16,10],info:dk('Sol tıkla vur. İmleç yeşildeyken kütük ikiye ayrılır.'),
    yar(k=1){bank.play('impact_wood_heavy',{vol:.9*k,rate:1.1});const a=rnd()*6.28;for(const s of [-1,1]){const m=half[s<0?0:1].clone();m.position.set(x,y+.66,z);B.add(m);parca.push({m,vx:cos(a)*s*(1.6+rnd()),vz:-sin(a)*s*(1.6+rnd()),vy:2.2+rnd(),r:s*(4+rnd()*4),t:0})}for(let i=0;i<12;i++)chaos.bits.emit(x+O.x,y+.8,z+O.z,(rnd()-.5)*3,1+rnd()*2,(rnd()-.5)*3,{color:'#d9ab72',s:.03,life:.7,g:9})},
    paylas:()=>lg.visible?1:0,goster(v){if(v===0&&lg.visible)this.yar(uzakSes(x,z));lg.visible=v!==0},start(){donat(['iskbalta']);this.s=0;this.f=0;this.w=2.1;this.son=fight.strike;this.bek=0;lg.visible=true},
    step(dt){this.t+=dt;this.f+=dt*this.w;const p=.5+.5*sin(this.f*2),g=max(.09,.17-.004*this.s);this.bek-=dt;if(this.bek<=0&&!lg.visible){lg.visible=true;bank.play('impact_wood_medium',{vol:.3})}const kal=45-this.t;show(String(this.s),round(max(0,kal))+' sn',{a:.5-g,b:.5+g,p,k:this.sas>0});this.sas-=dt
