@@ -205,7 +205,8 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   poseW+=((set||rel||dart?1:0)-poseW)*(1-Math.exp(-dt*14))
   // nişan: göğüs bakışın yüksekliğine döner, silah nişangâhı izler
   gunW+=((fight.gunAim!=null?1:0)-gunW)*(1-Math.exp(-dt*14));if(fight.gunAim!=null)gunP=fight.gunAim;if(gunW>.02){const {up,fwd}=frame_(),a=Math.max(-.7,Math.min(.8,gunP))*.5;for(const [p,c] of [['spine_02','spine_03'],['spine_03','neck_01']])aim(B(p),B(c),up.clone().multiplyScalar(Math.cos(a)).addScaledVector(fwd,Math.sin(a)+.04),gunW);scene.updateMatrixWorld(true)}
-  if(poseW>.01)upperPose(set,rel,dart,poseW)
+  // sönerken son duruş kalır: yoksa kollar bir an atışa hazırlığa geri döner
+  if(set||rel||dart)poseL=[set,rel,dart];if(poseW>.01)upperPose(...poseL,poseW)
   gunK+=((heldObj&&GUNS[heldKind]&&!lock&&fight.hp!==0&&!fall&&!fight.roll&&!fight.dunk&&!(t_>=2)?1:0)-gunK)*(1-Math.exp(-dt*16));if(gunK>.03&&heldObj&&GUNS[heldKind])gunPose(dt,fight,speed,gunK)
   {const off=!!fight.eye&&gunK>.03||!!fight.dl?.e;if(off!==headOff){headOff=off;const h=B('Head');if(h)h.scale.setScalar(off?.0001:1)}}
   // oturma: klip kalçası koltuk yüksekliğine ve öne hizalanır; takla ve kaykay duruşu kökü çevirir
@@ -270,7 +271,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const OUT=armOut(look.build)
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
- let yatW=0,salN=0,uzW=0,egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
+ let poseL=[0,0,0],yatW=0,salN=0,uzW=0,egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
  let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,oltaW=0,oltaL=null,oltaM=null,oltaA=.8,oltaB=0,elW=0,elK='',elL=null,elN=0,elT=9,elP=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
@@ -652,14 +653,19 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    aim(B('upperarm_r'),B('lowerarm_r'),mix(.15,.95,.15),w);aim(B('lowerarm_r'),B('hand_r'),mix(.85,.45,0),w)
    aim(B('upperarm_l'),B('lowerarm_l'),mix(-.9,.25,-.2),w*.6);return
   }
-  const r=Math.min(1,rel*2.2) // bırakıştan hemen sonra 1 → 0
+  const r=rel?1:0
   const k=set?Math.min(1,.55+set*.45):0
   // hazırlık: top başın üstünde, dirsek önde · bırakış: kollar yukarı-ileri uzanır, bilek aşağı kırılır
-  const uaR=r?mix(.85,.5,.12):mix(.62+k*.25,.6,.22),faR=r?mix(.78,.62,0):mix(1,-.18,-.08),hR=r?mix(-.55,.8,0):mix(.4,-.7,0)
-  const uaL=r?mix(.7,.6,-.25):mix(.55+k*.2,.55,-.4),faL=r?mix(.6,.75,.1):mix(.65,0,.75)
+  const uaR=r?mix(.8,.62,.06):mix(.62+k*.25,.6,.22),faR=r?mix(.84,.54,-.03):mix(1,-.18,-.08),hR=r?mix(-.55,.8,0):mix(.4,-.7,0)
+  const uaL=r?mix(.55,.72,-.22):mix(.55+k*.2,.55,-.4),faL=r?mix(.95,.3,.22):mix(.65,0,.75)
   aim(B('upperarm_r'),B('lowerarm_r'),uaR,w);aim(B('lowerarm_r'),B('hand_r'),faR,w);aim(B('hand_r'),B('middle_01_r'),hR,w*.8)
   aim(B('upperarm_l'),B('lowerarm_l'),uaL,w);aim(B('lowerarm_l'),B('hand_l'),faL,w)
   if(set){aim(B('spine_03'),B('neck_01'),mix(1,.08,0),w*.5)}
+  if(r){ // bırakış: parmaklar açık, bilek önce yukarı sonra çembere doğru kırılır; yardımcı el topun yanından ayrılır
+   const s=Math.min(1,Math.max(0,.75-rel)/.13),f=mix(1-1.05*s,.3+.7*s,0)
+   aim(B('spine_03'),B('neck_01'),mix(1,.10*s,0),w*.6);aim(B('neck_01'),B('Head'),mix(1,-.02,0),w*.5)
+   palm('r',f,mix(-.25-.75*s,1-.6*s,0),w);kapat('r',w,.10+.12*s);palm('l',mix(1,.25,-.10),right,w);kapat('l',w,.10)
+  }
  }
  // ── silah duruşu: sağ el kabzada, namlu bakış yönünde; sol el kundakta, şarjörde ya da pompada
  const gB=new T.Matrix4(),gQ=new T.Quaternion(),gL=new T.Quaternion().setFromAxisAngle(new V(1,0,0),-Math.PI/2)
