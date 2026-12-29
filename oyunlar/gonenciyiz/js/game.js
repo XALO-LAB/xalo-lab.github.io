@@ -2613,7 +2613,7 @@ const okAcik=(x,z)=>{if(garden)return G.ok(x,z,G.y(x,z));const q=[slide,sideSlid
 let sakGovde=true
 const sakBahce=()=>({x0:986,x1:1019,z0:992,z1:1013.6,kapi:[1018.1,999.7,0,-pi/2],bekle:[1017.6,999.7,pi/2],bas:[1008,1003]})
 sak=makeSakla(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(pvpCtx)),{kam:cam,env:o=>addEnv(o),icon,okA:okAcik,gnd:(x,z)=>gndAt(x,z),kati:(x,y,z)=>garden?G.solidAt(x,y,z):hit(walls,x,z,.03)&&y<2.7||z>.2&&(!ok(x,z)&&hit(objects,x,z,-.05)&&katMax(x,z,.05)>y),govdeA:()=>hero.rotation.y,air:()=>air,salla:v=>shake=max(shake,v),nisan:o=>aimPoint(o),
- govde(v){if(v!==sakGovde||!v){sakGovde=v;hero.visible=v&&fight.hp>0;shade.visible=v}},salVur(){const t=performance.now();fight.strike=t;fight.combo=2;fight.dur=.42;nextPunch=t+380},para:n=>account.coins(n)?.catch?.(()=>{}),
+ govde(v){if(v!==sakGovde||!v){sakGovde=v;hero.visible=v&&fight.hp>0;shade.visible=v}},salVur(){const t=performance.now();fight.strike=t;fight.combo=2;fight.dur=.42;nextPunch=t+380},salAt(){const t=performance.now();fight.foot={k:'firlat',t0:t,d:.52};nextPunch=t+380},para:n=>account.coins(n)?.catch?.(()=>{}),
  mesgul:()=>pvp.on||!!raid?.on||bm.on||!!G.foot?.match?.icinde||!!masa?.seated||!!dalis?.on||!!dunk||!fight.hp||!!blackout,bahce:()=>sakBahce()}))
 dol=makeDolmusOyun(Object.assign(Object.create(null,Object.getOwnPropertyDescriptors(pvpCtx)),{cam,env:o=>addEnv(o),yaziGelince,joy:()=>joy,ac:()=>getAC(),bahce:()=>!!garden,gece:()=>mode===2,yon:()=>yaw,egim:()=>pitch,sonBak:()=>lastMove,peers:()=>team.peers,marti:()=>mrt.model.clone(),para:n=>{try{account.coins(n)?.catch?.(()=>{})}catch{}},ver(k){if(bag.space())bag.add(k,false)},yuz:k=>assetURL('dolmus/yolcu'+k+'.webp'),
  mesgul:()=>page!=='play'||!fight.hp||!!fallT||!!blackout||!!task||!!seat||!!swim||climbT>0||!!(pvp?.on||sak?.on)||!!raid?.on||bm.on||!!G.foot?.match?.on||!!masa?.seated||!!(G.zone||G.etk?.cur||G.fun?.run.on||G.riding),
@@ -2923,9 +2923,11 @@ function physics(dt){
  if(garden&&water&&!water.pool&&water.depth<1.2&&!air){const k=Math.exp(-dt*water.depth*3.2);vx*=k;vz*=k;if(pace>1&&Math.random()<dt*9)chaos.burst(P.x,water.w+.03,P.z,3,{color:'#dff4f2',s:.035,life:.5,g:9},1,1.6)}
  // ── su: yüzme, kenardan tırmanma, sıçrama
  if(climbT>0){
-  climbT-=dt;const k=T.MathUtils.smoothstep(1-max(0,climbT)/1.15,.15,.95)
-  P.x=climbFrom.x+(climbTo.x-climbFrom.x)*k;P.z=climbFrom.z+(climbTo.z-climbFrom.z)*k;P.y=climbFrom.y+(gnd-climbFrom.y)*k
-  vx=vz=pace=0;queued=0;fight.climb=1
+  // önce kenara yanaşır, eller taşta yükselir, sonra öne geçer. Sayılar avatar2.js tirmanPose ile aynı
+  climbT-=dt;const u=1-max(0,climbT)/1.3,y0=T.MathUtils.smoothstep,k=y0(u,0,.15)*climbTo.yk+y0(u,.5,.94)*(1-climbTo.yk),h=climbTo.y-.34
+  P.x=climbFrom.x+(climbTo.x-climbFrom.x)*k;P.z=climbFrom.z+(climbTo.z-climbFrom.z)*k;P.y=climbFrom.y+(h-climbFrom.y)*y0(u,0,.15)+.34*y0(u,.15,.55)
+  if(u>.12&&!climbTo.su){climbTo.su=1;chaos.burst(P.x,swimW+.05,P.z,14,{color:'#e8fbff',s:.045,life:.7,g:9},1.3,2)}
+  vx=vz=pace=0;queued=0;fight.climb=max(.01,+u.toFixed(2))
   if(climbT<=0){climbT=0;swim=0;P.y=gndAt(P.x,P.z);fight.climb=0;fight.swim=0}
   zoomLift=follow(zoomLift,P.y,dt,14);return
  }
@@ -2933,7 +2935,7 @@ function physics(dt){
   if(!swim){swim=1;const v=Math.abs(vy)+pace;chaos.burst(P.x,swimW+.05,P.z,Math.round(18+v*6),{color:'#e8fbff',s:.06,life:.9,g:9},2+v*.4,3+v*.5);chaos.splashFx?.();shake=max(shake,.15);chaos.event?.('splash',10,P)}
   if(queued>0){queued=0
    if(water.pool){const e=[[P.x-POOL.x0,-1,0],[POOL.x1-P.x,1,0],[P.z-POOL.z0,0,-1],[POOL.z1-P.z,0,1]].sort((a,b)=>a[0]-b[0])[0]
-   if(e[0]<.75){climbT=1.15;climbFrom={x:P.x,y:P.y,z:P.z};climbTo={x:P.x+e[1]*(e[0]+.55),z:P.z+e[2]*(e[0]+.55)};hero.rotation.y=Math.atan2(-e[1],-e[2]);bank.play('rpg_cloth1',{vol:.4});return}}
+   if(e[0]<.75){climbT=1.3;climbFrom={x:P.x,y:P.y,z:P.z};climbTo={x:P.x+e[1]*(e[0]+.55),z:P.z+e[2]*(e[0]+.55),yk:(e[0]-.28)/(e[0]+.55)};climbTo.y=gndAt(climbTo.x,climbTo.z);hero.rotation.y=Math.atan2(-e[1],-e[2]);bank.play('rpg_cloth1',{vol:.4});return}}
    swimKick=.35;chaos.burst(P.x,swimW+.05,P.z,8,{color:'#e8fbff',s:.04,life:.6,g:9},1.2,1.6)
   }
   swimKick=max(0,swimKick-dt)

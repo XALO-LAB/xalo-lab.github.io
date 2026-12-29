@@ -165,7 +165,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(fight.hp===0)want='Death01',opt={once:true}
   else if(fall>0)want=fall<.35?'Hit_Knockback':fall<1.6?'Death01':'LayToIdle',opt={once:true,fade:fall<1.6?.15:.25,rate:fall<1.6&&fall>=.35?2.2:1.05}
   else if(fight.lie||fight.task===7)want='Death01',opt={once:true}
-  else if(fight.climb)want='ClimbUp_1m_RM',opt={once:true,fade:.1,rate:1.05}
+  else if(fight.climb)want='Idle_Loop',opt={fade:.15}
   else if(fight.swim)want=fight.swim===2?'Swim_Fwd_Loop':'Swim_Idle_Loop',opt={fade:.3}
   else if(fight.dunk||fight.flip>0&&fight.flip<1)want='Jump_Loop',opt={fade:.1}
   else if(fight.roll>0)want='Roll',opt={once:true,rate:1.9,fade:.08}
@@ -249,6 +249,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   // otururken ayaklar yere basar
   legW+=((fight.seat&&!lock?1:0)-legW)*(1-Math.exp(-dt*7))
   {const y=t_===7&&(fight.elapsed||0)>1.25;yatW=y?yatW+(1-yatW)*(1-Math.exp(-dt*3.2)):0;if(yatW>.02)yatPose(yatW,time)}
+  if(fight.climb&&!lock){tirU=tirU?Math.min(1,tirU+dt/1.3):fight.climb;tirU+=(fight.climb-tirU)*.35;tirmanPose(tirU)}else tirU=0
   const uz=!lock&&seats[fight.seat]?.[4]==='Şezlong';uzW+=((uz?1:0)-uzW)*(1-Math.exp(-dt*6));if(uzW>.02&&fight.seat)uzanPose(uzW,time)
   else if(legW>.02){const {fwd,up}=frame_(),gy=group_y();for(const sd of ['l','r']){let f=wp('foot_'+sd);if(salN){const b=root.parent.getWorldPosition(new V()),y=new V().crossVectors(fwd,up);f=b.addScaledVector(fwd,.36).addScaledVector(y,sd==='r'?.13:-.13);f.y=gy+.115}if(salN||f.y>gy+.13)leg(sd,new V(f.x,gy+.115,f.z).addScaledVector(fwd,.02),fwd.clone().addScaledVector(up,.3),legW)}}
   // parmaklar eldeki eşyanın kalınlığı kadar kapanır
@@ -271,7 +272,7 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const OUT=armOut(look.build)
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
- let poseL=[0,0,0],yatW=0,salN=0,uzW=0,egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
+ let tirU=0,poseL=[0,0,0],yatW=0,salN=0,uzW=0,egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
  let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,oltaW=0,oltaL=null,oltaM=null,oltaA=.8,oltaB=0,elW=0,elK='',elL=null,elN=0,elT=9,elP=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
@@ -556,6 +557,19 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const o=wp('pelvis');for(const [sd,s,f,k] of [['r',1,.68,.5],['l',-1,.84,.1]]){leg(sd,at(o,-.02,f,s*.10),up.clone().addScaledVector(right,s*k),w);aim(B('foot_'+sd),B('ball_'+sd),up.clone().addScaledVector(fwd,.7).addScaledVector(right,s*.35),w)}
   ik('r',at(wp('spine_02'),.135+.008*n,-.02,.06),right.clone(),w);palm('r',right.clone().multiplyScalar(-1).addScaledVector(fwd,.35),up.clone().multiplyScalar(-1),w);kapat('r',w,.15)
   ik('l',at(wp('Head'),-.03,.02,-.26),right.clone().multiplyScalar(-1).addScaledVector(fwd,.5),w);palm('l',fwd.clone().multiplyScalar(-1).addScaledVector(right,.25),up,w);kapat('l',w,.35)
+ }
+ // havuz kenarından çıkış: eller taşa basar, gövde yükselir, bir ayak kenara, sonra ayağa. u 0-1 (game.js climbT)
+ const TIR={a:[-.32,.2,-.28,.5,-.20,.66,.02,.82,.28,1,.55],y:[-.62,.2,-.56,.5,.10,.66,.42,.82,.74,1,.94],e:[.1,.2,.2,.5,.45,.66,.95,.82,.6,1,0],ra:[-.35,.5,-.32,.67,.44,1,.56],ry:[-1.4,.4,-1.1,.55,-.5,.61,.2,.67,.11,1,.11],la:[-.28,.5,-.36,.7,-.25,.88,.5,1,.55],ly:[-1.45,.5,-.74,.68,-.25,.78,.24,.88,.11,1,.11]}
+ const tir=(L,u)=>{let u0=0,v=L[0];for(let i=1;i<L.length;i+=2){if(u<=L[i]){const k=(u-u0)/(L[i]-u0);return v+(L[i+1]-v)*k*k*(3-2*k)}u0=L[i];v=L[i+1]}return v}
+ function tirmanPose(u){
+  const {up,fwd,right}=frame_(),w=Math.min(1,u/.14,(1-u)/.1),ss=(a,b)=>{const k=Math.max(0,Math.min(1,(u-a)/(b-a)));return k*k*(3-2*k)}
+  // taşın kenarı: ayak noktasından ileri -s, yukarı .34·(1-..)
+  const o=root.parent.getWorldPosition(new V()).addScaledVector(fwd,.28-.83*ss(.5,.94)),E=(f,y,r)=>o.clone().addScaledVector(fwd,f).addScaledVector(up,y+.34*(1-ss(.15,.55))).addScaledVector(right,r)
+  const p=wp('pelvis'),d=E(tir(TIR.a,u),tir(TIR.y,u),0).sub(p).multiplyScalar(w),par=root.parent;root.position.add(par.worldToLocal(p.clone().add(d)).sub(par.worldToLocal(p.clone())));root.updateMatrixWorld(true)
+  const eg=up.clone().addScaledVector(fwd,tir(TIR.e,u));for(const [a,b] of [['spine_01','spine_02'],['spine_02','spine_03'],['spine_03','neck_01']])aim(B(a),B(b),eg,w)
+  aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.25),w);scene.updateMatrixWorld(true)
+  for(const [sd,s,a,y] of [['r',1,TIR.ra,TIR.ry],['l',-1,TIR.la,TIR.ly]]){const f=tir(y,u);leg(sd,E(tir(a,u),f,s*.13),fwd.clone().addScaledVector(up,.4).addScaledVector(right,s*.25),w);const b=B('ball_'+sd);if(b)aim(B('foot_'+sd),b,fwd.clone().addScaledVector(up,f<.1?-1.2:-.32),w)}
+  const el=Math.min(1,u/.14)*(1-ss(.66,.84));if(el>.01)for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,E(.12,.045,s*.27),right.clone().multiplyScalar(s).addScaledVector(fwd,-.7),el);palm(sd,fwd.clone().addScaledVector(right,-s*.25),up.clone().multiplyScalar(-1),el);kapat(sd,el,.06)}
  }
  // şezlong: sırt arkalığa yaslı, bir bacak uzun, öteki dizden kırık, bir el başın arkasında
  function uzanPose(w,t){

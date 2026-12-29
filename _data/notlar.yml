@@ -46,6 +46,7 @@
     - Kartal'da tuvaletteyken kamera duvara değil sana bakıyor.
     - Basketbolda şut atarken eller açık, bilek çembere doğru kırılıyor.
     - Eşya atarken karakter yumruk sallamıyor, kolunu geriye alıp omuz üstünden fırlatıyor.
+    - Havuzdan çıkarken karakter kenara tutunup kendini yukarı çekiyor, önce bir ayağını taşa basıp sonra doğruluyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "71"
