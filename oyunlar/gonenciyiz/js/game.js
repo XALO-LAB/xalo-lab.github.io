@@ -978,7 +978,7 @@ async function passItem(swap=false){
  if(deal)return respond(true)
 
  const e=bag.heldEntry(),to=team.nearby()
- if(!fight.hp||!to||task||passing||air||fallT||blackout||e.type==='tool'||page!=='play')return
+ if(!fight.hp||!to||bm.on||task||passing||air||fallT||blackout||e.type==='tool'||page!=='play')return
  if(swap&&!to.serial)return notify('Takas için arkadaşının da elinde bir eşya olmalı.')
  if(!swap&&!to.canGift)return notify('Arkadaşının boş bir yuvası olmalı.')
  passing=true;passYaw=to.yaw;if(!seat)hero.rotation.y=to.yaw;startTask(11)
@@ -1467,7 +1467,7 @@ function prompts(){
  const canRoll=atTable()&&!task&&held.kind!=='joint'
  rollB.hidden=!fight.hp||air||view||!!fallT||!(canRoll||task===1)
  if(!rollB.hidden){const t=task===1?'Sarılıyor…':'J · Sar';if(rollB.textContent!==t)rollB.textContent=t}
- const canPass=!menuDef&&!deal&&!(pvp?.on||sak?.on||dol?.on)&&!raid?.on&&held.type!=='tool'&&!task&&!air&&!fallT&&fight.hp&&team.nearby()
+ const canPass=!menuDef&&!deal&&!bm.on&&!(pvp?.on||sak?.on||dol?.on)&&!raid?.on&&held.type!=='tool'&&!task&&!air&&!fallT&&fight.hp&&team.nearby()
  $('trade').hidden=!deal
  if(deal){
   const seconds=Math.max(0,Math.ceil((dealDeadline-performance.now())/1000))
