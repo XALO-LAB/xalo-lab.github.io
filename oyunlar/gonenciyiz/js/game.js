@@ -1689,7 +1689,9 @@ function displayMedia(){
  }
 }
 
-function notify(text,ms=2400){if(/(^|\s)([A-Z]|Shift|Boşluk|Tab|Esc|Enter)\s?[·:]/.test(text))return;const tt=$('toast');tt.style.animation='none';void tt.offsetWidth;tt.style.animation='';tt.textContent=dk(text);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',ms)}
+function notify(text,ms=2400){if(/(^|\s)([A-Z]|Shift|Boşluk|Tab|Esc|Enter)\s?[·:]/.test(text))return;const tt=$('toast');tt.style.animation='none';void tt.offsetWidth;tt.style.animation='';tt.textContent=dk(text);toastYer();setTimeout(toastYer,60);setTimeout(toastYer,350);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',ms)}
+// etkinlik sayacı ekrandayken bildirim sayacın altına iner, yoksa anlatım yazısı rakamın altında kalıyor
+function toastYer(){const tt=$('toast'),h=['etkHud','rangeHud','funHud'].map(i=>document.getElementById(i)).find(e=>e?.classList.contains('on'));tt.style.top=tt.style.bottom='';if(!h||!tt.textContent)return;const c=getComputedStyle(tt),y=(h.getBoundingClientRect().bottom+10)/(parseFloat(c.zoom)||1);if(y>(parseFloat(c.top)||0)){tt.style.top=Math.round(y)+'px';tt.style.bottom='auto'}}
 function itemAction(action,pid){
   if(action==='use'){if(!useHeld())notify('Şu anda kullanamıyorsun.');return}
   if(action==='gift'||action==='trade'){
