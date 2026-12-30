@@ -56,6 +56,7 @@
     - Tuvalet pompasında yavaş kalınca "Daha hızlı!", süre azalınca "Süre bitiyor!" yazıyor.
     - Futbol maçında gol ve duyuru yazıları iki tarafta da düzgün, top kapma sayısı herkeste aynı. Başlama vuruşu 12 saniye gelmezse top serbest kalıyor.
     - Telefonda maç skoru ihtiyaç göstergelerinin üstüne binmiyor. Basket maçında maç topu eşya gibi rakibe verilemiyor.
+    - Pokerde körler masadaki fişi aşmıyor, ortalama fişin dörtte birinde duruyor. Adalar açılırken boş kural kutusu çıkmıyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "71"
