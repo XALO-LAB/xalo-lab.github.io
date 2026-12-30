@@ -1454,6 +1454,13 @@ body.masada :is(#pad,.touch){display:none!important}@media(max-width:700px){#mas
 body.sefer #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:92px}body.sefer #toast:not(:empty){bottom:300px}}
 @media(pointer:coarse) and (max-height:500px){#toast:not(:empty){max-width:min(90%,calc(100% - 320px))}}
 @media(pointer:coarse) and (orientation:portrait){#skAlt{bottom:276px!important}}
+#loot .lRail button{height:auto!important;min-height:36px;line-height:1.15!important;padding-top:6px;padding-bottom:6px;display:flex;align-items:center}
+@media(max-height:500px) and (orientation:landscape){#loot[data-tab=wear] .lRight{max-height:none!important}#loot[data-tab=score] .lLeft,#loot[data-tab=goal] .lLeft{width:min(66vw,980px)!important}}
+@media(max-width:560px){#loot[data-tab=wear] .lName h2{font-size:18px;overflow-wrap:anywhere}#loot[data-tab=score] table{font-size:14px}#loot[data-tab=score] .lRail{width:92px}}
+#loot .lX{display:none;flex:none;width:44px;height:44px;padding:0;place-items:center;border-radius:50%;margin-right:-8px}#loot .lX svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round}
+@media(pointer:coarse),(max-width:860px){#loot .lActs kbd{display:none}#loot .lX{display:grid}#loot .lWho{gap:8px}}
+@media(max-width:430px){#loot .lNav{gap:9px}#loot .lNav button{font-size:15px}#loot .lWho{font-size:15px;gap:2px}#loot .lWho img{width:20px;height:20px}}
+@media(max-width:560px){body.v9 :is(.bpCard,.stCard){padding:0 16px 18px}.bpHead{position:sticky;top:0;z-index:3;gap:10px;margin:0 -16px 12px;padding:14px 16px 10px;background:#1c1b20}body.v9 :is(.bpCard,.stCard) h2{font-size:27px}.bpHead .bpStats{gap:10px}.bpHead .bpStats b{font-size:18px}.bpHead .bpStats span{font-size:10px}.bpX{flex:none}body.v9 .stAttr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.stAttr>*{min-width:0!important}.stAttr span{letter-spacing:.02em}.stGrid{grid-template-columns:minmax(0,1fr)!important}}
 </style></head>
 <body data-page="intro">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">

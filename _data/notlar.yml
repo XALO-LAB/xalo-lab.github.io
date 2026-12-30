@@ -59,6 +59,8 @@
     - Pokerde körler masadaki fişi aşmıyor, ortalama fişin dörtte birinde duruyor. Adalar açılırken boş kural kutusu çıkmıyor.
     - Telefonda mahzen ekranı toparlandı. Yetenekler, mermi sayısı ve bölge adı düğmelerin üstüne binmiyor, kadro ekranı kaydırmadan sığıyor.
     - Etkinlik başlarken çıkan anlatım yazısı artık sayacın altında kalmıyor. Dik telefonda saklambaç göstergesi düğmelerden ayrıldı.
+    - Telefonda çantanın kapatma düğmesi yoktu, eklendi.
+    - Rozetler, Yetenekler ve Skorlar telefonda ekrana sığıyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
   surum: "71"
