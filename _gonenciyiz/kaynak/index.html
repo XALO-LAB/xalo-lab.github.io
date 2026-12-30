@@ -1447,6 +1447,11 @@ body.masada :is(#pad,.touch){display:none!important}@media(max-width:700px){#mas
 @media(pointer:coarse) and (orientation:portrait){#knGost{bottom:auto;top:150px;left:14px;transform:scale(.8);transform-origin:0 0}#birak{top:300px;transform:none}}
 @media(pointer:coarse){#context kbd{display:none!important}}
 @media(max-width:720px){:is(#matchHud,#bkHud){min-width:0}:is(#matchHud,#bkHud) .mh{grid-template-columns:auto 34px 62px 34px auto}:is(#matchHud,#bkHud) .mh b{font-size:12px;padding:7px 8px}:is(#matchHud,#bkHud) .mh i{font-size:20px}:is(#matchHud,#bkHud) .mh span{font-size:17px}}
+/* v72: bölge adı haritanın soluna geçer (altında Kamera düğmesi var), dik telefonda mahzen yetenekleri yön topunun altında kalır */
+@media(pointer:coarse) and (max-height:500px){#zoneHud{right:140px!important;top:calc(var(--top) + 52px)!important;bottom:auto!important;text-align:right;width:auto}
+#rdPanel .rdSl button{min-height:0;padding:10px 12px}#rdPanel .rdSl ul,#rdPanel .rdSl small{display:none}#rdPanel .rdSl img{height:64px}:is(#pvPanel,#rdPanel,#skPanel) h2{font-size:30px}}
+@media(pointer:coarse) and (orientation:portrait){#rdBar{bottom:calc(env(safe-area-inset-bottom,0px) + 6px);gap:6px}#rdBar button{width:72px;height:50px;border-bottom-width:3px}#rdBar svg{width:20px;height:20px;margin-top:-14px}#rdBar small{font-size:9.5px;bottom:3px}#rdBar kbd{display:none}#rdBar b{font-size:20px}
+body.sefer #ammo{right:auto;left:50%;transform:translateX(-50%);bottom:92px}body.sefer #toast:not(:empty){bottom:300px}}
 </style></head>
 <body data-page="intro">
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none">

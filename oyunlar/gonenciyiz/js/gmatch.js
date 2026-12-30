@@ -313,7 +313,7 @@ export function makeMatch(ctx,F){
   const g=hud.on&&live()&&!!st.ball;if(!g)return im.kare(cam,null)
   const o=tutan(),q=ball(),m=me(),px=o?.me?ctx.P().x:O.x+(o?.x||0),pz=o?.me?ctx.P().z:O.z+(o?.z||0)
   im.kare(cam,{top:q.pos,tasiyan:o&&{id:o.id,ben:!!o.me,dost:!!m&&o.team===m.team,ad:o.name,renk:TEAMS[o.team].c,x:px,y:.02,z:pz},acik:!!m&&!!o&&o.team!==m.team&&kapma(m,o)==='tamam'&&hypot(bx()-m.x,bz()-m.z)<1.75,dusen:q.pos.y>1.2?dusecek(q.pos,q.vel,chaos.G,BR):null,guc:st.charging&&m?st.charge:null,yon:cam.rotation.y,pas:mark.visible&&pasT?{x:O.x+pasT.x,y:.024,z:O.z+pasT.z}:null,
-   kapti:(a,b)=>{for(let i=0;i<14;i++)chaos.sparks.emit(q.pos.x,q.pos.y+.05,q.pos.z,(rnd()-.5)*4,.6+rnd()*2.2,(rnd()-.5)*4,{color:i%3?'#fff2b0':a.renk,s:.03,life:.35,g:7,d:2});if(M.host)say('<b style="color:'+a.renk+'">'+esc(a.ad)+'</b> topu '+esc(den(b.ad))+' kaptı')}})
+   kapti:(a,b)=>{for(let i=0;i<14;i++)chaos.sparks.emit(q.pos.x,q.pos.y+.05,q.pos.z,(rnd()-.5)*4,.6+rnd()*2.2,(rnd()-.5)*4,{color:i%3?'#fff2b0':a.renk,s:.03,life:.35,g:7,d:2});if(M.host)say('<b style="color:'+a.renk+'">'+esc(a.ad)+'</b> topu '+esc(den(b.ad)).replace("'","’")+' kaptı')}})
  }
  let pasT=null
  // ── skor levhası ve panel
