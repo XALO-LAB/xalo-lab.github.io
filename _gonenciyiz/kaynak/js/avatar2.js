@@ -461,6 +461,11 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    ik('r',C.clone().addScaledVector(z,.075).addScaledVector(y,-.03).addScaledVector(x,.035*Math.sin(r)).addScaledVector(right,.055),right.clone().addScaledVector(up,-.35),w);palm('r',L.clone().addScaledVector(up,-.45-.3*Math.sin(r)),z.clone().multiplyScalar(-1),w);kapat('r',w,.35)
    kavra('l',C.clone().addScaledVector(y,.30-.035*kl),z.clone().addScaledVector(up,.35),up.clone().addScaledVector(right,.2),L.clone().addScaledVector(up,-1),w,.75)
    m.position.copy(C);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
+  if(elK==='ahize'){ // ahize kulakta, baş hafif o yana eğik
+   aim(B('neck_01'),B('Head'),up.clone().addScaledVector(right,.10).addScaledVector(fwd,.08+.02*Math.sin(now*1.7)),w*.7);scene.updateMatrixWorld(true)
+   const y=up.clone().addScaledVector(fwd,-.55).normalize(),z=right.clone().multiplyScalar(-1);z.addScaledVector(y,-z.dot(y)).normalize();const x=y.clone().cross(z),C=at(wp('Head'),.035,.045,.125)
+   kavra('r',C.clone().addScaledVector(z,-.02),y.clone().multiplyScalar(.35).addScaledVector(fwd,.95),z,right.clone().addScaledVector(up,-1.1),w,.7)
+   m.position.copy(C);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
   if(elK==='ok'){ // dart: dirsek önde sabit, güç doldukça ön kol geri kırılır, bırakınca öne açılır
    const q=elT<.55?1:0,on=e(elT/.08),don=e((elT-.3)/.25),kur=q?1-on:.35+.65*elP,ile=q?on*(1-don):0,s=wp('upperarm_r')
    egil(.04+.05*ile,0);ik('r',at(s,.15+.05*kur-.07*ile,.32-.10*kur+.18*ile,.03),up.clone().multiplyScalar(-.75).addScaledVector(fwd,.65).addScaledVector(right,.2),w);kapat('r',w,q?.15:.7)
