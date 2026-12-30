@@ -189,17 +189,17 @@ export function makeMini({sfx,tone,sakin}={}){
  }
  // ═══════════ POMPA ═══════════
  function gPompa(o){
-  let press=0,water=.2,lastK='',lastT=0,t=0,plY=0,strokes=0
+  let press=0,water=.2,lastK='',lastT=0,t=0,plY=0,strokes=0,agir=0,az=false
   return {title:'Pompala!',steps:['•'],get step(){return 0},
    probe:()=>({press,water,t}),
    tus:()=>[['KeyW','Yukarı'],['KeyS','Aşağı']],
-   hint(){return dokunmatik?'Yukarı ve Aşağı, sırayla. Ritim tut: çok hızlı basarsan su taşar.':'W ve S sırayla. Ritim tut: çok hızlı basarsan su taşar.'},
+   hint(){return dokunmatik?'Yukarı ve Aşağı, sırayla. Yavaş kalırsan açılmaz, çok hızlı basarsan taşar.':'W ve S sırayla. Yavaş kalırsan açılmaz, çok hızlı basarsan taşar.'},
    key(k,d){if(!d||(k!=='KeyW'&&k!=='KeyS'))return
     if(k===lastK){water+=.04;return}
     const dtk=t-lastT;lastT=t;lastK=k;plY=k==='KeyS'?1:0;strokes++
-    if(dtk<.16){water+=.09;say('Taşıyor!',W/2,110,RED);play('impact_soft_medium',{vol:.3,rate:.7})}else{press+=dtk<.45?.085:.045;play('impact_soft_medium',{vol:.25,rate:1.3+rnd()*.3})}
+    if(dtk<.16){water+=.09;say('Taşıyor!',W/2,110,RED);play('impact_soft_medium',{vol:.3,rate:.7})}else{const yavas=dtk>=.45;press+=yavas?.045:.085;agir=yavas&&strokes>1?agir+1:0;if(agir&&agir%2===0)say('Daha hızlı!',W/2,110);play('impact_soft_medium',{vol:.25,rate:1.3+rnd()*.3})}
     if(press>=1)return {ok:true}},
-   update(dt){t+=dt;press=Math.max(0,press-dt*.035);water=Math.max(.15,water-dt*.05);if(water>=1)return {ok:false,reason:'Taştı'};if(t>8)return {ok:false,reason:'Açılmadı'}},
+   update(dt){t+=dt;press=Math.max(0,press-dt*.035);water=Math.max(.15,water-dt*.05);if(water>=1)return {ok:false,reason:'Taştı'};if(t>5.5&&!az){az=true;say('Süre bitiyor!',W/2,150,RED)}if(t>8)return {ok:false,reason:'Açılmadı'}},
    draw(){
     if(R.hazir('pompa'))return R.pompa({press,water,plY,lastK,son:sonuc()})
     c.fillStyle='#dfe8eb';c.fillRect(0,0,W,H)
