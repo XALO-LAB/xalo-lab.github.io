@@ -1,5 +1,13 @@
 # Güncelleme notları. En yeni en üstte. Uygulamanın sitede görünen sürümü, buradaki ilk kaydından gelir.
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
+- uygulama: yeni-yil
+  ad: İyi seneler!
+  surum: "2027"
+  tarih: 1 Ocak 2027
+  notlar:
+    - "Yeni yılın kutlu olsun. 2027 sana sağlık, huzur ve bol kahkaha getirsin."
+    - "Oyun oynayan, sohbete yazan, hata bulup haber veren herkese teşekkürler."
+    - "Bu yıl da birlikte oynayalım. Sevgiler, XALO LAB."
 - uygulama: site
   ad: XALO LAB
   surum: "2.5"
