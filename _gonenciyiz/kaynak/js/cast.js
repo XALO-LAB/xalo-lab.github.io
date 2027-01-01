@@ -68,7 +68,7 @@ export function project(d,cam,w,h,playing=false){
  return {transform:'matrix3d('+m.join(',')+')',score:1/(.23+hypot((x1+x2-w)/w,(y1+y2-h)/h)),x1,y1,x2,y2}
 }
 let api
-function loadPlayer(){
+export function loadPlayer(){
  if(window.YT?.Player)return Promise.resolve(window.YT)
  if(api)return api
  api=new Promise((resolve,reject)=>{

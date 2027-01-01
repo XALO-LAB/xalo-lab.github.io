@@ -1,5 +1,16 @@
 # Güncelleme notları. En yeni en üstte. Uygulamanın sitede görünen sürümü, buradaki ilk kaydından gelir.
 # uygulama: oyunlar/ veya programlar/ içindeki klasör ya da dosya adı. Sitenin kendisi için: site
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
+  surum: "73"
+  tarih: 1 Ocak 2027
+  notlar:
+    - "Ormandaki kapının ardındaki sarı odalara sekiz kovalayan geldi. Her girişte başkası çıkıyor: HTalks, kürsülü Eyyy!, Kara Kartal, Sarı Kanarya, Aslan, Terlikli Anne, Davulcu ve Kaçan Boğa."
+    - Her kovalayanın kendi ezgisi, hızı ve numarası var. Kimi pike yapıyor, kimi terlik atıyor, boğa duvara çarpınca sersemliyor.
+    - Kovalayan köşeleri takılmadan dönüyor. Gözden kaybolursan izini yitirip arıyor.
+    - Kapı kilitli. Açmak için odalardaki üç kaseti topla.
+    - Odadaki herkes aynı kovalayandan kaçıyor, kasetler ortak.
+    - Bazı kovalayanlarda köşedeki televizyonda YouTube videosu açılıyor. Video açılmazsa oyunun kendi ezgisi çalıyor.
 - uygulama: site
   ad: XALO LAB
   surum: "2.5"
