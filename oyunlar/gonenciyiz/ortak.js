@@ -380,6 +380,7 @@
     yaz(v) { const f = O.G.fires?.find((q) => q.id === id); if (f) { f.on = !!v; f.user = true; f.g.visible = true; } } });
   const SALTER = [
     ates('kamp'), ates('somine'), ates('mangal'),
+    { a: 'sucuk', yer: 'g', oku() { const s = O.G.sucuk; return s && (s.var ? (s.b ||= Math.round(net.saat() - s.yas * 1000)) : 0); }, yaz(v) { const s = O.G.sucuk; if (!s) return; if (v) s.koy(max(0, (net.saat() - v) / 1000), v); else s.al(); } },
     { a: 'havuz', yer: 'g', oku: () => { const p = O.G.est?.pool; return p && (p.on ? 1 : 0) + p.hue * 2; }, yaz(v) { const p = O.G.est?.pool; if (p) { p.on = !!(v & 1); p.hue = v >> 1; } } },
     { a: 'kapilar', yer: 'g', oku: () => O.G.est?.doors.filter((d) => d.kind === 'hand' && d.open).map((d) => d.name).sort().join('|'), yaz(v) { const l = v.split('|'); for (const d of O.G.est?.doors || []) if (d.kind === 'hand') d.open = l.includes(d.name); } },
     { a: 'radyo', yer: 'k', oku: () => (O.life.radio ? (O.life.radio.on ? 1 : 0) : undefined), yaz(v) { if (O.life.radio && !!O.life.radio.on !== !!v) O.life.radioToggle(); } },

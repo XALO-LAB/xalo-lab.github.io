@@ -4,6 +4,7 @@ import {mergeGeometries} from './BufferGeometryUtils.js'
 import {RoundedBoxGeometry} from './RoundedBoxGeometry.js'
 import {loadModel,fit} from './assets.js'
 import {kameriye} from './gmasa.js'
+import {salla} from './social.js'
 import {ADIM} from './ustu.js'
 import {O,PLOT,OUT,PARK,COURT,ground,tex,addSolid,nearSolid,solidTop,solidWall,lakeQ,LAKE,leafy,rnd,uniforms as FU} from './forest.js'
 const F_snow=FU.snowU
@@ -223,7 +224,7 @@ export async function buildEstate(root){
   for(const dx of [-.28,.28]){B.tube([cx+dx,Y+.75,P.z1+.2],[cx+dx,Y+.75,P.z1-.08],.022,M.steel);B.tube([cx+dx,Y+.75,P.z1+.2],[cx+dx,Y,P.z1+.2],.022,M.steel);B.tube([cx+dx,Y+.75,P.z1-.08],[cx+dx,Y-1.1,P.z1-.08],.022,M.steel)}for(let i=0;i<4;i++)B.box(cx,Y-.25-i*.28,P.z1-.1,.56,.03,.09,M.steel)
   for(const [x,z] of [[P.x0+.03,cz-1.4],[P.x0+.03,cz+1.4],[P.x1-.03,cz]])B.geo(new T.CylinderGeometry(.12,.12,.04,18),out.poolLamp,x,Y-.75,z,0,0,pi/2)
   // şezlonglar kuzey kenarda, duş kuzeybatıda
-  for(const cx2 of [-18.0,-15.6]){const z=-14.4;B.box(cx2,Y+.26,z,1.75,.06,.6,M.plastic);B.box(cx2+.62,Y+.42,z,.7,.05,.58,M.plastic,{rz:.62});for(let i=0;i<9;i++)B.box(cx2-.78+i*.14,Y+.3,z,.09,.025,.52,M.plastic);for(const dx of [-.7,.5])for(const dz of [-.22,.22])B.box(cx2+dx,Y+.12,z+dz,.05,.24,.05,M.plastic);solid(cx2-.85,cx2+.95,z-.3,z+.3,.3,Y+.45);out.seats.push([cx2+.1,z,-pi/2,.40,'Şezlong'])}
+  for(const cx2 of [-18.0,-15.6]){const z=-14.4;B.box(cx2,Y+.26,z,1.75,.06,.6,M.plastic);B.box(cx2+.62,Y+.42,z,.7,.05,.58,M.plastic,{rz:.62});for(let i=0;i<9;i++)B.box(cx2-.78+i*.14,Y+.3,z,.09,.025,.52,M.plastic);for(const dx of [-.7,.5])for(const dz of [-.22,.22])B.box(cx2+dx,Y+.12,z+dz,.05,.24,.05,M.plastic);solid(cx2-.85,cx2+.95,z-.3,z+.3,.3,Y+.45);out.seats.push([cx2-.02,z,pi/2,.16,'Şezlong'])}
   B.cyl(-20.55,Y+1.1,-14.7,.03,.03,2.2,M.steel);B.box(-20.35,Y+2.18,-14.7,.4,.03,.04,M.steel);B.cyl(-20.17,Y+2.12,-14.7,.11,.11,.03,M.steel)}
  // cam çit: havuz platformunun bahçe kenarı ve evin havuza bakan yanı
  {const fx=(a,b,z)=>{const n=max(1,Math.round((b-a)/1.4));for(let i=0;i<=n;i++)B.box(a+(b-a)*i/n,FY+.5,z,.05,1,.05,M.steel);B.geo(new T.PlaneGeometry(b-a-.06,.84),M.rail,(a+b)/2,FY+.5,z);B.box((a+b)/2,FY+.99,z,b-a,.045,.07,M.steel,{b:.015});solid(a,b,z-.06,z+.06,.2,FY+1.02,'cam')};fx(DECK.x0+.16,-12.46,DECK.z1-.08)
@@ -233,7 +234,7 @@ export async function buildEstate(root){
  {const g=new T.Group();g.position.set(-10.04,FY,-8.06);g.rotation.y=-pi/2;g.scale.set(1.34,1.17,1.28);root.add(g);const f=builder(g),fr=M.pvc;for(const s of [-1,1]){f.tube([s*1.02,0,-.52],[s*.96,1.92,0],.026,fr);f.tube([s*1.02,0,.52],[s*.96,1.92,0],.026,fr);f.tube([s*1.02,.03,-.54],[s*1.02,.03,.54],.026,fr)}f.tube([-.96,1.92,0],[.96,1.92,0],.028,fr);f.flush()
   const sm=new T.MeshStandardMaterial({color:'#3d7a5c',roughness:.95,side:T.DoubleSide}),can=new T.Mesh(new T.CylinderGeometry(1.05,1.05,2.02,18,1,true,-.52,1.04),sm);can.rotation.z=pi/2;can.rotation.y=0;can.position.set(0,.94,0);const cg=new T.Group();cg.add(can);can.rotation.set(0,0,pi/2);cg.rotation.x=0;can.geometry.rotateY(pi/2);g.add(cg);can.castShadow=true
   const sw=new T.Group();sw.position.y=1.9;g.add(sw);const b=builder(sw),cu=new T.MeshStandardMaterial({color:'#e8dcc0',roughness:.97,envMapIntensity:.3});for(const s of [-1,1]){b.tube([s*.88,0,0],[s*.88,-1.42,.22],.012,M.steel);b.tube([s*.88,0,0],[s*.88,-1.42,-.24],.012,M.steel);b.box(s*.9,-1.2,0,.05,.045,.52,fr)}b.box(0,-1.46,0,1.8,.04,.52,fr);b.box(0,-1.17,-.29,1.8,.52,.035,fr,{rx:-.22});for(let i=0;i<3;i++){const x=(i-1)*.585;b.box(x,-1.385,.01,.57,.12,.52,cu,{b:.045});b.box(x,-1.11,-.235,.57,.5,.11,cu,{b:.045,rx:-.22})}b.flush()
-  out.swing={sw,t:0,a:.05,v:0};for(const o of [-.78,0,.78])out.seats.push([-10.08,-8.06+o,pi/2,.5,'Salıncak','salincak']);solid(-10.55,-9.32,-9.4,-6.72,.3,FY+.52)}
+  out.swing={sw,t:0,a:.05,v:0};for(const o of [-.78,0,.78])out.seats.push([-10.27,-8.06+o,pi/2,.57,'Salıncak','salincak']);solid(-10.55,-9.32,-9.4,-6.72,.3,FY+.52)}
  // ── beyaz plastik yuvarlak masa, üstünde ciguranzi takımı
  const J=[]
  {const {x,z}=ROLLT,Y=FY,pl=M.plastic;B.cyl(x,Y+.715,z,.68,.69,.03,pl,{n:52});B.geo(new T.TorusGeometry(.685,.02,8,56),pl,x,Y+.706,z,pi/2);for(let i=0;i<4;i++){const a=i*pi/2+pi/4;B.tube([x+cos(a)*.27,Y+.7,z+sin(a)*.27],[x+cos(a)*.5,Y,z+sin(a)*.5],.03,pl)}B.cyl(x,Y+.735,z,.03,.03,.012,M.black,{n:16});solid(x-.54,x+.54,z-.54,z+.54,.3,Y+.74)
@@ -277,7 +278,7 @@ export async function buildEstate(root){
    B.box((x0k+X1-D)/2-.035,y+.285,Z1-D/2-.07,KI-D+.05,.15,D-.16,ku,{b:.045});B.box((x0k+X1-D)/2,y+.47,Z1-.12,KI-D-.02,.34,.2,ku,{b:.06,rx:.1})
    B.box(X1-.3,y+.5,z0k+.2,.13,.33,.36,kr,{b:.05,rz:-.32});B.box(x0k+.22,y+.5,Z1-.3,.36,.33,.13,kk,{b:.05,rx:.32})
    solid(X1-D,X1,z0k,Z1,.3,y+.36);solid(x0k,X1-D,Z1-D,Z1,.3,y+.36)
-   for(const c of [z0k+boy*.5,z0k+boy*1.5])out.seats.push([X1-D/2-.08,c,pi/2,.33,'L koltuk']);out.seats.push([x0k+.36,Z1-D/2-.08,0,.33,'L koltuk'])}
+   for(const c of [z0k+boy*.5,z0k+boy*1.5])out.seats.push([X1-D/2-.08,c,pi/2,.26,'L koltuk']);out.seats.push([x0k+.36,Z1-D/2-.08,0,.26,'L koltuk'])}
   // televizyon (soldaki duvarda, koltuğa bakar); altında alçak konsol, DVD çalar ve kutular
   {const x=WC.x1+.09,z=-7.05,y=FY+1.28,w=1.06,h=.596;B.box(x+.03,y,z,.05,h+.06,w+.06,M.black,{b:.012});B.box(x-.005,y,z,.05,.14,.14,M.black);const s=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:'#0b1420',toneMapped:false}));s.position.set(x+.058,y,z);s.rotation.y=pi/2;root.add(s);out.screens.push({slot:'g_mutfak',name:'Mutfak TV',point:[x+.062,y,z],front:[1,0],width:w,range:3.1,mesh:s})
    const kx=x+.17,kw=1.0,mavi=new T.MeshBasicMaterial({color:new T.Color(.25,.9,1.5),toneMapped:false});B.box(kx,FY+.4,z,.36,.035,kw,M.woodL,{b:.008});B.box(kx,FY+.1,z,.34,.03,kw-.04,M.woodL);for(const c of [-1,0,1])B.box(kx,FY+.23,z+c*(kw/2-.02),.34,.33,.025,M.woodL);B.box(kx-.16,FY+.24,z,.015,.3,kw-.04,M.wood);for(const c of [-1,1])B.box(kx,FY+.04,z+c*(kw/2-.1),.28,.08,.04,M.black)
@@ -291,7 +292,7 @@ export async function buildEstate(root){
  // geçit: tavan ışığı, askılık, yolluk
  {const gx=(WC.x0+WC.x1)/2,z=(WC.z1+Q.f)/2;B.cyl(gx,WALLH-.05,z,.13,.13,.05,M.lamp,{n:24});B.box(gx,FY+1.62,Q.f-.09,1.0,.09,.03,M.woodL);for(let i=0;i<4;i++)B.tube([gx-.36+i*.24,FY+1.62,Q.f-.1],[gx-.36+i*.24,FY+1.6,Q.f-.19],.009,M.black,5);B.box(gx,FY+.008,z,.72,.012,2.1,M.rug)}
  // yatak odası
- {J.push(loadModel('Bed').then(m=>{if(!m)return;const o=fit(m.scene,1.35);o.scale.multiply(new T.Vector3(1.12,.95,1.0));o.position.set(-7.5,FY,-9.88);root.add(o)}));solid(-8.32,-6.68,-10.8,-8.95,.3,FY+.55);out.beds.push({x:-7.5,z:-9.7,y:FY+.52,rot:0,box:[-8.4,-6.6,-10.85,-8.8]})
+ {J.push(loadModel('Bed').then(m=>{if(!m)return;const o=fit(m.scene,1.35);o.scale.multiply(new T.Vector3(1.12,.95,1.0));o.position.set(-7.5,FY,-9.88);root.add(o)}));solid(-8.32,-6.68,-10.8,-8.95,.3,FY+.55);out.beds.push({x:-7.5,z:-9.26,y:FY+.52,rot:0,box:[-8.4,-6.6,-10.85,-8.8]})
   B.box(-8.72,FY+.25,-10.62,.4,.48,.36,M.pvc,{b:.015});B.box(-8.72,FY+.3,-10.43,.32,.13,.02,M.pvc);B.cyl(-8.72,FY+.58,-10.62,.045,.06,.18,M.steel);B.geo(new T.CylinderGeometry(.09,.13,.18,20,1,true),MAT.curtain,-8.72,FY+.74,-10.62);B.sph(-8.72,FY+.72,-10.62,.045,M.lamp);solid(-8.95,-8.5,-10.8,-10.4,.3,FY+.5)
   B.box(-8.82,FY+1.0,-7.6,.52,2.0,1.6,M.pvc);for(let i=0;i<3;i++){B.box(-8.55,FY+1.0,-8.13+i*.53,.025,1.92,.51,M.pvc);B.box(-8.53,FY+1.0,-8.13+i*.53+(i%2?-.18:.18),.02,.24,.02,M.steel)}solid(-9.08,-8.54,-8.42,-6.78,.3,FY+2);out.spots.wardrobe={x:-8.05,z:-7.6}
   out.lamps.push({x:-7,y:WALLH-.5,z:-8.4,r:6,i:5.5});J.push(put('CeilLamp',-6.9,-8.3,.5,0,{y:WALLH-.52}))
@@ -385,7 +386,7 @@ export async function buildEstate(root){
  B.flush();
  await Promise.all(J)
  // salıncak, hoparlör ve havuz ışığı
- let lv=0;out.pool={on:true,hue:0};out.tick=(dt,{sitting,level})=>{const s=out.swing;s.t+=dt;const want=sitting?.13:.018;s.a+=(want-s.a)*min(1,dt*.7);s.ang=sin(s.t*1.9)*s.a;s.sw.rotation.x=s.ang;lv+=((level||0)-lv)*min(1,dt*14);for(const [i,[c,d]] of out.cones.entries()){const k=lv*(.5+.5*sin(performance.now()*.05+i*1.7))*.016;c.position.z=-6.06+.155+k;d.position.z=-6.06+.14+k}
+ let lv=0;out.pool={on:true,hue:0};out.tick=(dt,{sitting,level})=>{const s=out.swing;s.t+=dt;const want=sitting||performance.now()-salla.t<600?.13:.018;s.a+=(want-s.a)*min(1,dt*.7);s.ang=sin(s.t*1.9)*s.a;s.sw.rotation.x=s.ang;salla.f=-1.77*sin(s.ang);lv+=((level||0)-lv)*min(1,dt*14);for(const [i,[c,d]] of out.cones.entries()){const k=lv*(.5+.5*sin(performance.now()*.05+i*1.7))*.016;c.position.z=-6.06+.155+k;d.position.z=-6.06+.14+k}
   const p=out.pool,m=out.poolLamp.color;if(!p.on)m.setRGB(.05,.09,.1);else m.setRGB(...[[1.6,1.25,.8],[.3,1.7,1.9],[1.3,.4,2],[2.1,.35,.3]][p.hue||0])}
  return out
 }

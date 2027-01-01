@@ -1,4 +1,5 @@
 
+import {dk} from './dokun.js'
 import * as T from './three.js'
 import {net} from './net.js'
 import {COURT} from './forest.js'
@@ -312,7 +313,7 @@ export function makeBasket(ctx){
  const el=document.createElement('div');el.id='bkHud';el.innerHTML='<div class="mh"><b class="a"></b><i class="sa"></i><span></span><i class="sb"></i><b class="b"></b></div><div class="mtop"></div><p></p><div class="mf"></div>';document.body.append(el)
  const q$=s=>el.querySelector(s);q$('.a').textContent=TEAMS[0].n;q$('.b').textContent=TEAMS[1].n;el.style.setProperty('--ta',TEAMS[0].c);el.style.setProperty('--tb',TEAMS[1].c)
  const hud={on:false,show(v){if(v!==this.on){this.on=v;el.classList.toggle('on',v)}},feed(){q$('.mf').innerHTML=M.feed.filter(f=>f.t>0).slice(-3).map(f=>'<div>'+f.h+'</div>').join('')},
-  tick(dt){const set=(s,v)=>{const e=q$(s);if(e.textContent!==v)e.textContent=v},m=me(),h=M.hold;set('.sa',String(M.score[0]));set('.sb',String(M.score[1]));set('.mh span',M.st==='count'?'–':M.st==='hazir'?String(max(1,ceil(M.t))):String(max(0,ceil(M.clock))));el.classList.toggle('gold',M.st==='play'&&M.clock<=5)
+  tick(dt){const set=(s,v)=>{const e=q$(s);if(s==='p')v=dk(v);if(e.textContent!==v)e.textContent=v},m=me(),h=M.hold;set('.sa',String(M.score[0]));set('.sb',String(M.score[1]));set('.mh span',M.st==='count'?'–':M.st==='hazir'?String(max(1,ceil(M.t))):String(max(0,ceil(M.clock))));el.classList.toggle('gold',M.st==='play'&&M.clock<=5)
    const d=m&&h?hypot(h.x-m.x,h.z-m.z):99;set('p',M.st==='count'?eksik():!m?'Seyrediyorsun':M.st==='hazir'?'Hazır':M.st==='sayi'?'':m?.dunk?'Tık: turnikeye çevir':h&&h===m?M.need?'Önce üçlük çizgisinin dışına çık':ctx.dunkReady()?'Zıpla, tık: smaç':'Basılı tut: şut · sağ tık: pas':h&&m&&h.team!==m.team?d<2.6?calinir(m,h)?'Tık: topu çal':'Top öbür elinde, yanına geç · sağ tık: kollar · Boşluk: blok':'Rakibe yaklaş':h&&m?'':'Topu al')
    {const t=!live()?'':!h?'Top boşta':h.me?'Top sende':m?(h.team===m.team?'Top sizde · ':'Top rakipte · ')+h.name:'Top: '+h.name;set('.mtop',t);const c=h?TEAMS[h.team].c:'#ffffff';if(t&&this.tc!==c)q$('.mtop').style.setProperty('--c',this.tc=c)}
    let ch=false;for(const f of M.feed)if(f.t>0){f.t-=dt;if(f.t<=0)ch=true}if(ch)this.feed()}}

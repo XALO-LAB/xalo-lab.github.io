@@ -1,4 +1,5 @@
 
+import {dk} from './dokun.js'
 import * as T from './three.js'
 import {makeMatch,loft,TEAMS} from './gmatch.js'
 import {kaleciModel,kaleciKare,makeSaha} from './gkaleci.js'
@@ -115,7 +116,7 @@ place:()=>place(state.ball,CX,CZ),
    const g=W.grass.userData.U.uB.value;g.set(q.pos.x-O.x,q.pos.z-O.z,q.pos.y<.3?1:0,0)
    if(run){run.t-=dt;if(run.t<=0)stop()}
    const show=c.page==='play'&&(match.on?false:on&&(run||d<3||state.reset));hud.className=(show?'on':'')+(state.charging?' ch':'')+(state.charge>.98?' max':'')
-   if(show){const s=run&&!match.on?String(run.goals):'';if(hs.textContent!==s)hs.textContent=s;const t=match.on?'':run?Math.ceil(run.t)+' sn':state.reset?'':near(P)&&/^(fist|gear)$/.test(bag.heldEntry().kind)?'Tık pas · çift tık şut · basılı tut: güç arttıkça yükselir · sağ tık aşırtma':'';if(ht.textContent!==t)ht.textContent=t;hb.firstChild.style.width=min(100,state.charge*100)+'%'}
+   if(show){const s=run&&!match.on?String(run.goals):'';if(hs.textContent!==s)hs.textContent=s;const t=match.on?'':run?Math.ceil(run.t)+' sn':state.reset?'':near(P)&&/^(fist|gear)$/.test(bag.heldEntry().kind)?dk('Tık pas · çift tık şut · basılı tut: güç arttıkça yükselir · sağ tık aşırtma'):'';if(ht.textContent!==t)ht.textContent=t;hb.firstChild.style.width=min(100,state.charge*100)+'%'}
   }}
 }
 

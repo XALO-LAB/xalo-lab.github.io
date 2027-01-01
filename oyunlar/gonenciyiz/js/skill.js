@@ -55,6 +55,7 @@ export function skillGame(sfx){
  }
  const api={dartScore,
   get active(){return !!g&&!g.over},
+  get guc(){return g?.type==='aim'&&!g.over?g.charge?g.pow:0:-1},
   get type(){return g&&!g.over?g.type:''},
   // def: {type, stages:[{label,speed,width,dur}], strict, dur, target, title, hint}
   start(def,onDone){

@@ -2,6 +2,7 @@
 import * as T from './three.js'
 import {loadModel} from './assets.js'
 import {spire} from './gspire.js'
+import {oltaDunya,oltaKamis,SAVUR,GOSTER} from './olta.js'
 // ═══════════════ v16 yerler ve sırlar ═══════════════
 // Kamp ateşi, seyir kulesi, taş çember, kurt ini, eski kulübe, iskele ve balık, asansör, altın kozalaklar, Koca Ayak; evde mangal, şömine, kaktüs.
 const {sin,cos,abs,min,max,hypot,PI:pi,random:rnd,atan2,floor,ceil}=Math
@@ -38,8 +39,12 @@ export async function places(ctx,{W,F,H,B,O}){
  spots.push({key:'dolap',label:()=>'Buzdolabını aç',x:W.est.spots.fridge.x,z:W.est.spots.fridge.z+.1,r:1.15,ic:'refrigerator',at:[W.est.spots.fridge.x,H.FY+1.1,W.est.spots.fridge.z-.7],ar:.6,act:()=>{bank.play('rpg_doorOpen',{vol:.4,rate:1.5});ctx.fridge()}})
  const E=W.est,hearth=fire('somine',E.fire.x,E.fire.y-.12,E.fire.z,.62,{warm:2.6,light:16,lx:-.7}),grill=fire('mangal',E.spots.bbq.x,.62,E.spots.bbq.z,.34,{light:5});let meat=null
  spots.push({key:'somine',label:()=>hearth.on?'Şömineyi söndür':'Şömineyi yak',x:hearth.x-.7,z:hearth.z,r:1.5,ic:'flame',at:[hearth.x,H.FY+.55,hearth.z],act:()=>light(hearth,!hearth.on)})
- spots.push({key:'mangal',label:()=>!grill.on?'Mangalı yak':meat?meat.t<6?'Pişiyor':meat.t<13?'Sucuğu al':'Yanmış sucuğu at':'Sucuk at',x:grill.x,z:grill.z,r:1.5,ic:'flame',at:[grill.x,.8,grill.z],act:()=>{if(!grill.on)return light(grill,true);if(!meat){const g=new T.Group(),m=new T.MeshStandardMaterial({color:'#a8372a',roughness:.45});for(let i=0;i<4;i++){const q=new T.Mesh(new T.CapsuleGeometry(.018,.13,4,10),m);q.rotation.x=pi/2;q.position.set(-.12+i*.08,0,0);g.add(q)}g.position.set(grill.x,.77,grill.z);B.add(g);meat={g,m,t:0};bank.play('sizzle',{vol:.5});return}
-  if(meat.t<6)return;const ok=meat.t<13;meat.g.removeFromParent();meat=null;if(ok){if(bag.add('durum',true)>=0)notify('Sucuk ekmek hazır.',1300)}else bank.play('impact_soft_medium',{vol:.4})}})
+ spots.push({key:'mangal',label:()=>!grill.on?'Mangalı yak':meat?meat.t<6?'Pişiyor':meat.t<13?'Sucuğu al':'Yanmış sucuğu at':'Sucuk at',x:grill.x,z:grill.z,r:1.5,ic:'flame',at:[grill.x,.8,grill.z],act:()=>{if(!grill.on)return light(grill,true);if(!meat){sucukKoy(0);bank.play('sizzle',{vol:.5});return}
+  if(meat.t<6)return;const ok=meat.t<13;sucukAl();if(ok){if(bag.add('durum',true)>=0)notify('Sucuk ekmek hazır.',1300)}else bank.play('impact_soft_medium',{vol:.4})}})
+ // ızgaradaki sucuk odada ortak: ortak.js okur ve yazar. b: konduğu an (oda saati)
+ function sucukKoy(t,b=0){sucukAl();const g=new T.Group(),m=new T.MeshStandardMaterial({color:'#a8372a',roughness:.45});for(let i=0;i<4;i++){const q=new T.Mesh(new T.CapsuleGeometry(.018,.13,4,10),m);q.rotation.x=pi/2;q.position.set(-.12+i*.08,0,0);g.add(q)}g.position.set(grill.x,.77,grill.z);B.add(g);meat={g,m,t,b}}
+ function sucukAl(){if(meat){meat.g.removeFromParent();meat=null}}
+ W.sucuk={get var(){return !!meat},get yas(){return meat?.t||0},get b(){return meat?.b||0},set b(v){if(meat)meat.b=v},koy:sucukKoy,al:sucukAl}
  // havuz dairesi, balkondaki masa
  {const q=E.spots.pool,HUE=[['Beyaz',0],['Turkuaz',1],['Mor',2],['Kırmızı',3]];if(q)spots.push({key:'havuzIsik',label:()=>E.pool.on?'Havuz ışığını kapat':'Havuz ışığını aç',x:q.x,z:q.z,y:q.y,r:1.5,ic:'droplets',at:q.at,act:()=>{E.pool.on=!E.pool.on;bank.play('ui_switch_002',{vol:.6,rate:.8})}},{key:'havuzRenk',label:()=>'Işık rengi: '+HUE[(E.pool.hue+1)%4][0],x:q.x,z:q.z,y:q.y,r:1.5,ic:'sparkles',at:[q.at[0]+.35,q.at[1],q.at[2]],when:()=>E.pool.on,act:()=>{E.pool.hue=(E.pool.hue+1)%4;bank.play('ui_switch_001',{vol:.5})}})
   {const q=E.spots.shoes;spots.push({key:'terlikAl',label:()=>'Terlik al',x:q.x,z:q.z,r:1.3,ic:'footprints',at:q.at,when:()=>bag.space?.()&&!bag.has?.('terlik'),act:()=>{if(bag.add('terlik',true)>=0)bank.play('rpg_cloth1',{vol:.4})}})}
@@ -101,11 +106,19 @@ export async function places(ctx,{W,F,H,B,O}){
  W.note=note
  // ── iskele, balık, dev ördek
  const PI_={x0:-288.4,x1:-272.8,z0:-39.4,z1:-37.4,y:F.LAKE.level+.5};{H.platforms.push({...PI_,y:(x,z)=>max(PI_.y,g0(x,z))});const n=44;for(let i=0;i<n;i++)b.box(PI_.x0+(i+.5)*(PI_.x1-PI_.x0)/n,PI_.y-.03+((i*7)%3)*.006,(PI_.z0+PI_.z1)/2+((i*5)%3-1)*.02,(PI_.x1-PI_.x0)/n-.02,.06,PI_.z1-PI_.z0,M.woodL,{turn:true});for(const z of [PI_.z0+.14,PI_.z1-.14]){b.tube([PI_.x0,PI_.y-.12,z],[PI_.x1,PI_.y-.12,z],.07,M.beam);for(let i=0;i<7;i++){const x=PI_.x0+1+i*2.3;b.tube([x,g0(x,z)-.4,z],[x,PI_.y+(i%2?.12:.75),z],.09,M.beam,9)}}
-  b.tube([-273.3,PI_.y,-39.1],[-273.3,PI_.y+1.0,-39.1],.04,M.beam);b.tube([-273.3,PI_.y+.9,-39.1],[-270.8,PI_.y+2.3,-39.6],.014,M.iron);b.box(-274.4,PI_.y+.14,-39.0,.36,.28,.3,M.steel,{b:.03})}
+  b.tube([-273.3,PI_.y,-39.1],[-273.3,PI_.y+1.0,-39.1],.04,M.beam);b.box(-274.4,PI_.y+.14,-39.0,.36,.28,.3,M.steel,{b:.03})}
  const duck={x:-260,z:-43,a:0,g:null,sq:0};out.push(put('Duck',duck.x,duck.z,2.5,.6,{y:F.LAKE.level-.25}).then(g=>duck.g=g))
- const fish={st:0,t:0,bob:new T.Group()};{const k=H.builder(fish.bob);k.sph(0,.03,0,.06,new T.MeshStandardMaterial({color:'#e8322a',roughness:.4}));k.sph(0,-.01,0,.058,M.white);k.flush();fish.bob.visible=false;B.add(fish.bob)}const lineG=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(new Float32Array(27),3)),lineM=new T.Line(lineG,new T.LineBasicMaterial({color:'#e9eef0',transparent:true,opacity:.6}));lineM.frustumCulled=false;lineM.visible=false;B.add(lineM)
- spots.push({key:'balik',label:()=>fish.st===0?'Oltayı at':fish.st===2?'ÇEK!':'Oltayı topla',x:-273.6,z:-38.4,r:1.9,ic:'fish',at:[-273.3,PI_.y+.9,-39.1],act:()=>{if(fish.st===0){fish.st=1;fish.t=3+rnd()*7;fish.bob.visible=lineM.visible=true;bank.play('swing',{vol:.4,rate:1.3});setTimeout(()=>bank.play('plop',{vol:.4}),380);return}
-  if(fish.st===2){fish.n=(fish.n||0)+1;bank.play('plop',{vol:.7});chaos.burst(-268+O.x,F.LAKE.level+.1,-39.8+O.z,26,{color:'#e8fbff',s:.06,life:.9,g:9},2,4);if(rnd()<.14){bag.add('terlik',true);notify('Bir terlik. Kartal’dan buraya nasıl gelmiş?',2200)}else{bag.add('uskumru',true);notify('Uskumru. Gölde. Sorma.',1800)}scores.stat('fish')}else notify('Boş geldi.',900);fish.st=0;fish.bob.visible=lineM.visible=false}})
+ // olta: durum burada, duruş avatar2'de, çizim olta.js'te. sa: çekişme (getk yazar), gos: tutulan balık
+ const IP={x:-273.6,z:-38.4},fish={st:0,t:0,sa:null,gos:null,o:null,n:0},oD=oltaDunya({B,O,ly:F.LAKE.level,bank,chaos,cam})
+ const oltaBirak=()=>{fish.st=0;fish.sa=fish.gos=fish.o=null;if(fight.olta)fight.olta=null},listO=[],dO=oltaKamis()/* direkteki olta: biri balık tutarken direkte durmaz */;dO.position.set(-273.24,PI_.y+.93,-39.1);dO.rotation.set(-1.02,-1.38,0,'YXZ');dO.userData.bend(.06);B.add(dO)
+ fish.birak=oltaBirak;fish.tut=(k,kg)=>{fish.st=0;fish.sa=null;fish.gos={k,kg,t:GOSTER}}
+ const oltaAt=()=>{const c=Pl(),px=c.x-O.x,pz=c.z-O.z,y=ctx.yaw();let x=px-sin(y)*6.5,z=pz-cos(y)*6.5;if(F.lakeQ(x,z)>.93||x>PI_.x0-.6&&x<PI_.x1+.6&&abs(z-IP.z)<1.7){x=-268;z=-39.8}fish.st=1;fish.sa=fish.gos=null;fish.t=3.6+rnd()*7;fish.o=fight.olta={st:1,x,z,ax:x,az:z,g:0,k:0,kg:0,t0:performance.now(),yon:0};setTimeout(()=>fish.o&&bank.play('swing',{vol:.45,rate:1.3}),270)}
+ const oltaIsle=(dt,c,x,z)=>{const o=fish.o;if(!o)return;if(hypot(x-IP.x,z-IP.z)>4.5||fight.hp===0||fight.olta!==o||!fish.st&&!fish.gos)return oltaBirak()
+  const n=performance.now(),s=fish.sa,st=fish.gos?5:s?4:fish.st===2?3:o.st===1&&n-o.t0<SAVUR*1000?1:2;if(st!==o.st){o.st=st;o.t0=n}
+  if(fish.gos){o.k=fish.gos.k;o.kg=fish.gos.kg;if((fish.gos.t-=dt)<=0)return oltaBirak()}
+  if(s){const dx=x-o.ax,dz=z-o.az,L=hypot(dx,dz)||1,u=min(max(s.p,0),1)*max(0,L-1.9)/L,w=sin(s.f*1.7)*.55+sin(s.f*.9)*.7;o.x=o.ax+dx*u-dz/L*w;o.z=o.az+dz*u+dx/L*w;o.g=s.g;o.cek=min(1,s.cek);o.sar=s.sar}else{o.g=0;o.cek=0;if(st<3){o.x=o.ax;o.z=o.az}}
+  const a=atan2(x-o.x,z-o.z);let d=a-ctx.face0();d=atan2(sin(d),cos(d));if(ctx.pace()<.2&&abs(d)>.03)ctx.face(ctx.face0()+d*(1-Math.exp(-dt*9)));o.yon=ctx.face0()}
+ spots.push({key:'balik',label:()=>fish.gos?'Yeniden at':fish.st===0?'Oltayı at':fish.st===2?'ÇEK!':'Oltayı topla',x:IP.x,z:IP.z,r:1.9,ic:'fish',at:[-273.3,PI_.y+.9,-39.1],act:()=>{if(fish.gos||!fish.st)return oltaAt();oltaBirak();notify('Boş geldi.',900)}})
  spots.push({key:'ordek',label:()=>'Vak',x:duck.x,z:duck.z,r:3.6,y:F.LAKE.level-1,ic:'sparkles',at:[duck.x,F.LAKE.level+.8,duck.z],ar:1.2,act:()=>{duck.sq=1;bank.play('squelch',{vol:.7,rate:2.1,jitter:.02});bank.play('squelch',{vol:.5,rate:1.6,delay:.16});if(!store.d.duck){store.d.duck=1;store.save();coins(40);notify('Dev ördek onayladı. 40 jeton.',1800)}}})
  // ── ormandaki asansör
  const AX=-168,AZ=82,ay=g0(AX,AZ),lift={t:0};{b.box(AX,ay+.02,AZ,2.7,.16,2.3,M.stone);b.box(AX,ay+1.35,AZ-.98,2.4,2.6,.1,M.steel);for(const s of [-1,1]){b.box(AX+s*1.17,ay+1.35,AZ-.05,.1,2.6,1.9,M.steel);b.box(AX+s*.93,ay+1.35,AZ+.93,.5,2.6,.16,M.steel);H.rects.push([AX+s*1.17-.1,AX+s*1.17+.1,AZ-1.05,AZ+1.0,ay-1,ay+2.8,'asansor']);H.rects.push([AX+s*.93-.25,AX+s*.93+.25,AZ+.85,AZ+1.02,ay-1,ay+2.8,'asansor'])}H.rects.push([AX-1.2,AX+1.2,AZ-1.05,AZ-.93,ay-1,ay+2.8,'asansor']);b.box(AX,ay+2.68,AZ-.02,2.5,.12,2.1,M.steel);b.box(AX,ay+2.62,AZ-.05,1.2,.02,1.0,M.lamp);b.box(AX,ay+.115,AZ-.03,2.2,.03,1.8,M.marble);b.tube([AX-1.05,ay+1,AZ-.88],[AX+1.05,ay+1,AZ-.88],.025,M.steel)
@@ -127,7 +140,7 @@ export async function places(ctx,{W,F,H,B,O}){
  for(const c of H.cacti)F.addSolid(c.x,c.z,c.r*.5,c.h);let prick=0,emb=0,cook=0
  const v=new T.Vector3(),dir=new T.Vector3()
  return {name:'yerler',fire,light,fm,note,stones,spots,spire:sp,cones,bigfoot:bf,cuce:gn,fires,TOP,fish,
-  world(on){noteEl.className='';noteP=null;if(!on){if(moon>0){moon=0;ctx.gravity(0)}fish.st=0;fish.bob.visible=lineM.visible=false}},
+  world(on){noteEl.className='';noteP=null;if(!on){if(moon>0){moon=0;ctx.gravity(0)}oltaBirak();oD.guncel([],0,0)}},
   blocks:()=>false,
   candidates(x,z,P){const o=[];for(const s of spots){const d=hypot(s.x-x,s.z-z);if(d>s.r||s.when&&!s.when()||s.y!==undefined&&abs(P.y-s.y)>2.2||s.y===undefined&&abs(P.y-s.at[1])>2.2)continue;o.push({key:s.key,label:s.label(),d:d-(s.r-.6),act:s.act,ic:s.ic,at:s.at,ar:s.ar||.5})}return o},
   update(dt,c){const P=c.P,x=c.x,z=c.z,night=c.night,t=time.value,wet=c.weather===1||c.weather===4
@@ -147,8 +160,8 @@ export async function places(ctx,{W,F,H,B,O}){
    if(noteP){noteP.t+=dt;if(hypot(P.x-noteP.x,P.z-noteP.z)>1.2||c.page!=='play'){noteP=null;noteEl.className=''}}
    // ördek ve olta
    if(duck.g){duck.sq=max(0,duck.sq-dt*2.5);const s=1+sin(duck.sq*pi*3)*.12*duck.sq;duck.g.position.y=F.LAKE.level-.28+sin(t*1.1)*.07;duck.g.rotation.set(sin(t*.9)*.04,.6+sin(t*.13)*.6,sin(t*1.3)*.05);duck.g.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s))}
-   if(fish.st){fish.t-=dt;if(hypot(x+273.6,z+38.4)>4.5){fish.st=0;fish.bob.visible=lineM.visible=false}if(fish.st===1&&fish.t<0){fish.st=2;fish.t=1.5;bank.play('plop',{vol:.6})}else if(fish.st===2&&fish.t<0){fish.st=1;fish.t=3+rnd()*6}
-    const bx=-268,bz=-39.8,by=F.LAKE.level+.03+sin(t*2)*.02-(fish.st===2?.12+.08*sin(t*26):0);fish.bob.position.set(bx,by,bz);const a=lineG.attributes.position.array;for(let i=0;i<9;i++){const u=i/8;a[i*3]=-270.8+(bx+270.8)*u;a[i*3+1]=PI_.y+2.3+(by-PI_.y-2.3)*u-sin(u*pi)*(fish.st===2?.05:.35);a[i*3+2]=-39.6+(bz+39.6)*u}lineG.attributes.position.needsUpdate=true}
+   if(fish.st&&!fish.sa){fish.t-=dt;if(fish.st===1&&fish.t<0){fish.st=2;fish.t=1.5}else if(fish.st===2&&fish.t<0){fish.st=1;fish.t=3+rnd()*6}}oltaIsle(dt,c,x,z)
+   listO.length=0;if(fish.o)listO.push(fish.o);for(const q of ctx.team?.()?.peers?.values()||[])if(q.olta)listO.push(q.olta);dO.visible=!listO.length;oD.guncel(listO,dt,t)
    // asansör
    {const d=hypot(x-AX,z-AZ),want=d<3.2?1:0;if(want!==lift.w){lift.w=want;if(d<20)bank.play('bell',{vol:.3})}lift.t+=(want-lift.t)*min(1,dt*3);lift.d.forEach((g,i)=>g.position.x=AX+(i?1:-1)*(.34+.62*lift.t));lift.r[5]=lift.t>.75?ay-1:ay+2.6}
    // kozalaklar

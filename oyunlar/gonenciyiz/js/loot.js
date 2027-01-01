@@ -72,7 +72,7 @@ export function makeLoot(o){
  // ─────────────────────── üst şerit
  function chrome(){
   nav.innerHTML=`<kbd>Q</kbd>${TABS.map(([k,n])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${n}</button>`).join('')}<kbd>E</kbd>`
-  who.innerHTML=`<b>${esc(o.name()||'Misafir')}</b><span><img src="${coinImg()}" alt="">${o.coins().toLocaleString('tr-TR')}</span>`
+  who.innerHTML=`<b>${esc(o.name()||'Misafir')}</b><span><img src="${coinImg()}" alt="">${o.coins().toLocaleString('tr-TR')}</span><button class="lX" data-x="1" aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
  }
  const esc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]))
  let coin='';const coinImg=()=>coin||(coin=(()=>{const c=document.createElement('canvas');c.width=c.height=48;const g=c.getContext('2d'),q=g.createRadialGradient(18,16,3,24,24,24);q.addColorStop(0,'#fff3b0');q.addColorStop(.5,'#f0b92e');q.addColorStop(1,'#a86c0c');g.fillStyle=q;g.beginPath();g.arc(24,24,22,0,7);g.fill();g.strokeStyle='#fff0a8';g.lineWidth=2;g.beginPath();g.arc(24,24,17,0,7);g.stroke();g.fillStyle='#7a4a06';g.font='900 20px Outfit, Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('34',24,25);return c.toDataURL()})())
@@ -177,6 +177,7 @@ export function makeLoot(o){
  el.addEventListener('dblclick',e=>{if(e.target.closest('[data-slot]'))primary()})
  el.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset
+  if(d.x)return hide()
   if(d.tab)return go(d.tab)
   if(d.act)return act(d.act)
   if(d.coat!==undefined){const e=bag.info(sel);if(!e)return;o.setSkin(e.kind,d.coat);stage().ikind='';stage().av?.rehold?.();play('slide',.45)||play('ui_select_001');return draw()}

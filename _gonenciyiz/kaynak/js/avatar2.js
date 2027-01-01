@@ -1,5 +1,8 @@
 
 import {kanatDon,KY,BAR} from './kanat.js'
+import {oltaKamis} from './olta.js'
+import {seats,salla} from './social.js'
+import {eldeEsya} from './elde.js'
 import {don,OLCU} from './bisiklet.js'
 import {GUNS,gunPoint} from './guns.js'
 import {shieldModel} from './items.js'
@@ -162,11 +165,11 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   if(fight.hp===0)want='Death01',opt={once:true}
   else if(fall>0)want=fall<.35?'Hit_Knockback':fall<1.6?'Death01':'LayToIdle',opt={once:true,fade:fall<1.6?.15:.25,rate:fall<1.6&&fall>=.35?2.2:1.05}
   else if(fight.lie||fight.task===7)want='Death01',opt={once:true}
-  else if(fight.climb)want='ClimbUp_1m_RM',opt={once:true,fade:.1,rate:1.05}
+  else if(fight.climb)want='Idle_Loop',opt={fade:.15}
   else if(fight.swim)want=fight.swim===2?'Swim_Fwd_Loop':'Swim_Idle_Loop',opt={fade:.3}
   else if(fight.dunk||fight.flip>0&&fight.flip<1)want='Jump_Loop',opt={fade:.1}
   else if(fight.roll>0)want='Roll',opt={once:true,rate:1.9,fade:.08}
-  else if(strikeNew){
+  else if(strikeNew&&fight.el?.k!=='balta'){
    const c=Math.max(1,Math.min(3,fight.combo||1))
    if(GUNS[kind])gunShot=performance.now()/1000
    want=GUNS[kind]?'':gun?'Pistol_Shoot':melee?(WEAPON[kind]||SWORD)[c-1]:held?.type==='bball'?'':held?.type==='throw'||held?.type==='bomba'?'OverhandThrow':/drink|food|smoke/.test(held?.type||'')?'':fight.variant?'Melee_Hook':FIST[c-1]
@@ -202,14 +205,18 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   poseW+=((set||rel||dart?1:0)-poseW)*(1-Math.exp(-dt*14))
   // nişan: göğüs bakışın yüksekliğine döner, silah nişangâhı izler
   gunW+=((fight.gunAim!=null?1:0)-gunW)*(1-Math.exp(-dt*14));if(fight.gunAim!=null)gunP=fight.gunAim;if(gunW>.02){const {up,fwd}=frame_(),a=Math.max(-.7,Math.min(.8,gunP))*.5;for(const [p,c] of [['spine_02','spine_03'],['spine_03','neck_01']])aim(B(p),B(c),up.clone().multiplyScalar(Math.cos(a)).addScaledVector(fwd,Math.sin(a)+.04),gunW);scene.updateMatrixWorld(true)}
-  if(poseW>.01)upperPose(set,rel,dart,poseW)
+  // sönerken son duruş kalır: yoksa kollar bir an atışa hazırlığa geri döner
+  if(set||rel||dart)poseL=[set,rel,dart];if(poseW>.01)upperPose(...poseL,poseW)
   gunK+=((heldObj&&GUNS[heldKind]&&!lock&&fight.hp!==0&&!fall&&!fight.roll&&!fight.dunk&&!(t_>=2)?1:0)-gunK)*(1-Math.exp(-dt*16));if(gunK>.03&&heldObj&&GUNS[heldKind])gunPose(dt,fight,speed,gunK)
   {const off=!!fight.eye&&gunK>.03||!!fight.dl?.e;if(off!==headOff){headOff=off;const h=B('Head');if(h)h.scale.setScalar(off?.0001:1)}}
   // oturma: klip kalçası koltuk yüksekliğine ve öne hizalanır; takla ve kaykay duruşu kökü çevirir
   const bx=fight.bmx||null,sk=fight.sk||null,sy=fight.seat?(fight.sitH||.53)-.53:fight.cart?.1:fight.horse?.86+.05*Math.sin((fight.hoof||0)*(speed>5?2.1:3.3))*Math.min(1,speed*.35):fight.ride?-.03-.23*(sk?.crouch||0)+(sk?.by||0)*.35:bx?.19+.21*bx.ay-.13*bx.ck+.3*bx.sp:0,sz=fight.seat?(fight.sitZ??-.2):fight.horse?-.02:bx?.2-.06*bx.ay+.52*bx.sp:0,k=1-Math.exp(-dt*(fight.seat?14:10))
   offY+=(sy-offY)*k;offZ+=(sz-offZ)*k;rideW+=((fight.ride?1:0)-rideW)*k
     root.rotation.set(0,Math.PI+rideW*1.15,0);if(rideW>.02&&sk)root.quaternion.premultiply(qa.setFromAxisAngle(ZA,-(sk.lean*.24+sk.bal*.2)*rideW))
-  root.position.set(0,offY,offZ)
+  if(fight.seat&&seats[fight.seat]?.[5]==='salincak'){salla.t=performance.now();salN=salla.f*legW}else salN=0
+  root.position.set(0,offY,offZ-salN)
+  // eğilerek yürürken baş kalkık: yere değil gittiği yere bakar
+  egW+=((fight.egil&&!lock?1:0)-egW)*(1-Math.exp(-dt*12));if(egW>.02){const {up,fwd}=frame_();aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.22),egW*.85)}
   // ağza götürme: iç / ye / çek
   const mt=fight.task>=2&&fight.task<=4?fight.elapsed||0:-1,L=fight.task===2?3.3:fight.task===3?1.9:1.6
   const mw=mt<0?0:Math.min(1,mt/.35,(L-mt)/.35)
@@ -218,9 +225,10 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   // iki elli işler ve jestler
   const carry=(heldKind==='basketbol'&&(air&&!fight.dunk||fight.holdBall)||heldKind==='bowling'&&!air)&&!set&&!rel&&!dart&&!lock&&!fight.seat&&!fight.ride
   const act_=carry?40:fight.task===1?1:t_===8?8:t_===9?9:t_===10?10:fight.gesture&&speed<.3&&!lock?20+fight.gesture:0
-  if(act_)workId=act_
+  if(act_){workId=act_;workT=fight.elapsed||0}
   workW+=((act_&&![22,24,25,26].includes(act_)?1:0)-workW)*(1-Math.exp(-dt*10))
   if(workW>.01)workPose(workId,workW,time)
+  isEsya(act_===workId&&workW>.45?workId:0,time)
   if(rideW>.05&&!lock)ridePose(rideW,sk,time)
   horseW+=((fight.horse?1:0)-horseW)*(1-Math.exp(-dt*12));if(horseW>.02&&!lock)horsePose(horseW,fight.cart?0:speed,fight.hoof||0,fight.cart)
   {const n=fight.kn&&!fight.kn.el?fight.kn:null;knW+=((n?1:0)-knW)*(1-Math.exp(-dt*(n?9:16)));if(n)knL=n;if(knW>.02&&knL&&!lock)kanatPose(knW,knL,time)}
@@ -234,9 +242,16 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   const fl=fight.flip||0;if(fl>0&&fl<1)flipPose(fl);if(fight.puke>0)pukePose(fight.puke)
   // futbol: ayak, kafa, el hareketleri
   {const f=fight.foot;if(f&&fight.hp!==0){const t=(performance.now()-f.t0)/1000/(f.d||.5);if(t<1||f.hold)footPose(f,Math.max(0,f.hold?Math.min(1,t):t));else fight.foot===f&&(f.k='')}}
+  // olta: kamış iki elde, ucu ipi çizene bildirilir
+  {const o=fight.hp===0||fall>0||fight.swim?null:fight.olta;oltaW+=((o?1:0)-oltaW)*(1-Math.exp(-dt*(o?12:9)));if(o){if(!oltaM){oltaM=oltaKamis();root.parent.add(oltaM)}oltaL=o}if(oltaW>.03&&oltaL&&!lock)oltaPose(oltaL,oltaW,dt);else if(oltaM)oltaM.visible=false;if(oltaL&&(!o||lock)&&oltaL.uc)oltaL.uc.on=0;if(!o&&oltaW<.03&&oltaL){oltaL=null;if(heldObj)heldObj.visible=true}}
+  // etkinlik eşyası: taş, nal, kutu, kavanoz
+  {const o=fight.hp===0||fall>0||fight.swim||lock?null:fight.el;elW+=((o?1:0)-elW)*(1-Math.exp(-dt*10));if(o&&elK!==o.k){elK=o.k;for(const k in elM)elM[k].visible=false;if(!elM[elK])root.parent.add(elM[elK]=eldeEsya(elK));elN=o.n;elT=9;elP=0}if(elK){if(elW>.03&&(o||elL))elPose(elL=o||elL,elW,dt,speed);else{elM[elK].visible=false;elK='';elL=null;if(heldObj)heldObj.visible=true}}}
   // otururken ayaklar yere basar
   legW+=((fight.seat&&!lock?1:0)-legW)*(1-Math.exp(-dt*7))
-  if(legW>.02){const {fwd,up}=frame_(),gy=group_y();for(const sd of ['l','r']){const f=wp('foot_'+sd);if(f.y>gy+.13)leg(sd,new V(f.x,gy+.115,f.z).addScaledVector(fwd,.02),fwd.clone().addScaledVector(up,.3),legW)}}
+  {const y=t_===7&&(fight.elapsed||0)>1.25;yatW=y?yatW+(1-yatW)*(1-Math.exp(-dt*3.2)):0;if(yatW>.02)yatPose(yatW,time)}
+  if(fight.climb&&!lock){tirU=tirU?Math.min(1,tirU+dt/1.3):fight.climb;tirU+=(fight.climb-tirU)*.35;tirmanPose(tirU)}else tirU=0
+  const uz=!lock&&seats[fight.seat]?.[4]==='Şezlong';uzW+=((uz?1:0)-uzW)*(1-Math.exp(-dt*6));if(uzW>.02&&fight.seat)uzanPose(uzW,time)
+  else if(legW>.02){const {fwd,up}=frame_(),gy=group_y();for(const sd of ['l','r']){let f=wp('foot_'+sd);if(salN){const b=root.parent.getWorldPosition(new V()),y=new V().crossVectors(fwd,up);f=b.addScaledVector(fwd,.36).addScaledVector(y,sd==='r'?.13:-.13);f.y=gy+.115}if(salN||f.y>gy+.13)leg(sd,new V(f.x,gy+.115,f.z).addScaledVector(fwd,.02),fwd.clone().addScaledVector(up,.3),legW)}}
   // parmaklar eldeki eşyanın kalınlığı kadar kapanır
   if(heldObj&&!lock&&!GRIP[heldType]&&!(workW>.3)&&!(dribW>.05)&&!fight.bmx)kapat('r',.92,heldK)
   if(heldKind==='joint')orientHeld(.75+mouthW*.75)
@@ -257,8 +272,8 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
  const OUT=armOut(look.build)
  function spread(){scene.updateMatrixWorld(true);const f=new V(0,0,1).applyQuaternion(scene.getWorldQuaternion(qb)).normalize();for(const [sd,k] of [['l',1],['r',-1]]){const b=B('upperarm_'+sd),e=wp('lowerarm_'+sd).sub(wp('upperarm_'+sd)).normalize(),dn=Math.max(0,-e.y);qa.setFromAxisAngle(f,k*OUT*dn).multiply(b.getWorldQuaternion(qb));b.quaternion.copy(b.parent.getWorldQuaternion(qc).invert().multiply(qa));b.updateMatrixWorld(true)}}
  const v1=new V(),v2=new V(),qa=new T.Quaternion(),qb=new T.Quaternion(),qc=new T.Quaternion()
- let poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
- let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,lastBlock=0,lastJ2=0,dunkL=null
+ let tirU=0,poseL=[0,0,0],yatW=0,salN=0,uzW=0,egW=0,poseW=0,mouthW=0,workW=0,workId=0,offY=0,offZ=0,rideW=0,legW=0
+ let gunW=0,gunP=0,bmxW=0,bmxL=null,bmxE=.35,knW=0,knL=null,horseW=0,dlW=0,dlL=null,zipW=0,oltaW=0,oltaL=null,oltaM=null,oltaA=.8,oltaB=0,elW=0,elK='',elL=null,elN=0,elT=9,elP=0,lastBlock=0,lastJ2=0,dunkL=null
  const ZA=new V(0,0,1),YA=new V(0,1,0)
  // ── darbe: yay-sönüm gövde tepkisi. Yön dünyada verilir; bel, göğüs, boyun ve baş sırayla savrulur
  const hit={x:0,z:0,vx:0,vz:0,hx:0,hz:0,hvx:0,hvz:0}
@@ -392,6 +407,92 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   for(const [sd,u,f] of [['l',LEG[0],LEG[1]],['r',LEG[2],LEG[3]]]){const h=wp('thigh_'+sd),q=h.clone().addScaledVector(up,-.80+u*kn*air_).addScaledVector(fwd,sw*(1-kn*.6)+f*kn*air_-.1);leg(sd,q,fwd.clone().addScaledVector(up,.2),w)}
   if(heldObj){heldObj.visible=t<.42}if(ballObj)ballObj.visible=false
  }
+ // ── olta: savururken kamış omzun arkasına gider ve öne vurur; çekişmede gerilim arttıkça gövde geriye yaslanır, kamış bükülür; balık çıkınca kamış kalkar
+ const oV=new V(),oX=new V(),oZ=new V(),oM=new T.Matrix4()
+ function oltaPose(o,w,dt){
+  const s=(performance.now()-o.t0)/1000,e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},k=(a,b)=>e((s-a)/(b-a)),c=o.st===1,g=o.st===4?Math.max(0,Math.min(1,o.g||0)):0,now=performance.now()*.001
+  // kamışın yatayla açısı ve bükülmesi
+  const A=c?.8+1.35*k(0,.26)-1.8*k(.28,.44)+.45*k(.55,.95):o.st===4?.72+.42*g+.03*Math.sin(now*13)*g:o.st===5?.8+.42*k(0,.4):o.st===3?.66:.76+.02*Math.sin(now*1.4)
+  const Bk=c?.5*k(.22,.34)*(1-k(.40,.58))-.28*k(.42,.5)*(1-k(.5,.8)):o.st===4?.12+.72*g+.05*Math.sin(now*17)*g:o.st===5?.42-.12*k(.3,1)+.07*Math.sin(s*13)*Math.max(0,1-s/1.8):o.st===3?.3+.12*Math.sin(now*24):.05
+  const q=1-Math.exp(-dt*(c?60:12));oltaA+=(A-oltaA)*q;oltaB+=(Bk-oltaB)*q
+  const {up,fwd,right,at}=frame_(),lean=o.st===4?-.10-.22*g:c?-.12*k(0,.26)+.24*k(.28,.44)-.1*k(.6,.95):o.st===5?-.1:0
+  if(lean){const d=up.clone().addScaledVector(fwd,lean);for(const [p,n,m] of [['spine_01','spine_02',.6],['spine_02','spine_03',.9],['spine_03','neck_01',1]])aim(B(p),B(n),d,w*m);scene.updateMatrixWorld(true)}
+  const geri=Math.max(0,oltaA-1.25),D=oV.copy(fwd).multiplyScalar(Math.cos(oltaA)).addScaledVector(up,Math.sin(oltaA)).addScaledVector(right,c?-.05:o.st===5?.62*k(0,.5):.16).normalize(),N=fwd.clone().multiplyScalar(Math.sin(oltaA)).addScaledVector(up,-Math.cos(oltaA))
+  const K=at(wp('spine_03'),-.17+.30*geri,.30-.20*geri-.05*g,.10+.05*geri)
+  kavra('r',K,N,right.clone().multiplyScalar(-1),right.clone().multiplyScalar(.9).addScaledVector(up,-.5),w)
+  const sar=o.st===4&&o.sar?now*13:0,L_=K.clone().addScaledVector(D,.25).addScaledVector(N,-.035)
+  if(o.st===4)L_.addScaledVector(D,-.035*Math.sin(sar)).addScaledVector(N,-.03-.035*Math.cos(sar))
+  kavra('l',L_,N,right,right.clone().multiplyScalar(-.9).addScaledVector(up,-.5),w)
+  // kamış: +y yönü D, bükülme öne ve aşağı
+  oZ.copy(N).multiplyScalar(-1).addScaledVector(D,N.dot(D)).normalize();oX.copy(D).cross(oZ).normalize();oM.makeBasis(oX,D,oZ);const m=oltaM,P_=m.parent;m.visible=w>.25;m.userData.bend(oltaB);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.updateMatrixWorld(true);m.position.copy(P_.worldToLocal(K.clone()));m.userData.kol.rotation.x=sar;m.updateMatrixWorld(true)
+  if(heldObj)heldObj.visible=false
+  const uc=o.uc||(o.uc=new V());m.userData.uc.getWorldPosition(uc);uc.on=m.visible?1:0
+ }
+ // ── etkinlik eşyası. Taş yandan savrulur, nal kolun sarkacıyla atılır: kol, göstergedeki güç kadar geri çekilir. Kutu iki kolda, kavanoz sol elde
+ const elM={}
+ // ev işlerinde eldeki eşya: 1 sarma kâğıdı, 8 sabun, 9 tava ve spatula. Yer, ellerin o karedeki yerinden çıkar
+ const isM={},IS={1:['kagit'],8:['sabun'],10:['avucsu'],9:['tava','spatula']};let isK=0
+ function isEsya(k,t){
+  if(!IS[k])k=0;if(k!==isK){for(const n of IS[isK]||[])if(isM[n])isM[n].visible=false;isK=k}if(!k)return
+  for(const n of IS[k])if(!isM[n])root.parent.add(isM[n]=eldeEsya(n));const {up,fwd,right,at}=frame_(),R=wp('middle_01_r'),L=wp('middle_01_l'),P_=root.parent,koy=(m,p,x,y)=>{m.visible=true;const z=x.clone().cross(y);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));m.position.copy(P_.worldToLocal(p))}
+  P_.updateMatrixWorld(true);const x=right.clone().multiplyScalar(-1).normalize()
+  if(k===1)koy(isM.kagit,at(R.add(L).multiplyScalar(.5),.028,.03,0),x,up.clone())
+  else if(k===10){koy(isM.avucsu,at(R.add(L).multiplyScalar(.5),.004,0,0),x,up.clone());isM.avucsu.scale.setScalar(Math.max(.01,Math.min(1,workT/.35)*(1-Math.min(1,Math.max(0,(workT-.72)/.4)))))}
+  else if(k===8)koy(isM.sabun,at(R,.01,.035,-.01),x,up.clone())
+  else{const T_=at(L,-.055,.0,.235);koy(isM.tava,T_.clone(),right.clone(),up.clone());const y=up.clone().addScaledVector(right,.55).addScaledVector(fwd,-.35).normalize(),xx=fwd.clone().cross(y).normalize();koy(isM.spatula,at(R,0,.02,0),xx,y)}
+ }
+ function elPose(o,w,dt,yuru){
+  const m=elM[elK],now=performance.now()*.001;if(o.n!==elN){elN=o.n;elT=0}elT+=dt;elP+=((o.w||0)-elP)*(1-Math.exp(-dt*18))
+  const e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},{up,fwd,right,at}=frame_(),egil=(a,b)=>{const d=up.clone().addScaledVector(fwd,a).addScaledVector(right,b);for(const [p,n,k] of [['spine_01','spine_02',.6],['spine_02','spine_03',.9],['spine_03','neck_01',1]])aim(B(p),B(n),d,w*k);scene.updateMatrixWorld(true)}
+  let K,D=fwd,gor=w>.3
+  if(elK==='balta'){ // odun: balta omzun üstünden iner. w=1 ise kütüğe takılı kalır, çekiştirilir
+   const kay=e(elT/.07),in_=e((elT-.06)/.085),kal=(o.w>.5)?1-e((elT-.62)/.2):1-e((elT-.24)/.22),vur=elT<1?in_*kal:0,kur=elT<1?kay*(1-in_):0,cek=o.w>.5&&vur>.9?Math.sin(now*34)*.05:0
+   egil(-.10*kur+.34*vur+.04,0);const s=wp('spine_03'),A=1.95+.35*kur-(1.86+.35*kur)*vur+cek*.6,alt=at(s,-.16+.40*kur+.02*vur+cek*.4,.27-.05*kur+.17*vur,.02)
+   const Dx=fwd.clone().multiplyScalar(Math.cos(A)).addScaledVector(up,Math.sin(A)),N=fwd.clone().multiplyScalar(Math.sin(A)).addScaledVector(up,-Math.cos(A)),as=up.clone().multiplyScalar(-1)
+   kavra('l',alt,N,right,as.clone().addScaledVector(right,-.9),w);kavra('r',alt.clone().addScaledVector(Dx,.36-.2*vur),N,right.clone().multiplyScalar(-1),as.addScaledVector(right,.9),w)
+   m.position.copy(alt);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(oX.copy(Dx).cross(N),Dx,N);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
+  if(elK==='masa'){ // masada otururken: kollar masanın kıyısında, hamlede sağ el ortaya uzanıp döner
+   const u=elT<1?e(elT/.26)*(1-e((elT-.46)/.4)):0,y=root.parent.getWorldPosition(new V()).y,s=wp('pelvis');egil(.16+.74*u,-.05*u)
+   for(const [sd,q] of [['l',-1],['r',1]]){const z=q>0?u:0,h=at(s,0,.47+.42*z,q*(.17-.12*z));h.y=y+.835+.05*Math.sin(Math.PI*Math.min(1,z))+.006*Math.sin(now*1.3+q);ik(sd,h,up.clone().multiplyScalar(-.8).addScaledVector(right,q*.8),w);palm(sd,fwd.clone().addScaledVector(right,-q*.35).addScaledVector(up,-.08),up.clone().multiplyScalar(-1),w)}
+   m.visible=false;if(heldObj)heldObj.visible=false;return}
+  if(elK==='uku'){ // ukulele: sağ el telleri tarar, sol el perdelerde gezer, gövde ritimle sallanır
+   const r=now*13.4,L=right.clone().multiplyScalar(-1),kl=Math.floor(now*2.1)%3;egil(.05,.05*Math.sin(now*6.7));aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.26).addScaledVector(L,.14),w*.8);scene.updateMatrixWorld(true)
+   const y=L.clone().addScaledVector(up,.34).addScaledVector(fwd,.12).normalize(),z=fwd.clone().addScaledVector(up,.22);z.addScaledVector(y,-z.dot(y)).normalize();const x=y.clone().cross(z),C=at(wp('spine_03'),-.17,.235,.07)
+   ik('r',C.clone().addScaledVector(z,.075).addScaledVector(y,-.03).addScaledVector(x,.035*Math.sin(r)).addScaledVector(right,.055),right.clone().addScaledVector(up,-.35),w);palm('r',L.clone().addScaledVector(up,-.45-.3*Math.sin(r)),z.clone().multiplyScalar(-1),w);kapat('r',w,.35)
+   kavra('l',C.clone().addScaledVector(y,.30-.035*kl),z.clone().addScaledVector(up,.35),up.clone().addScaledVector(right,.2),L.clone().addScaledVector(up,-1),w,.75)
+   m.position.copy(C);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
+  if(elK==='ahize'){ // ahize kulakta, baş hafif o yana eğik
+   aim(B('neck_01'),B('Head'),up.clone().addScaledVector(right,.10).addScaledVector(fwd,.08+.02*Math.sin(now*1.7)),w*.7);scene.updateMatrixWorld(true)
+   const y=up.clone().addScaledVector(fwd,-.55).normalize(),z=right.clone().multiplyScalar(-1);z.addScaledVector(y,-z.dot(y)).normalize();const x=y.clone().cross(z),C=at(wp('Head'),.035,.045,.125)
+   kavra('r',C.clone().addScaledVector(z,-.02),y.clone().multiplyScalar(.35).addScaledVector(fwd,.95),z,right.clone().addScaledVector(up,-1.1),w,.7)
+   m.position.copy(C);m.visible=gor;if(heldObj)heldObj.visible=false;const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(x,y,z);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
+  if(elK==='ok'){ // dart: dirsek önde sabit, güç doldukça ön kol geri kırılır, bırakınca öne açılır
+   const q=elT<.55?1:0,on=e(elT/.08),don=e((elT-.3)/.25),kur=q?1-on:.35+.65*elP,ile=q?on*(1-don):0,s=wp('upperarm_r')
+   egil(.04+.05*ile,0);ik('r',at(s,.15+.05*kur-.07*ile,.32-.10*kur+.18*ile,.03),up.clone().multiplyScalar(-.75).addScaledVector(fwd,.65).addScaledVector(right,.2),w);kapat('r',w,q?.15:.7)
+   const h=wp('hand_r');m.position.copy(h).addScaledVector(h.clone().sub(wp('lowerarm_r')).normalize(),.10).addScaledVector(fwd,.035);m.visible=gor&&!!o.h&&!q;if(heldObj)heldObj.visible=false
+   const P_=m.parent;P_.updateMatrixWorld(true);oM.makeBasis(oX.copy(right).multiplyScalar(-1),up,fwd);m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position);return}
+  if(elK==='bow'){ // bowling: top arkaya sallanır, sol ayak öne kayar, bırakınca kol ileri ve yukarı devam eder
+   const q=elT<.8?1:0,on=e(elT/.15),so=e((elT-.13)/.25),don=e((elT-.5)/.3),kur=q?1-on:elP,ile=q?on*(1-don):0,cok=Math.max(kur,ile)
+   root.position.y-=.13*cok*w;root.updateMatrixWorld(true);egil(.16+.34*kur+.42*ile,.05*cok);const s=wp('spine_03'),c=wp('pelvis')
+   ik('r',at(s,-.56+.22*kur+.30*so*ile,.06-.52*kur+.44*ile,.20),fwd.clone().multiplyScalar(-1).addScaledVector(right,.3),w)
+   const h=wp('hand_r'),kol=h.clone().sub(wp('lowerarm_r'));palm('r',kol,kur>.5?fwd:fwd.clone().addScaledVector(up,.8*ile),w);kapat('r',w,q?.2:.45)
+   ik('l',at(s,-.20,-.05+.16*cok,-.20-.34*cok),up.clone().multiplyScalar(-1).addScaledVector(fwd,-.6),w)
+   leg('l',at(c,-.70,.12+.34*cok,-.09),fwd,w*cok);leg('r',at(c,-.68,-.12-.40*cok,.10-.26*ile),fwd.clone().addScaledVector(right,.2),w*cok);return}
+  if(elK==='tas'||elK==='nal'){
+   const nal=elK==='nal',q=elT<.7?1:0,on=e(elT/.11),so=e((elT-.11)/.24),don=e((elT-.4)/.3),kur=q?1-on:o.h?elP:.15,ile=q?on*(1-don):0
+   egil(nal?.10+.10*kur+.16*ile:.16+.06*ile,nal?0:.10*kur-.10*ile)
+   const s=wp('spine_03');K=nal?at(s,-.50+.16*kur+.42*ile+.16*so*ile,.10-.50*kur+.44*ile,.24-.05*ile):at(s,-.30+.04*kur+.10*ile,.20-.46*kur+.34*ile-.10*so*ile,.38+.10*kur-.10*ile-.34*so*ile)
+   ik('r',K,nal?fwd.clone().multiplyScalar(-1).addScaledVector(right,.35):up.clone().multiplyScalar(-1).addScaledVector(fwd,-.5).addScaledVector(right,.3),w);kapat('r',w,o.h&&!q?.8:.25)
+   const h=wp('hand_r'),d=h.clone().sub(wp('lowerarm_r')).normalize();m.position.copy(h).addScaledVector(d,.10);D=nal?d:fwd;gor=gor&&!!o.h&&!q;if(heldObj)heldObj.visible=false
+  }else if(elK==='kutu'){
+   egil(-.05,0);K=at(wp('spine_02'),.02+.008*Math.sin(now*9)*Math.min(1,yuru*.3),.36,0)
+   for(const [s,k] of [['l',-1],['r',1]]){ik(s,at(K,-.10,-.07,k*.215),up.clone().multiplyScalar(-1).addScaledVector(right,k*.6),w);palm(s,fwd.clone().addScaledVector(up,-.25),right.clone().multiplyScalar(-k).addScaledVector(up,.35),w)}
+   m.position.copy(K);if(heldObj)heldObj.visible=false
+  }else{K=at(wp('spine_03'),-.10+.006*Math.sin(now*3),.32,-.17);kavra('l',K.clone().addScaledVector(right,-.028),fwd.clone().addScaledVector(right,.35),right,up.clone().multiplyScalar(-1).addScaledVector(right,-.5),w,.62);m.position.copy(K)}
+  m.visible=gor;m.userData.set(o.w||0,now);const P_=m.parent;P_.updateMatrixWorld(true)
+  if(elK==='nal'){oX.copy(right);oZ.copy(D).multiplyScalar(-1);oV.copy(oX).cross(oZ).multiplyScalar(-1);oM.makeBasis(oX,oZ,oX.clone().cross(oZ))}else oM.makeBasis(oX.copy(right).multiplyScalar(-1),up,fwd)
+  m.quaternion.copy(P_.getWorldQuaternion(qc).invert()).multiply(qb.setFromRotationMatrix(oM));P_.worldToLocal(m.position)
+ }
  // ── futbol. t 0–1. pas, sut, vole, mudahale, kayma, kafa, cagri, tac (topu başının üstünde tutar), tacat, dur
  const foW=(t,a,b)=>Math.max(0,Math.min(1,t/a,(1-t)/b))
  function footPose(f,t){
@@ -417,6 +518,17 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   else if(f.k==='el'||f.k==='sicra'){ // kollar yukarı (savunma) · havada tek el uzanır
    const w=t,s=f.k==='sicra',j=.03*Math.sin(performance.now()*.011);lean(s?-.04:.10,0,w*.6);ik('r',at(wp('upperarm_r'),s?.62:.55+j,s?.16:.20,.10),right.clone().addScaledVector(up,.2),w);ik('l',at(wp('upperarm_l'),s?.30:.55-j,s?.20:.20,s?-.26:-.12),L.clone().addScaledVector(up,.1),w);openHand('r',w);openHand('l',w);palm('r',fwd,up,w*.8);palm('l',fwd,up,w*.8)
    if(!s)for(const q of ['l','r']){const h=wp('foot_'+q);leg(q,h.addScaledVector(right,(q==='l'?-1:1)*.07*w),fwd.clone().addScaledVector(right,(q==='l'?-1:1)*.2),w*.8)}else aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,-.25),w*.6)}
+  else if(f.k==='al'||f.k==='sev'){ // bir şeye uzanma: p hedefin ayaktan yüksekliği. Alçaksa dizler kırılır, bel eğilir, ayaklar yerinde kalır
+   const sev=f.k==='sev',w=sev?foW(t,.14,.15):foW(t,.30,.48),ok=sev?Math.sin(t*22):0,h=f.p??1,c=1-Math.min(1,h/.95),par=root.parent
+   if(c>.02){const F=['l','r'].map(q=>wp('foot_'+q)),p=wp('pelvis'),d=up.clone().multiplyScalar(-.48*c*w).addScaledVector(fwd,-.12*c*w);root.position.add(par.worldToLocal(p.clone().add(d)).sub(par.worldToLocal(p)));root.updateMatrixWorld(true);['l','r'].forEach((q,i)=>leg(q,F[i],fwd.clone().addScaledVector(right,i?.25:-.25),1))}
+   lean(.10+1.45*c,0,w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.9*c),w*.8);scene.updateMatrixWorld(true)
+   ik(sd,par.getWorldPosition(new V()).addScaledVector(fwd,sev?.65+.09*ok:.52-.06*c).addScaledVector(up,h+(sev?.03-.02*ok:.05)).addScaledVector(right,S*.09),right.clone().multiplyScalar(S).addScaledVector(up,-.5),w)
+   palm(sd,fwd.clone().addScaledVector(up,sev?-.15:.35-1.1*c),up.clone().multiplyScalar(sev?-1.4:-c).addScaledVector(fwd,.6*(1-c)).addScaledVector(right,-S*.3),w);kapat(sd,w,sev?.14+.1*ok:t<.42?.08:.08+.8*Math.min(1,(t-.42)/.12))}
+  else if(f.k==='firlat'){ // eşya atma: kol başın arkasından öne savrulur, el açılır, gövde döner
+   const w=foW(t,.05,.42),c=k(.04,.30),s=k(.24,.52);lean(-.20*(1-c)+.40*c,.10*(1-c)-.14*c,w*.85)
+   ik('r',at(wp('upperarm_r'),.40+.14*Math.sin(Math.PI*c)-.62*s,-.20+.66*c-.12*s,.16-.10*c-.24*s),right.clone().addScaledVector(up,.25-.5*s),w)
+   palm('r',up.clone().multiplyScalar(1-1.5*c).addScaledVector(fwd,-.3+1.2*c),fwd.clone().addScaledVector(up,-1.2*c),w);kapat('r',w,.55*(1-c)+.08)
+   ik('l',at(wp('upperarm_l'),.06-.30*c,.42-.52*c,-.14-.16*c),L.clone().addScaledVector(up,-.5),w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.08),w*.7)}
   else if(f.k==='savur'){const w=foW(t,.10,.4),c=k(.05,.45);lean(-.1+.34*c,-.1*c,w*.8);ik('r',at(wp('upperarm_r'),.62-.55*c,.05+.50*c,.12-.22*c),right.clone().addScaledVector(up,.2),w);openHand('r',w);arm('l',.1,.2,.4,w)}
   else if(f.k==='uzan'){const w=foW(t,.16,.42),c=k(.02,.4);lean(.42,0,w*.85);ik('r',at(wp('upperarm_r'),-.36,.30+.28*c,-.02-.14*c),right.clone().addScaledVector(up,-.3),w);openHand('r',w);arm('l',-.1,-.12,.42,w)}
   else if(f.k==='pasat'){const w=foW(t,.08,.4),c=k(.02,.30);lean(-.06+.26*c,0,w*.7);for(const [q,s] of [['r',1],['l',-1]]){ik(q,at(wp('spine_03'),.02,.24+.36*c,s*(.10+.06*c)),right.clone().multiplyScalar(s).addScaledVector(up,-.4),w);palm(q,fwd.clone().addScaledVector(up,.2*(1-c)),up,w)}openHand('r',w);openHand('l',w)}
@@ -453,18 +565,54 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
   aim(B('spine_01'),B('spine_02'),sp,w);aim(B('spine_02'),B('spine_03'),sp,w);aim(B('spine_03'),B('neck_01'),sp,w);scene.updateMatrixWorld(true)
   for(const [sd,s] of [['l',-1],['r',1]]){leg(sd,at(pv,-.18,.30,s*.10),fwd.clone().addScaledVector(up,1.1),w);ik(sd,at(pv,.06,.44,s*.14),right.clone().multiplyScalar(s).addScaledVector(up,-.2),w)}
  }
+ let workT=0
+ // yatak: baş yastıkta, bir el karında, öteki başın yanında, bir diz hafif kırık
+ function yatPose(w,t){
+  const {up,fwd,right,at}=frame_(),n=Math.sin(t*1.55),d=fwd.clone().multiplyScalar(-1).addScaledVector(up,.05)
+  for(const [p,c] of [['spine_01','spine_02'],['spine_02','spine_03'],['spine_03','neck_01']])aim(B(p),B(c),d,w)
+  aim(B('neck_01'),B('Head'),d.clone().addScaledVector(up,.38),w);scene.updateMatrixWorld(true)
+  const o=wp('pelvis');for(const [sd,s,f,k] of [['r',1,.68,.5],['l',-1,.84,.1]]){leg(sd,at(o,-.02,f,s*.10),up.clone().addScaledVector(right,s*k),w);aim(B('foot_'+sd),B('ball_'+sd),up.clone().addScaledVector(fwd,.7).addScaledVector(right,s*.35),w)}
+  ik('r',at(wp('spine_02'),.135+.008*n,-.02,.06),right.clone(),w);palm('r',right.clone().multiplyScalar(-1).addScaledVector(fwd,.35),up.clone().multiplyScalar(-1),w);kapat('r',w,.15)
+  ik('l',at(wp('Head'),-.03,.02,-.26),right.clone().multiplyScalar(-1).addScaledVector(fwd,.5),w);palm('l',fwd.clone().multiplyScalar(-1).addScaledVector(right,.25),up,w);kapat('l',w,.35)
+ }
+ // havuz kenarından çıkış: eller taşa basar, gövde yükselir, bir ayak kenara, sonra ayağa. u 0-1 (game.js climbT)
+ const TIR={a:[-.32,.2,-.28,.5,-.20,.66,.02,.82,.28,1,.55],y:[-.62,.2,-.56,.5,.10,.66,.42,.82,.74,1,.94],e:[.1,.2,.2,.5,.45,.66,.95,.82,.6,1,0],ra:[-.35,.5,-.32,.67,.44,1,.56],ry:[-1.4,.4,-1.1,.55,-.5,.61,.2,.67,.11,1,.11],la:[-.28,.5,-.36,.7,-.25,.88,.5,1,.55],ly:[-1.45,.5,-.74,.68,-.25,.78,.24,.88,.11,1,.11]}
+ const tir=(L,u)=>{let u0=0,v=L[0];for(let i=1;i<L.length;i+=2){if(u<=L[i]){const k=(u-u0)/(L[i]-u0);return v+(L[i+1]-v)*k*k*(3-2*k)}u0=L[i];v=L[i+1]}return v}
+ function tirmanPose(u){
+  const {up,fwd,right}=frame_(),w=Math.min(1,u/.14,(1-u)/.1),ss=(a,b)=>{const k=Math.max(0,Math.min(1,(u-a)/(b-a)));return k*k*(3-2*k)}
+  // taşın kenarı: ayak noktasından ileri -s, yukarı .34·(1-..)
+  const o=root.parent.getWorldPosition(new V()).addScaledVector(fwd,.28-.83*ss(.5,.94)),E=(f,y,r)=>o.clone().addScaledVector(fwd,f).addScaledVector(up,y+.34*(1-ss(.15,.55))).addScaledVector(right,r)
+  const p=wp('pelvis'),d=E(tir(TIR.a,u),tir(TIR.y,u),0).sub(p).multiplyScalar(w),par=root.parent;root.position.add(par.worldToLocal(p.clone().add(d)).sub(par.worldToLocal(p.clone())));root.updateMatrixWorld(true)
+  const eg=up.clone().addScaledVector(fwd,tir(TIR.e,u));for(const [a,b] of [['spine_01','spine_02'],['spine_02','spine_03'],['spine_03','neck_01']])aim(B(a),B(b),eg,w)
+  aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.25),w);scene.updateMatrixWorld(true)
+  for(const [sd,s,a,y] of [['r',1,TIR.ra,TIR.ry],['l',-1,TIR.la,TIR.ly]]){const f=tir(y,u);leg(sd,E(tir(a,u),f,s*.13),fwd.clone().addScaledVector(up,.4).addScaledVector(right,s*.25),w);const b=B('ball_'+sd);if(b)aim(B('foot_'+sd),b,fwd.clone().addScaledVector(up,f<.1?-1.2:-.32),w)}
+  const el=Math.min(1,u/.14)*(1-ss(.66,.84));if(el>.01)for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,E(.12,.045,s*.27),right.clone().multiplyScalar(s).addScaledVector(fwd,-.7),el);palm(sd,fwd.clone().addScaledVector(right,-s*.25),up.clone().multiplyScalar(-1),el);kapat(sd,el,.06)}
+ }
+ // şezlong: sırt arkalığa yaslı, bir bacak uzun, öteki dizden kırık, bir el başın arkasında
+ function uzanPose(w,t){
+  const {up,fwd,right,at}=frame_(),n=.02*Math.sin(t*1.3),d=up.clone().multiplyScalar(.62).addScaledVector(fwd,-.78)
+  for(const [p,c] of [['spine_01','spine_02'],['spine_02','spine_03'],['spine_03','neck_01']])aim(B(p),B(c),d,w)
+  aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,-.12+n),w);scene.updateMatrixWorld(true)
+  const o=wp('pelvis');for(const [sd,s,f,y] of [['r',1,.84,-.02],['l',-1,.50,-.03]]){leg(sd,at(o,y,f,s*.10),up.clone().addScaledVector(right,s*.15),w);const b=B('ball_'+sd);if(b)aim(B('foot_'+sd),b,sd==='r'?up.clone().addScaledVector(fwd,.45):fwd.clone().addScaledVector(up,-.25),w)}
+  ik('r',at(wp('Head'),.02,-.10,.10),right.clone().addScaledVector(up,.35),w);ik('l',at(wp('spine_02'),.13+n*.4,.12,-.02),right.clone().multiplyScalar(-1),w);palm('l',right.clone().addScaledVector(fwd,.2),up.clone().multiplyScalar(-1).addScaledVector(fwd,-.6),w);kapat('l',w,.12)
+ }
  function workPose(id,w,t){
   const {up,fwd,right,at}=frame_(),c=wp('spine_03'),down=up.clone().multiplyScalar(-1)
   const pr=down.clone().addScaledVector(right,.7).addScaledVector(fwd,-.3),pl=down.clone().addScaledVector(right,-.7).addScaledVector(fwd,-.3)
   const s1=Math.sin(t*9),s2=Math.cos(t*9)
   if(id===1){ik('r',at(c,-.14+.012*s1,.34,.055),pr,w);ik('l',at(c,-.14-.012*s1,.34,-.055),pl,w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.35),w*.6)}
   else if(id===8){ik('r',at(wp('Head'),.13+.03*s1,.05+.04*s2,.1),pr.clone().addScaledVector(right,.8),w);ik('l',at(c,-.02+.09*s2,.2,.04),pl,w)}
-  else if(id===9){ik('r',at(c,-.17,.42+.06*s1,.16+.06*s2),pr,w);ik('l',at(c,-.22,.4,-.2),pl,w);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.3),w*.6)}
-  else if(id===10){ik('r',at(wp('Head'),-.02,.15,.03),pr,w);ik('l',at(wp('Head'),-.02,.15,-.03),pl,w);aim(B('spine_03'),B('neck_01'),up.clone().addScaledVector(fwd,.45),w*.6)}
+  else if(id===9){ik('r',at(c,-.10,.38+.03*s1,.17+.03*s2),pr,w);ik('l',at(c,-.24,.34+.015*Math.sin(t*4.5),-.20),pl,w);palm('l',fwd.clone().addScaledVector(right,.25),up.clone().multiplyScalar(-1).addScaledVector(right,.35),w);kapat('l',w);kapat('r',w,.8);aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.3),w*.6)}
+  else if(id===10){ // musluk: avuçlar suyun altında dolar, ağza kalkar
+   const e=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},k=e((workT-.32)/.33)*(1-e((workT-1.15)/.35)),eg=.34-.14*k
+   aim(B('spine_01'),B('spine_02'),up.clone().addScaledVector(fwd,eg),w);aim(B('spine_03'),B('neck_01'),up.clone().addScaledVector(fwd,eg+.18),w);scene.updateMatrixWorld(true)
+   const a=at(wp('spine_03'),-.23,.40,0).lerp(at(wp('Head'),-.115,.15,0),k),f=fwd.clone().multiplyScalar(1-1.15*k).addScaledVector(up,.10+.55*k)
+   for(const [sd,s] of [['r',1],['l',-1]]){ik(sd,a.clone().addScaledVector(right,s*(.036+.05*k)),down.clone().addScaledVector(right,s*.9),w);palm(sd,f.clone().addScaledVector(right,-s*(.25+.6*k)),up.clone().addScaledVector(right,-s*.55).addScaledVector(fwd,-.5*k),w);kapat(sd,w,.32)}
+   aim(B('neck_01'),B('Head'),up.clone().addScaledVector(fwd,.45-.25*k),w*.8)}
   else if(id===40){const r=heldKind==='bowling'?.1:.115;ik('r',at(c,-.2,.3,r+.035),pr,w);ik('l',at(c,-.2,.3,-r-.035),pl,w);aim(B('hand_r'),B('middle_01_r'),fwd.clone().addScaledVector(up,.25).addScaledVector(right,-.1),w);aim(B('hand_l'),B('middle_01_l'),fwd.clone().addScaledVector(up,.25).addScaledVector(right,.1),w)}
-  else if(id===21){ik('r',at(wp('upperarm_r'),.42,.12,.16+.09*Math.sin(t*8)),pr.clone().addScaledVector(right,.6),w)}
-  else if(id===23){const o=.045+.055*Math.abs(Math.sin(t*11));ik('r',at(c,.02,.33,o),pr,w);ik('l',at(c,.02,.33,-o),pl,w)}
-  else if(id===27){ik('r',at(wp('Head'),.1,.07,.12),pr.clone().addScaledVector(right,1.6),w)}
+  else if(id===21){ik('r',at(wp('upperarm_r'),.42,.12,.16+.09*Math.sin(t*8)),pr.clone().addScaledVector(right,.6),w);palm('r',up.clone().addScaledVector(right,.55*Math.sin(t*8)),fwd,w);kapat('r',w,.06)}
+  else if(id===23){const o=.045+.055*Math.abs(Math.sin(t*11));ik('r',at(c,.02,.33,o),pr,w);ik('l',at(c,.02,.33,-o),pl,w);for(const [sd,s] of [['r',1],['l',-1]]){palm(sd,fwd.clone().addScaledVector(up,.75+s*.12),right.clone().multiplyScalar(-s),w);kapat(sd,w,.05)}}
+  else if(id===27){ik('r',at(wp('Head'),.085,.10,.185),pr.clone().addScaledVector(right,1.6),w);palm('r',right.clone().multiplyScalar(-1).addScaledVector(up,.42).addScaledVector(fwd,-.12),down.clone().addScaledVector(fwd,.35),w);kapat('r',w,.03)}
   else if(id===28){const o=.5+.08*Math.sin(t*10);ik('r',at(wp('upperarm_r'),o,.06,.14),right,w);ik('l',at(wp('upperarm_l'),1-o,.06,-.14),right.clone().multiplyScalar(-1),w)}
  }
  // at sırtı: bacaklar iki yanda, eller dizginde, dörtnalda öne eğil
@@ -541,14 +689,19 @@ export async function makeAvatar(group,look={},{holdModel,height}={}){
    aim(B('upperarm_r'),B('lowerarm_r'),mix(.15,.95,.15),w);aim(B('lowerarm_r'),B('hand_r'),mix(.85,.45,0),w)
    aim(B('upperarm_l'),B('lowerarm_l'),mix(-.9,.25,-.2),w*.6);return
   }
-  const r=Math.min(1,rel*2.2) // bırakıştan hemen sonra 1 → 0
+  const r=rel?1:0
   const k=set?Math.min(1,.55+set*.45):0
   // hazırlık: top başın üstünde, dirsek önde · bırakış: kollar yukarı-ileri uzanır, bilek aşağı kırılır
-  const uaR=r?mix(.85,.5,.12):mix(.62+k*.25,.6,.22),faR=r?mix(.78,.62,0):mix(1,-.18,-.08),hR=r?mix(-.55,.8,0):mix(.4,-.7,0)
-  const uaL=r?mix(.7,.6,-.25):mix(.55+k*.2,.55,-.4),faL=r?mix(.6,.75,.1):mix(.65,0,.75)
+  const uaR=r?mix(.8,.62,.06):mix(.62+k*.25,.6,.22),faR=r?mix(.84,.54,-.03):mix(1,-.18,-.08),hR=r?mix(-.55,.8,0):mix(.4,-.7,0)
+  const uaL=r?mix(.55,.72,-.22):mix(.55+k*.2,.55,-.4),faL=r?mix(.95,.3,.22):mix(.65,0,.75)
   aim(B('upperarm_r'),B('lowerarm_r'),uaR,w);aim(B('lowerarm_r'),B('hand_r'),faR,w);aim(B('hand_r'),B('middle_01_r'),hR,w*.8)
   aim(B('upperarm_l'),B('lowerarm_l'),uaL,w);aim(B('lowerarm_l'),B('hand_l'),faL,w)
   if(set){aim(B('spine_03'),B('neck_01'),mix(1,.08,0),w*.5)}
+  if(r){ // bırakış: parmaklar açık, bilek önce yukarı sonra çembere doğru kırılır; yardımcı el topun yanından ayrılır
+   const s=Math.min(1,Math.max(0,.75-rel)/.13),f=mix(1-1.05*s,.3+.7*s,0)
+   aim(B('spine_03'),B('neck_01'),mix(1,.10*s,0),w*.6);aim(B('neck_01'),B('Head'),mix(1,-.02,0),w*.5)
+   palm('r',f,mix(-.25-.75*s,1-.6*s,0),w);kapat('r',w,.10+.12*s);palm('l',mix(1,.25,-.10),right,w);kapat('l',w,.10)
+  }
  }
  // ── silah duruşu: sağ el kabzada, namlu bakış yönünde; sol el kundakta, şarjörde ya da pompada
  const gB=new T.Matrix4(),gQ=new T.Quaternion(),gL=new T.Quaternion().setFromAxisAngle(new V(1,0,0),-Math.PI/2)
