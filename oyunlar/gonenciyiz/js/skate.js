@@ -1,5 +1,6 @@
 
 import * as T from './three.js'
+import {dokunmatik} from './dokun.js'
 // ═══════════════ v15 kaykay ═══════════════
 // WASD sürer, numpad hareket yapar, Boşluk ollie. Korkuluk ayrı bir denge oyunudur: tahta kendi kayar, oyuncu yalnız A/D ya da fareyle dengeler.
 // Denge gidince o ana kadarki korkuluk puanı yazılır; Boşluk ile kendin inersen %25 fazlası gelir.
@@ -26,7 +27,7 @@ export function makeSkate({P,hero,free,gnd=()=>0,duz=()=>true,rail,chaos,bank,sc
  const pad=document.createElement('div');pad.id='skateKeys';pad.innerHTML=PAD.map(([k,n])=>`<div data-k="${k}" class="${k==='0'?'w2':''}"><b>${k}</b>${n}</div>`).join('');document.body.append(pad)
  // korkuluk göstergesi: yay, ibre, rüzgâr okları
  const RA=62,arc=(a,b,r=104)=>{const q=t=>[130+r*sin(t*pi/180),128-r*cos(t*pi/180)].map(v=>v.toFixed(1)).join(' ');return `M${q(a)}A${r} ${r} 0 0 1 ${q(b)}`}
- const railEl=document.createElement('div');railEl.id='railHud';railEl.innerHTML=`<svg viewBox="0 0 260 150"><path class="t" d="${arc(-RA,RA)}"/><path class="r" d="${arc(-RA,-RA*.72)}"/><path class="r" d="${arc(RA*.72,RA)}"/><path class="g" d="${arc(-RA*.24,RA*.24)}"/><g class="n"><line x1="130" y1="42" x2="130" y2="14"/><circle cx="130" cy="24" r="7"/></g><path class="w l" d="M28 118l-16 10 16 10M42 118l-16 10 16 10"/><path class="w rr" d="M232 118l16 10-16 10M218 118l16 10-16 10"/></svg><div class="rs"></div><div class="rm"></div><div class="rh"><kbd>A</kbd><kbd>D</kbd> ya da fare: dengede kal<span><kbd>Boşluk</kbd> in</span></div>`;document.body.append(railEl)
+ const railEl=document.createElement('div');railEl.id='railHud';railEl.innerHTML=`<svg viewBox="0 0 260 150"><path class="t" d="${arc(-RA,RA)}"/><path class="r" d="${arc(-RA,-RA*.72)}"/><path class="r" d="${arc(RA*.72,RA)}"/><path class="g" d="${arc(-RA*.24,RA*.24)}"/><g class="n"><line x1="130" y1="42" x2="130" y2="14"/><circle cx="130" cy="24" r="7"/></g><path class="w l" d="M28 118l-16 10 16 10M42 118l-16 10 16 10"/><path class="w rr" d="M232 118l16 10-16 10M218 118l16 10-16 10"/></svg><div class="rs"></div><div class="rm"></div><div class="rh">${dokunmatik?'Çubukla sağa sola: dengede kal<span><kbd>Zıpla</kbd> in</span>':'<kbd>A</kbd><kbd>D</kbd> ya da fare: dengede kal<span><kbd>Boşluk</kbd> in</span>'}</div>`;document.body.append(railEl)
  const rN=railEl.querySelector('.n'),rS=railEl.querySelector('.rs'),rM=railEl.querySelector('.rm')
  const lit=c=>{const d=pad.querySelector(`[data-k="${c.slice(-1)}"]`);if(d){d.classList.add('hit');setTimeout(()=>d.classList.remove('hit'),160)}}
  let hudT=0
@@ -63,6 +64,9 @@ export function makeSkate({P,hero,free,gnd=()=>0,duz=()=>true,rail,chaos,bank,sc
   return true
  }
  function keyup(code){if(S.held===code)S.held='';if(code==='Numpad0'&&S.grabOn)S.grabOn=false}
+ // v72: numpadsiz oynanış. sol tık hareket (yön tuşu türünü seçer), sağ tık havada tutma, yerde manual, demirde duruş değiştirme
+ let gi=0;function tik(d,on,ix=0,iz=0){if(!S.on)return false;if(!d){if(on)key(S.grind?'Numpad4':iz>.5?'Numpad7':iz<-.5?'Numpad5':ix>.5?'Numpad6':'Numpad4');return true}
+  if(!on){keyup('Numpad0');return true}if(S.grind)return key(['Numpad5','Numpad9','Numpad7','Numpad1'][gi++%4]);if(S.air&&!S.trick)return key('Numpad0');return key(iz>.5?'Numpad3':'Numpad1')}
  function startManual(code){S.manual={nose:code==='Numpad3',b:0,v:(rnd()-.5)*.5,t:0};S.wantManual='';add(code==='Numpad3'?'Nose manual':'Manual',50)}
  function endManual(){S.manual=null;bank.play('skateland2',{vol:.35})}
  // korkuluğun teras tarafında, duvara takılmayan en yakın nokta
@@ -157,7 +161,7 @@ export function makeSkate({P,hero,free,gnd=()=>0,duz=()=>true,rail,chaos,bank,sc
   if(S.air&&S.exit&&P.y<y1+.02)P.y=y1+.02
   if(!S.air&&!S.manual&&S.list.length){S.idle+=dt;if(S.idle>1.15)bankIt()}
  }
- function start(){make();S.on=true;S.eg=0;S.h=hero.rotation.y;S.s=0;S.air=false;S.vy=0;S.trick=S.grind=S.manual=S.exit=S.hop=null;S.list=[];S.base=0;S.used={};S.fakie=false;board.visible=true;pad.classList.toggle('on',settings.skateHelp!==false);bank.play('skateland2',{vol:.5})}
+ function start(){make();S.on=true;S.eg=0;S.h=hero.rotation.y;S.s=0;S.air=false;S.vy=0;S.trick=S.grind=S.manual=S.exit=S.hop=null;S.list=[];S.base=0;S.used={};S.fakie=false;board.visible=true;pad.classList.toggle('on',settings.skateHelp!==false&&!dokunmatik);bank.play('skateland2',{vol:.5})}
  function stop(q){if(!S.on)return;railEl.className='';if(S.grind){railScore();const p=side(S.grind.u);if(p){P.x=p.x;P.z=p.z}}if(!q)bankIt();S.on=false;board.visible=false;pad.classList.remove('on');bank.level('skateroll',0,{tc:.08});bank.level('grind',0,{tc:.05});if(S.grind||S.exit||S.air||S.hop){const c=chaos.spot(P.x,P.z,.3);if(duz()&&!free(P.x,P.z)){P.x=c[0];P.z=c[1]}P.y=gnd(P.x,P.z)}S.grind=S.exit=S.manual=S.trick=S.hop=null;S.air=false}
  // görsel: tahta dönüşleri ve gövde pozu
  function frame(dt,hidden){
@@ -175,7 +179,7 @@ export function makeSkate({P,hero,free,gnd=()=>0,duz=()=>true,rail,chaos,bank,sc
   hero.rotation.y=S.h+(S.air?S.spin:0)
   hud.classList.toggle('bal',!!S.manual)
  }
- return {S,key,keyup,step,start,stop,frame,reach,mount,tiltStep,tilt(dx){if(S.grind)S.grind.mx=max(-1,min(1,S.grind.mx+dx*.012))},board,near,at,LEN,TOP,get on(){return S.on},get busy(){return S.air||!!S.grind||!!S.exit||!!S.hop},bail:fail,
+ return {S,key,keyup,tik,step,start,stop,frame,reach,mount,tiltStep,tilt(dx){if(S.grind)S.grind.mx=max(-1,min(1,S.grind.mx+dx*.012))},board,near,at,LEN,TOP,get on(){return S.on},get busy(){return S.air||!!S.grind||!!S.exit||!!S.hop},bail:fail,
   pose(){return {crouch:S.crouch,tuck:S.tuck,lean:S.lean,grab:S.grab>0?1:0,by:S.by,push:!S.air&&!S.grind&&!S.manual&&S.push>0?1-S.push/.62:0,bal:S.grind?S.grind.b:S.manual?S.manual.b:0,arms:S.grind||S.manual||S.air?1:.35,yaw:S.yawO,pitch:S.pitch}}}
 }
 

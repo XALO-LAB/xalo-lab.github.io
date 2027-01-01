@@ -102,7 +102,7 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    skill.start({type:'aim',title:'Dart '+(round.n+1)+'/3',wobble:wob,dur:13,hint:'Fareyle nişan al · Shift: nefesini tut · basılı tut, güç yeşildeyken bırak',dots:[0,1,2].map(i=>'<i class="'+(i<round.n?'on':i===round.n?'now':'')+'"></i>').join('')},r=>{
     if(session!==round)return
     round.n++
-    if(r.ok){round.total+=r.score;round.list.push(r.score);fly(r.x,r.y,r.score);dartYay?.([r.x,r.y,r.score,round.n])
+    if(r.ok){round.total+=r.score;round.list.push(r.score);if(round.el)round.el.n++;fly(r.x,r.y,r.score);dartYay?.([r.x,r.y,r.score,round.n])
      if(r.score===50){chaos.event('bull',120);if(getDrunk()>.5)chaos.event('drunkBull',200)}
      else chaos.event('dart',r.score)}
     if(!r.ok)dart.kam=0;setTimeout(next,r.ok?1500:750)
@@ -185,6 +185,6 @@ export function makeArcade({chaos,skill,notify,reward,getDrunk,getHigh,getP,face
    hoop.vib*=Math.exp(-dt*4.5);hoop.hang=(hoop.hang||0)*Math.exp(-dt*(hoop.holding?0:6));hoop.rimG.rotation.x=(hoop.holding?.16:0)+sin(hoop.vt*46)*hoop.vib*.07;hoop.net.rotation.x=sin(hoop.vt*9)*hoop.vib*.22}
   if(session){const P=getP(),ref=session.type==='dart'?dart.line:hoop.shot;if(hypot(P.x-ref.x,P.z-ref.z)>1.6){session=null;skill.cancel();notify('Oyundan çıktın.',1000)}}
  }
- return {kamera,dartGelen,set dartYay(f){dartYay=f},get oyunda(){return !!session},birak(){session=null;skill.cancel()},uzakTop(from,vel){const m=ballMesh();m.position.copy(from);const b=ballBody(m,{sleep:false});b.vel.copy(vel);b.ang.copy(falso(vel));b.fetch=10;return b},buildGarden,get mode(){return session?.type||''},freeShot,get rim(){return hoop?.rimC},get hoop(){return hoop},slam,matchBall,netFx,slamFx,scorePop,missed(){streak=0},get dart(){return dart},get dartLine(){return dart?.line},get shotSpot(){return hoop?.shot},candidates,update,get active(){return !!session},get chest(){return chest},openChest(){if(chest){chest.target=1;bank?.play('chest',{vol:.8})}}}
+ return {kamera,dartGelen,set dartYay(f){dartYay=f},get oyunda(){return !!session},birak(){session=null;skill.cancel()},uzakTop(from,vel){const m=ballMesh();m.position.copy(from);const b=ballBody(m,{sleep:false});b.vel.copy(vel);b.ang.copy(falso(vel));b.fetch=10;return b},buildGarden,get mode(){return session?.type||''},get dartEl(){if(session?.type!=='dart')return null;const o=session.el||={k:'ok',w:0,n:0,h:1},v=skill.guc;o.w=max(0,v);o.h=v>=0?1:0;return o},freeShot,get rim(){return hoop?.rimC},get hoop(){return hoop},slam,matchBall,netFx,slamFx,scorePop,missed(){streak=0},get dart(){return dart},get dartLine(){return dart?.line},get shotSpot(){return hoop?.shot},candidates,update,get active(){return !!session},get chest(){return chest},openChest(){if(chest){chest.target=1;bank?.play('chest',{vol:.8})}}}
 }
 

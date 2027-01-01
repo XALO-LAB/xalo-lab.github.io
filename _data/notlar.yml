@@ -26,6 +26,51 @@
     - Fotoğrafa dokununca büyüyor. Konum bilgisi fotoğrafla gitmiyor.
 - uygulama: gonenciyiz
   ad: Gönenciyiz
+  surum: "72"
+  tarih: 29 Aralık 2026
+  notlar:
+    - "PvP'de maç bitince \"Yeniden\" denince arkadaşın maçtan düşüyordu, düzeldi. Eşit biten maçta artık \"Berabere\" yazıyor."
+    - "Kaykay hareketleri numpad olmadan da yapılıyor. Sol tık kickflip, yön tuşuyla birlikte öbür hareketler. Sağ tık havada tutma, yerde manual."
+    - "Telefonda ipuçları tuş adları yerine ekrandaki düğmeleri söylüyor."
+    - "Telefonda saklambaçta döndür, yaslan, sahte bırak ve öt düğmeleri geldi. Kaykay hareketleri de Vur, Nişan ve çubukla yapılıyor."
+    - "Telefonda üst üste binen göstergeler ayrıldı, maç ekranları yatayda sığıyor."
+    - Telefonda at, kanat ve maden vagonu ipuçları çubuğa göre yazıyor.
+    - Gönen'de toplar yokuşta doğal hızla yuvarlanıyor, düz çimde duruyor.
+    - Nal atmada nal artık baktığın yere gidiyor.
+    - Ormanda kayalara sürtünce takılıp kalma bitti.
+    - Etkinlik sırasında bir şey yiyip içebiliyorsun.
+    - Balık tutarken ip artık gördüğün uyarıya göre kopuyor, yayın da tutulabiliyor. Telefonda da sarabiliyorsun.
+    - Balık tutarken olta artık elinde. Savuruyorsun, çekişirken bükülüyor, tuttuğun balık ucunda sallanıyor; odadaki herkes de görüyor.
+    - Taş, nal, posta kutusu ve ateş böceği kavanozu artık elinde. Atarken kolun seçtiğin güç kadar geriliyor, bıraktığın kutular kapıda duruyor.
+    - Bowlingde topu artık kolunu geri çekip öne adım atarak savuruyorsun.
+    - Odun yararken balta iki elle tepeden iniyor, ıskalarsan kütüğe takılıyor.
+    - Dart atan arkadaşının elinde artık ok görünüyor, kolu da atışla birlikte açılıyor.
+    - Oyun masasında kollar masada duruyor, hamle yapanın eli ortaya uzanıyor.
+    - Sigara sararken kâğıt, yemek yaparken tava ve spatula, duşta sabun elinde görünüyor.
+    - Musluktan su içerken eğilip avucunu dolduruyorsun; selam ve alkışta eller açık.
+    - Koltukta ve sandalyede bacaklar minderin içinde kalmıyor. Eğilince karakter yere değil önüne bakıyor.
+    - Gönen'de şezlonga sırt üstü uzanılıyor, salıncak seni de sallıyor. Evde oturunca kamera artık karaktere yapışmıyor.
+    - Yatakta başını yastığa koyup uyuyorsun. Büyük yatakta iki kişi yan yana yatabiliyor.
+    - Kartal'da tuvaletteyken kamera duvara değil sana bakıyor.
+    - Basketbolda şut atarken eller açık, bilek çembere doğru kırılıyor.
+    - Eşya atarken karakter yumruk sallamıyor, kolunu geriye alıp omuz üstünden fırlatıyor.
+    - Havuzdan çıkarken karakter kenara tutunup kendini yukarı çekiyor, önce bir ayağını taşa basıp sonra doğruluyor.
+    - Yerden bir şey alırken karakter dizini kırıp eğiliyor. Işık düğmesi, dolap ve benzerlerine elini uzatıyor.
+    - Alice'i severken karakter yanına sokulup eğiliyor, sırtını okşuyor. Çiftlik hayvanlarında da aynı.
+    - Havuza atlayınca karakter önce suya gömülüyor, sonra yüzeye çıkıyor.
+    - Orman kulübesindeki ukulele artık ele alınıp iki elle çalınıyor, yakındakiler de aynı ezgiyi duyuyor.
+    - Mangala konan sucuğu artık odadaki herkes görüyor, pişince isteyen alıyor.
+    - Ormandaki ankesörde karakter ahizeyi kulağına tutuyor, ayakları kulübenin tabanına basıyor.
+    - Tuvalet pompasında yavaş kalınca "Daha hızlı!", süre azalınca "Süre bitiyor!" yazıyor.
+    - Futbol maçında gol ve duyuru yazıları iki tarafta da düzgün, top kapma sayısı herkeste aynı. Başlama vuruşu 12 saniye gelmezse top serbest kalıyor.
+    - Telefonda maç skoru ihtiyaç göstergelerinin üstüne binmiyor. Basket maçında maç topu eşya gibi rakibe verilemiyor.
+    - Pokerde körler masadaki fişi aşmıyor, ortalama fişin dörtte birinde duruyor. Adalar açılırken boş kural kutusu çıkmıyor.
+    - Telefonda mahzen ekranı toparlandı. Yetenekler, mermi sayısı ve bölge adı düğmelerin üstüne binmiyor, kadro ekranı kaydırmadan sığıyor.
+    - Etkinlik başlarken çıkan anlatım yazısı artık sayacın altında kalmıyor. Dik telefonda saklambaç göstergesi düğmelerden ayrıldı.
+    - Telefonda çantanın kapatma düğmesi yoktu, eklendi.
+    - Rozetler, Yetenekler ve Skorlar telefonda ekrana sığıyor.
+- uygulama: gonenciyiz
+  ad: Gönenciyiz
   surum: "71"
   tarih: 28 Aralık 2026
   notlar:

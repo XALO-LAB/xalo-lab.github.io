@@ -1,5 +1,6 @@
 
 import * as T from './three.js'
+import {dk} from './dokun.js'
 // ═══════════════ v16 harita: dönen küçük harita, keşif sisi, büyük harita (B) ═══════════════
 const {sin,cos,abs,min,max,hypot,PI:pi,atan2,floor}=Math
 export function map(ctx,{W,F,H,O}){
@@ -24,7 +25,7 @@ export function map(ctx,{W,F,H,O}){
  // simgeler
  const img={},pic=(n,col=CREAM)=>{const k=n+col;if(!img[k]){const i=new Image();i.src='data:image/svg+xml;utf8,'+encodeURIComponent(icon(n).replace('<svg','<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"'));img[k]=i}return img[k]}
  const el=document.createElement('div');el.id='gmap';el.innerHTML='<canvas></canvas><div class="gmI"><b></b><span></span></div>';document.body.append(el);const cv=el.firstChild,cx=cv.getContext('2d'),nm=el.querySelector('b'),sb=el.querySelector('span')
- const big=document.createElement('div');big.id='gbig';big.innerHTML='<div class="gbT"><b>Gönen</b><span></span></div><canvas></canvas><div class="gbF"><span class="gbK"></span><span><b>Tıkla</b> işaret koy, işarete tıkla kaldır</span><button type="button"><kbd>M</kbd> Kapat</button></div>';document.body.append(big);const bv=big.querySelector('canvas'),bx=bv.getContext('2d'),bs=big.querySelector('.gbT span'),bk_=big.querySelector('.gbK')
+ const big=document.createElement('div');big.id='gbig';big.innerHTML='<div class="gbT"><b>Gönen</b><span></span></div><canvas></canvas><div class="gbF"><span class="gbK"></span><span>'+dk('<b>Tıkla</b> işaret koy, işarete tıkla kaldır')+'</span><button type="button"><kbd>M</kbd> Kapat</button></div>';document.body.append(big);const bv=big.querySelector('canvas'),bx=bv.getContext('2d'),bs=big.querySelector('.gbT span'),bk_=big.querySelector('.gbK')
  let D=0,R=0,openB=false,acc=0,toastT=0,lastC=0
  let en=0,enN=0;const size=()=>{if(!en||--enN<0){en=cv.clientWidth||180;enN=45}const d=min(2,devicePixelRatio||1),w=en;if(cv.width!==Math.round(w*d)){cv.width=cv.height=Math.round(w*d)}D=d;R=cv.width/2}
  const badge=(g,x,y,r,ic,col,bg='#0b0b0de0')=>{g.fillStyle=bg;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.lineWidth=r*.13;g.strokeStyle=col;g.stroke();const i=pic(ic,col);if(i.complete&&i.naturalWidth)g.drawImage(i,x-r*.62,y-r*.62,r*1.24,r*1.24)}
